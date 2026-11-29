@@ -1,0 +1,11 @@
+dist/
+runtime/.venv/
+runtime/tools/
+runtime/cache/
+runtime/external/
+runtime/third_party/
+runtime/.ready-*
+*.tmp
+*.tmp.m4a
+__pycache__/
+*.pyc
