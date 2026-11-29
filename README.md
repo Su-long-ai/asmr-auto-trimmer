@@ -115,7 +115,7 @@ This compiles the WinForms launcher with the .NET Framework C# compiler already 
 - dist/runtime-v0.1.0.zip
 - dist/SHA256SUMS.txt
 
-A tag matching v* triggers the included GitHub Actions release workflow.
+Release assets can be built locally with build.ps1 and uploaded with GitHub CLI or the GitHub web UI.
 
 ## Limitations
 
