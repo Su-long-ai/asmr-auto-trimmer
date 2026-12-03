@@ -3,7 +3,7 @@ param([switch]$Force)
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Version = "0.1.0"
+$Version = "0.2.0"
 $Ready = Join-Path $Root ".ready-v$Version"
 $Tools = Join-Path $Root "tools"
 $Uv = Join-Path $Tools "uv.exe"
@@ -81,7 +81,7 @@ if ($hasNvidia) {
 }
 
 Say "Installing reproducible runtime dependencies..."
-& $Uv pip install --python $Python "numpy==1.26.4" "joblib==1.5.3" "scikit-learn==1.9.0" "timm==1.0.31" "nnAudio==0.3.4" "funasr==1.4.1" "modelscope==1.39.0" "einops" "imageio-ffmpeg" "sentencepiece"
+& $Uv pip install --python $Python "numpy==1.26.4" "joblib==1.5.3" "scikit-learn==1.9.0" "timm==1.0.31" "nnAudio==0.3.4" "funasr==1.4.1" "modelscope==1.39.0" "einops" "imageio-ffmpeg" "sentencepiece" "transformers==5.2.0" "librosa==0.10.1" "soundfile>=0.12"
 if ($LASTEXITCODE -ne 0) { throw "Python dependency installation failed" }
 
 if (-not (Test-Path (Join-Path $M2dDir "examples\portable_m2d.py"))) {
@@ -112,14 +112,19 @@ if (-not (Test-Path $Weight)) {
 }
 
 Say "Warming up imports..."
-& $Python -c "import torch, numpy, sklearn, joblib, timm, nnAudio, funasr, modelscope, imageio_ffmpeg; print('torch', torch.__version__, 'cuda', torch.cuda.is_available())"
+& $Python -c "import torch, numpy, sklearn, joblib, timm, nnAudio, funasr, modelscope, imageio_ffmpeg, librosa, transformers; print('torch', torch.__version__, 'cuda', torch.cuda.is_available(), 'transformers', transformers.__version__)"
 if ($LASTEXITCODE -ne 0) { throw "Runtime import test failed" }
+
+Say "Preparing official LAION CLAP model used by the V9 stereo preference veto..."
+& $Python -c "from transformers import ClapProcessor, ClapModel; m='laion/clap-htsat-unfused'; ClapProcessor.from_pretrained(m); ClapModel.from_pretrained(m); print('LAION CLAP ready')"
+if ($LASTEXITCODE -ne 0) { throw "LAION CLAP model setup failed" }
 
 @"
 ASMR Auto Trimmer runtime $Version
 Installed: $(Get-Date -Format o)
 M2D source: https://github.com/nttcslab/m2d
 M2D weights: v0.5.0 official release
+LAION CLAP: laion/clap-htsat-unfused downloaded from Hugging Face
 SenseVoice: downloaded on first actual inference by FunASR/ModelScope
 "@ | Set-Content -Encoding UTF8 $Ready
 

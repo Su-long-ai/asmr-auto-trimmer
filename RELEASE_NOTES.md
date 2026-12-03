@@ -1,30 +1,45 @@
-# ASMR Auto Trimmer v0.1.0
+# ASMR Auto Trimmer v0.2.0
 
-First public Windows release of the preference-trained Machine-Only V3 ASMR trimmer.
+Machine-Only V4 adds the prospectively validated V9 preference-veto layer to the public Windows runtime.
 
-## Included
+## New in v0.2.0
 
-- Small Windows GUI launcher.
-- Single-file and album-folder modes.
-- Fully automatic V3 inference without per-album manual timestamp overrides.
-- V13 + V17 preference heads.
-- Per-channel SenseVoice/FSMN-VAD speech-density veto.
-- Whole-stereo rejection when either channel is rejected.
-- AAC 128 kbps / 48 kHz stereo output with short qsin crossfades.
-- JSON manifest with source spans and SHA-256 provenance.
-- First-run automatic runtime/model setup.
-- CPU fallback; NVIDIA CUDA preferred.
+- Added frozen V7 preference head.
+- Added stereo semantic CLAP head.
+- Added V9 incremental preference veto:
+  - 12 s windows / 6 s stride / 3 s phase.
+  - V9 acts only when V7 already predicts KEEP.
+  - CLAP floor 0.35.
+  - For V7 < 0.95, CLAP must be >= 0.53.
+- Stereo left/right CLAP features preserve whole-stereo rejection semantics.
+- V9 is applied before the existing per-channel SenseVoice/FSMN-VAD speech veto.
+- Runtime manifests now record V9 checks and veto spans.
+- Added official LAION CLAP first-run model setup.
+- Runtime version moved to 0.2.0; v0.1.0 installations remain isolated.
 
-## First-run downloads
+## Validation
 
-The EXE intentionally does not embed multi-gigabyte third-party weights. On first use it downloads official M2D-CLAP-2025, SenseVoice/FSMN-VAD and Python/PyTorch runtime dependencies.
+The V9 conditional rule was frozen before the V33 blind review.
 
-## Verification
+Fresh V33 prospective result:
 
-Before release, the genericized open-source engine was smoke-tested on a 30-second audio sample with an RTX 4060 Laptop GPU. It loaded M2D-CLAP and SenseVoice, produced a retained segment, rendered AAC output and wrote a manifest successfully.
+- V8: TP 5 / FP 5 / FN 0.
+- Frozen V9: TP 5 / FP 2 / FN 0.
+- All three V9-only extra vetoes were user DELETE.
+- No user KEEP was lost.
 
-The Windows launcher was also built locally and verified to open/respond normally.
+Portable-runtime compatibility checks also confirmed:
 
-## Note
+- M2D/V7 feature scoring reproduces the frozen V33 score to floating-point/cache tolerance.
+- Direct official `ClapProcessor + ClapModel` preprocessing (without extra padding) reproduces the validated stereo CLAP score with max per-window error below 5e-7.
+- The local production V9 integration regression suite passes.
 
-The executable is currently unsigned, so Windows SmartScreen may show an unknown-publisher warning.
+## Packaging
+
+The EXE remains a small unsigned WinForms bootstrapper. Large third-party model weights are downloaded from official upstream sources during setup and are not redistributed in the release assets.
+
+---
+
+# v0.1.0
+
+First public release of the Machine-Only V3 runtime with V13/V17 trusted-core discovery and per-channel SenseVoice/FSMN-VAD speech veto.

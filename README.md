@@ -1,130 +1,132 @@
 # ASMR Auto Trimmer
 
-Windows GUI + open-source Python engine for automatically extracting high-value ASMR ear-licking segments from long audio.
+Windows GUI + open-source Python runtime for automatically extracting preference-matched ASMR segments from long audio.
 
-This repository packages the current **Machine-Only V3** pipeline developed from preference labels. The inference path does **not** read per-album manual keep/delete timestamps and does **not** require a final human review step.
+The current release is **Machine-Only V4 (v0.2.0)**. It is fully automatic at inference time: it does not read per-album manual keep/delete timestamps and does not require a final human approval step.
+
+## What changed in v0.2.0
+
+V4 keeps the proven high-precision V3 discovery path, then adds the newer **V9 preference veto** as an additional deletion layer.
+
+- Trusted-core discovery: V13 + V17, as in v0.1.0.
+- V9 preference scan: 12 s windows, 6 s stride, phase 3 s.
+- V9 only has **incremental veto authority after V7 says KEEP**. It never turns a V7 reject into a keep.
+- Base stereo semantic floor: CLAP mean >= 0.35.
+- Lower-confidence V7 keeps (V7 < 0.95) require CLAP mean >= 0.53.
+- Stereo CLAP scores left/right channels separately and uses the trained stereo semantic head.
+- Dense/long speech is still checked per channel with SenseVoice/FSMN-VAD after V9.
+- A rejected channel rejects the whole stereo window. There is no single-channel rescue.
+
+The V9 thresholds were frozen before a fresh blind validation round. On that prospective V33 round, the frozen V9 layer reduced V8 false positives from 5 to 2 while preserving all 5 user KEEP clips.
 
 ## Download
 
 Open the latest GitHub Release and download:
 
-- ASMR-Auto-Trimmer-v0.1.0.exe — Windows launcher
-- SHA256SUMS.txt — release checksums
+- `ASMR-Auto-Trimmer-v0.2.0.exe` — Windows GUI/bootstrap launcher
+- `SHA256SUMS.txt` — release checksums
 
-The launcher downloads the matching runtime bundle automatically on first use.
-
-> First setup is large: M2D-CLAP-2025 weights are about 1.36 GiB, and SenseVoiceSmall is roughly 1 GiB. PyTorch and other dependencies are also installed locally.
+The EXE is intentionally small. On first use it downloads the matching runtime bundle and provisions its private Python environment.
 
 ## Usage
 
-1. Run ASMR-Auto-Trimmer-v0.1.0.exe.
-2. Choose either:
-   - **选音频** — process one audio file, or
-   - **选专辑** — recursively process all supported audio under one folder and concatenate surviving segments into one album product.
+1. Run `ASMR-Auto-Trimmer-v0.2.0.exe`.
+2. Choose **选音频** for one file or **选专辑** for a folder.
 3. Choose an output directory.
 4. Click **开始处理**.
-5. The first run installs the runtime and downloads official third-party models. Later runs reuse the local runtime and caches.
+5. First setup installs/downloads the runtime and official third-party models. Later runs reuse local caches.
 
-Output is AAC 128 kbps, 48 kHz stereo, with short qsin crossfades between retained segments.
+Output is AAC 128 kbps, 48 kHz stereo with short qsin crossfades.
 
-Supported input extensions include WAV, FLAC, MP3, M4A, AAC, OGG, OPUS, WMA and ALAC.
+Supported inputs: WAV, FLAC, MP3, M4A, AAC, OGG, OPUS, WMA and ALAC.
 
-## Current Machine-Only V3 policy
+## Machine-Only V4 pipeline
 
-The production path is intentionally precision-oriented: it prefers missing some valid material over keeping too much unwanted content.
+The portable runtime is precision-oriented.
 
-- Coarse search: 12 s windows / 3 s stride.
-- Keep trusted core only when V13 >= 0.85 and V17 >= 0.98.
-- Boundary refinement: 3 s windows / 1 s stride, only inside the trusted-core neighborhood.
-- Strong boundary: V13 >= 0.85 and V17 >= 0.98.
-- Boundary salvage: V13 >= 0.80 and V17 >= 0.995.
-- Per-channel SenseVoice/FSMN-VAD speech-density veto.
-- A bad channel rejects the whole stereo window; there is no single-channel rescue.
-- Sparse speech can only be automatically rescued under very high semantic confidence.
-- Final audio is rendered once from source spans and crossfaded.
+1. **Trusted discovery** — the v0.1 V13/V17 high-confidence path finds candidate material.
+2. **V9 preference veto** — V7 + stereo LAION CLAP remove candidate windows that match known preference negatives.
+3. **Per-channel speech veto** — SenseVoice/FSMN-VAD removes dense or long speech. Either bad channel rejects the stereo window.
+4. **Single render** — surviving source spans are rendered once and joined with short qsin crossfades.
 
-The small V13/V17 preference heads are included in the runtime bundle.
+V9 is intentionally used only as an extra veto. This matches how it was prospectively validated and avoids giving it untested authority to rescue low-scoring material.
 
-## Why the EXE is small
+## First-run downloads
 
-The Windows EXE is a bootstrap/UI launcher, not a multi-gigabyte frozen Python image. On first use it installs a private runtime under:
+The project does **not** redistribute large upstream model weights. First setup downloads official components:
 
-    %LOCALAPPDATA%\ASMR-Auto-Trimmer\0.1.0
+- M2D source + M2D-CLAP-2025 checkpoint from nttcslab/m2d.
+- LAION CLAP `laion/clap-htsat-unfused` from Hugging Face.
+- SenseVoiceSmall/FSMN-VAD through FunASR/ModelScope.
+- Python/PyTorch and normal Python dependencies.
+- `uv` from Astral's official GitHub release.
 
-It uses uv to provision Python 3.11 and dependencies. Audio inference then runs locally.
+The two project-trained preference heads added for V9 are small and bundled in the runtime:
 
-This design keeps releases small, makes the Python inference code auditable, and avoids redistributing large third-party model weights.
+- `fresh_preference_ranker_final_v7.joblib`
+- `stereo_pair_preference_head_v4_textonly.joblib`
+
+V13/V17 heads remain bundled because V4 keeps the proven V3 trusted-core discovery stage.
+
+## Runtime location
+
+The launcher installs each version independently under:
+
+```
+%LOCALAPPDATA%\ASMR-Auto-Trimmer\0.2.0
+```
+
+This lets v0.1.0 and v0.2.0 coexist and avoids silently mutating an older installation.
 
 ## GPU / CPU
 
-NVIDIA CUDA is preferred. The installer currently tries the PyTorch CUDA 12.6 wheel when nvidia-smi is available, which is suitable for many RTX 30/40-series systems. If CUDA installation fails, it falls back to CPU wheels.
+NVIDIA CUDA is preferred. The setup script tries the PyTorch CUDA 12.6 wheel when an NVIDIA GPU is detected and falls back to CPU wheels if necessary.
 
-CPU mode works but M2D inference can be much slower.
+CPU mode is supported but M2D and CLAP inference can be substantially slower.
 
 ## Privacy
 
-Input audio is processed locally. The application does not upload your audio.
+Audio is processed locally. The application does not upload input audio.
 
-The first run accesses the internet only to install dependencies and download third-party model/runtime files from their official sources.
-
-## Third-party models
-
-The project **does not redistribute** M2D-CLAP or SenseVoice model weights.
-
-It downloads:
-
-- M2D source and M2D-CLAP-2025 weights from the official nttcslab/m2d repository/release.
-- SenseVoiceSmall and FSMN-VAD through FunASR/ModelScope on first inference.
-- uv from the official Astral GitHub release.
-
-See THIRD_PARTY.md for details.
+Internet access is used during setup/model download from the upstream providers listed above.
 
 ## Reproducibility
 
-The runtime pins the preference-head compatibility stack used during development:
+The runtime pins the compatibility stack used by this release, including:
 
 - Python 3.11
 - NumPy 1.26.4
 - scikit-learn 1.9.0
 - joblib 1.5.3
-- timm 1.0.31
-- nnAudio 0.3.4
+- Transformers 5.2.0
+- librosa 0.10.1
 - FunASR 1.4.1
 - ModelScope 1.39.0
 
-PyTorch is installed separately for CUDA/CPU compatibility.
+Each output receives a `.manifest.json` with source hashes, source spans, V9 decisions, speech-veto diagnostics, model-head hashes and output SHA-256.
 
-Each output also receives a .manifest.json containing:
-
-- source SHA-256 hashes,
-- selected source spans,
-- policy details,
-- model-head SHA-256 hashes,
-- output SHA-256 hash,
-- speech-veto diagnostics.
-
-## Build the launcher
+## Build
 
 On Windows:
 
-    .\build.ps1 -Version 0.1.0
+```powershell
+.\build.ps1 -Version 0.2.0
+```
 
-This compiles the WinForms launcher with the .NET Framework C# compiler already present on standard Windows development/CI images and creates:
+Build output:
 
-- dist/ASMR-Auto-Trimmer-v0.1.0.exe
-- dist/runtime-v0.1.0.zip
-- dist/SHA256SUMS.txt
+- `dist/ASMR-Auto-Trimmer-v0.2.0.exe`
+- `dist/runtime-v0.2.0.zip`
+- `dist/SHA256SUMS.txt`
 
-Release assets can be built locally with build.ps1 and uploaded with GitHub CLI or the GitHub web UI.
+The launcher is a small WinForms bootstrap executable. The runtime stays auditable Python rather than being frozen into a multi-gigabyte executable.
 
 ## Limitations
 
-This is a preference-trained detector, not a universal semantic oracle. The current heads reflect the training preferences used in this project and intentionally bias toward cleaner, more conservative output.
+This is a preference-trained system, not a universal ASMR classifier. Its thresholds intentionally favor precision and reflect the project's learned listening preferences.
 
-The current V3 structure was selected because more aggressive full-track short-window discovery produced too many false positives. Short-window models are therefore used only for boundary refinement, not unrestricted discovery.
+The portable V4 runtime keeps the previously released trusted-core discovery stage and adds the current V9 preference veto. It is not a byte-for-byte copy of the larger local research pipeline.
 
 ## License
 
-Project code and the bundled small preference-head files are released under the MIT License.
-
-Large third-party model weights and source dependencies remain under their own upstream licenses and are downloaded separately.
+Project code and small project-trained heads are released under the MIT License in this repository. Third-party code and model weights remain under their upstream licenses; see `THIRD_PARTY.md`.

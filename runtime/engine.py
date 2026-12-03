@@ -19,13 +19,26 @@ import joblib
 import numpy as np
 import torch
 
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.2.0"
 HERE = Path(__file__).resolve().parent
 MODELS = HERE / "models"
 M2D_REPO = HERE / "third_party" / "m2d"
 M2D_WEIGHT = HERE / "external" / "m2d_clap_2025" / "m2d_clap_vit_base-80x1001p16x16p16kpBpTI-2025" / "checkpoint-30.pth"
 MODEL_V13 = MODELS / "fresh_preference_ranker_candidate_v13.joblib"
 MODEL_V17 = MODELS / "fresh_preference_ranker_candidate_v17_machine.joblib"
+MODEL_V7 = MODELS / "fresh_preference_ranker_final_v7.joblib"
+MODEL_STEREO_V4 = MODELS / "stereo_pair_preference_head_v4_textonly.joblib"
+CLAP_MODEL_ID = "laion/clap-htsat-unfused"
+V7_KEEP_THRESHOLD = 0.50
+V8_CLAP_FLOOR = 0.35
+V9_LOW_V7_CUTOFF = 0.95
+V9_LOW_V7_CLAP_THRESHOLD = 0.53
+V9_SCAN_WINDOW_S = 12.0
+V9_SCAN_STRIDE_S = 6.0
+V9_SCAN_PHASE_S = 3.0
+CLAP_SR = 48000
+CLAP_SUBWINDOW_S = 2.0
+CLAP_SUBWINDOW_HOP_S = 1.0
 CACHE = HERE / "cache" / "decision_features"
 
 SR = 16000
@@ -43,6 +56,9 @@ AUDIO_EXTS = {
 
 _M2D = None
 _SENSEVOICE = None
+_CLAP_MODEL = None
+_CLAP_PROCESSOR = None
+_STEREO_HEAD = None
 
 
 def log(msg: str) -> None:
@@ -246,6 +262,232 @@ def score_interval(model, x, centers, a, b):
     else:
         feat = unit(np.average(x[idx], axis=0, weights=weights[idx]))
     return float(model.predict_proba(feat.reshape(1, -1))[0, 1])
+
+
+
+def get_stereo_clap(device: torch.device):
+    """Load the exact LAION CLAP path used to validate the V9 stereo head."""
+    global _CLAP_MODEL, _CLAP_PROCESSOR, _STEREO_HEAD
+    if _CLAP_MODEL is None:
+        from transformers import ClapModel, ClapProcessor
+
+        target = "cuda" if device.type == "cuda" else "cpu"
+        log(f"[model] Loading LAION CLAP stereo V9 encoder on {target} ...")
+        _CLAP_PROCESSOR = ClapProcessor.from_pretrained(CLAP_MODEL_ID)
+        _CLAP_MODEL = ClapModel.from_pretrained(CLAP_MODEL_ID).to(device).eval()
+    if _STEREO_HEAD is None:
+        _STEREO_HEAD = joblib.load(MODEL_STEREO_V4)
+    return _CLAP_MODEL, _CLAP_PROCESSOR, _STEREO_HEAD
+
+
+def stereo_v9_features(el, er, text_emb, left_rms, right_rms):
+    el = np.asarray(el, dtype=np.float32)
+    er = np.asarray(er, dtype=np.float32)
+    te = np.asarray(text_emb, dtype=np.float32)
+    sl = el @ te.T
+    sr = er @ te.T
+    txt = []
+    for k in range(te.shape[0]):
+        txt.extend([
+            np.maximum(sl[:, k], sr[:, k]),
+            np.minimum(sl[:, k], sr[:, k]),
+            np.abs(sl[:, k] - sr[:, k]),
+            (sl[:, k] + sr[:, k]) * 0.5,
+        ])
+    txt = np.stack(txt, axis=1)
+    cross = np.maximum(sl[:, 0] + sr[:, 2], sr[:, 0] + sl[:, 2])
+    cross2 = np.maximum(sl[:, 1] + sr[:, 3], sr[:, 1] + sl[:, 3])
+    same = np.maximum(sl[:, 0] + sl[:, 2], sr[:, 0] + sr[:, 2])
+    same2 = np.maximum(sl[:, 1] + sl[:, 3], sr[:, 1] + sr[:, 3])
+    opp1 = (sl[:, 0] - sl[:, 2]) + (sr[:, 2] - sr[:, 0])
+    opp2 = (sr[:, 0] - sr[:, 2]) + (sl[:, 2] - sl[:, 0])
+    opposed = np.maximum(opp1, opp2)
+    cross_mat = np.stack(
+        [cross, cross2, same, same2, cross - same, cross2 - same2, opposed],
+        axis=1,
+    )
+    lr = np.asarray(left_rms, dtype=np.float32)
+    rr = np.asarray(right_rms, dtype=np.float32)
+    rms = np.stack([
+        np.log10(lr + 1e-8),
+        np.log10(rr + 1e-8),
+        np.abs(np.log10(lr + 1e-8) - np.log10(rr + 1e-8)),
+    ], axis=1)
+    return np.concatenate([txt, cross_mat, rms], axis=1).astype(np.float32)
+
+
+def v9_scan_starts(duration: float, candidate_spans):
+    last = float(duration) - V9_SCAN_WINDOW_S
+    if last < V9_SCAN_PHASE_S - 1e-6:
+        return []
+    starts = []
+    st = V9_SCAN_PHASE_S
+    while st <= last + 1e-6:
+        en = st + V9_SCAN_WINDOW_S
+        if any(overlap(st, en, a, b) > 0 for a, b in candidate_spans):
+            starts.append(round(float(st), 3))
+        st += V9_SCAN_STRIDE_S
+    return starts
+
+
+def _rms(x):
+    return float(np.sqrt(np.mean(np.asarray(x, dtype=np.float32) ** 2) + 1e-12))
+
+
+def _merge_contiguous_starts(starts, max_gap=1.01):
+    if not starts:
+        return []
+    starts = sorted(float(x) for x in starts)
+    runs = []
+    cur = [starts[0]]
+    for st in starts[1:]:
+        if st - cur[-1] <= max_gap:
+            cur.append(st)
+        else:
+            runs.append(cur)
+            cur = [st]
+    runs.append(cur)
+    return runs
+
+
+def score_clap_subwindows(src: Path, starts, device: torch.device):
+    """Score each unique 2 s stereo subwindow once using exact V9 CLAP preprocessing."""
+    if not starts:
+        return {}
+    import librosa
+
+    clap, processor, head = get_stereo_clap(device)
+    required = sorted({round(float(x), 3) for x in starts})
+    out = {}
+    need = int(round(CLAP_SUBWINDOW_S * CLAP_SR))
+
+    for run in _merge_contiguous_starts(required):
+        for base in range(0, len(run), 64):
+            ss = run[base:base + 64]
+            a = float(ss[0])
+            b = float(ss[-1] + CLAP_SUBWINDOW_S)
+            wave, _ = librosa.load(
+                str(src), sr=CLAP_SR, mono=False, offset=a, duration=max(0.0, b - a)
+            )
+            if wave.ndim == 1:
+                wave = np.stack([wave, wave], axis=0)
+            elif wave.shape[0] == 1:
+                wave = np.repeat(wave, 2, axis=0)
+            elif wave.shape[0] > 2:
+                wave = wave[:2]
+            required_samples = int(round((b - a) * CLAP_SR))
+            if wave.shape[1] < required_samples:
+                wave = np.pad(wave, ((0, 0), (0, required_samples - wave.shape[1])))
+            wave = np.asarray(wave, dtype=np.float32)
+
+            left = []
+            right = []
+            left_rms = []
+            right_rms = []
+            for st in ss:
+                i0 = max(0, int(round((float(st) - a) * CLAP_SR)))
+                l = np.asarray(wave[0, i0:i0 + need], dtype=np.float32)
+                r = np.asarray(wave[1, i0:i0 + need], dtype=np.float32)
+                if len(l) < need:
+                    l = np.pad(l, (0, need - len(l)))
+                if len(r) < need:
+                    r = np.pad(r, (0, need - len(r)))
+                left.append(l)
+                right.append(r)
+                left_rms.append(_rms(l))
+                right_rms.append(_rms(r))
+
+            # This exact call (not padding=True) is numerically equivalent to
+            # the AudioSetFit path used during V9 validation.
+            inputs = processor(
+                audio=left + right,
+                sampling_rate=CLAP_SR,
+                return_tensors="pt",
+            )
+            inputs = {
+                k: v.to(device) if hasattr(v, "to") else v
+                for k, v in inputs.items()
+            }
+            with torch.inference_mode():
+                emb = clap.get_audio_features(**inputs)
+                if not isinstance(emb, torch.Tensor):
+                    emb = emb.pooler_output if hasattr(emb, "pooler_output") else emb[0]
+                emb = torch.nn.functional.normalize(emb, p=2, dim=-1)
+                emb = emb.detach().cpu().numpy().astype(np.float32)
+
+            n = len(left)
+            feat = stereo_v9_features(
+                emb[:n], emb[n:], head["text_embeddings"], left_rms, right_rms
+            )
+            prob = head["classifier"].predict_proba(feat)[:, 1]
+            for st, value in zip(ss, prob):
+                out[round(float(st), 3)] = float(value)
+    return out
+
+
+def apply_v9_preference_veto(src: Path, track, model7, device: torch.device):
+    """Apply V9 only as a deletion layer on already discovered machine-V3 candidates.
+
+    This deliberately preserves the prospective contract: V9 never promotes a V7 reject.
+    """
+    candidate = track["candidate"]
+    if not candidate:
+        return [], [], []
+
+    starts = v9_scan_starts(track["duration"], candidate)
+    probes = []
+    needed = []
+    for st in starts:
+        en = st + V9_SCAN_WINDOW_S
+        v7 = score_interval(model7, track["x"], track["centers"], st, en)
+        row = {
+            "source": [st, en],
+            "v7_p_keep": v7,
+            "v7_keep": bool(v7 >= V7_KEEP_THRESHOLD),
+            "clap_mean": None,
+            "v9_keep": None,
+            "incremental_veto": False,
+        }
+        probes.append(row)
+        if row["v7_keep"]:
+            sub = [
+                round(st + i * CLAP_SUBWINDOW_HOP_S, 3)
+                for i in range(
+                    int(round(
+                        (V9_SCAN_WINDOW_S - CLAP_SUBWINDOW_S) / CLAP_SUBWINDOW_HOP_S
+                    )) + 1
+                )
+            ]
+            row["_substarts"] = sub
+            needed.extend(sub)
+
+    clap_scores = score_clap_subwindows(src, needed, device)
+    cuts = []
+    for row in probes:
+        if not row["v7_keep"]:
+            row["decision"] = "NO_V9_AUTHORITY_V7_REJECT"
+            continue
+        vals = np.asarray([clap_scores[x] for x in row.pop("_substarts")], dtype=np.float64)
+        cm = float(vals.mean())
+        row["clap_mean"] = cm
+        row["clap_min"] = float(vals.min())
+        row["clap_p10"] = float(np.quantile(vals, 0.10))
+        keep = (
+            cm >= V8_CLAP_FLOOR
+            and (
+                row["v7_p_keep"] >= V9_LOW_V7_CUTOFF
+                or cm >= V9_LOW_V7_CLAP_THRESHOLD
+            )
+        )
+        row["v9_keep"] = bool(keep)
+        row["incremental_veto"] = not keep
+        row["decision"] = "KEEP" if keep else "DELETE_V9_INCREMENTAL_VETO"
+        if not keep:
+            cuts.append(row["source"])
+
+    cuts = merge_spans(cuts, 0.0)
+    remaining = subtract_spans(candidate, cuts, 4.0)
+    return remaining, cuts, probes
 
 
 def machine_v3_candidates(src: Path, model13, model17, device: torch.device):
@@ -510,7 +752,7 @@ def render_segments(segments, output: Path):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Preference-trained automatic ASMR ear-licking trimmer")
+    ap = argparse.ArgumentParser(description="Preference-trained automatic ASMR trimmer (Machine-Only V4 / V9 veto)")
     ap.add_argument("--input", required=True, help="Audio file or album folder")
     ap.add_argument("--output", required=True, help="Output directory")
     ap.add_argument("--cpu", action="store_true", help="Force CPU (much slower)")
@@ -520,7 +762,7 @@ def main():
     out_dir = Path(args.output).expanduser().resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    for required in (MODEL_V13, MODEL_V17):
+    for required in (MODEL_V13, MODEL_V17, MODEL_V7, MODEL_STEREO_V4):
         if not required.is_file():
             raise FileNotFoundError(f"Missing model: {required}")
 
@@ -534,6 +776,7 @@ def main():
 
     model13 = joblib.load(MODEL_V13)["model"]
     model17 = joblib.load(MODEL_V17)["model"]
+    model7 = joblib.load(MODEL_V7)["model"]
 
     files = collect_audio(src_root)
     if not files:
@@ -545,10 +788,18 @@ def main():
     for idx, src in enumerate(files, 1):
         log(f"[{idx}/{len(files)}] {src.name}")
         track = machine_v3_candidates(src, model13, model17, device)
-        final, speech_cuts, speech_checks = apply_speech_veto(src, track, model17, device)
+        v9_candidate, preference_cuts, preference_checks = apply_v9_preference_veto(
+            src, track, model7, device
+        )
+        track_after_v9 = dict(track)
+        track_after_v9["candidate"] = v9_candidate
+        final, speech_cuts, speech_checks = apply_speech_veto(
+            src, track_after_v9, model17, device
+        )
         log(
             f"[keep] {src.name}: {sum(b-a for a,b in final):.1f}s / "
-            f"{track['duration']:.1f}s ({len(final)} segment(s))"
+            f"{track['duration']:.1f}s ({len(final)} segment(s)); "
+            f"V9 veto={len(preference_cuts)}"
         )
         for a, b in final:
             all_segments.append({"source": str(src), "start": a, "end": b})
@@ -558,7 +809,10 @@ def main():
                 "source_sha256": sha256(src),
                 "duration_s": track["duration"],
                 "core_spans": track["core"],
-                "candidate_spans_pre_speech": track["candidate"],
+                "candidate_spans_machine_v3": track["candidate"],
+                "candidate_spans_after_v9": v9_candidate,
+                "preference_v9_cuts": preference_cuts,
+                "preference_v9_checks": preference_checks,
                 "speech_cuts": speech_cuts,
                 "final_spans": final,
                 "final_source_s": sum(b - a for a, b in final),
@@ -567,26 +821,27 @@ def main():
         )
 
     if not all_segments:
-        raise RuntimeError("The machine-only V3 policy found no segments worth keeping.")
+        raise RuntimeError("The Machine-Only V4 policy found no segments worth keeping.")
 
     if src_root.is_dir():
         base = src_root.name
     else:
         base = src_root.stem
     safe = "".join(c if c not in '<>:"/\\|?*' else "_" for c in base).strip()[:100] or "ASMR"
-    output = out_dir / f"{safe}_ASMR_machine_v3_128k.m4a"
+    output = out_dir / f"{safe}_ASMR_machine_v4_128k.m4a"
 
     log(f"[render] {len(all_segments)} segment(s) -> {output.name}")
     render_segments(all_segments, output)
 
     manifest = {
-        "schema": "asmr_auto_trimmer_machine_v3_v1",
+        "schema": "asmr_auto_trimmer_machine_v4_v1",
         "app_version": APP_VERSION,
         "inference_authority": "FULLY_AUTOMATIC_NO_PER_ALBUM_HUMAN_OVERRIDE",
         "policy": {
-            "coarse": "12s / 3s; V13 >= 0.85 AND V17 >= 0.98",
-            "boundary": "3s / 1s only inside +/-3s trusted-core neighborhood; strong V13>=0.85,V17>=0.98; salvage V13>=0.80,V17>=0.995",
-            "speech_veto": "per-channel SenseVoice/FSMN-VAD; whole stereo window rejected on dense/long speech; sparse rescue only with V17>=0.98",
+            "discovery": "trusted Machine-V3 core: 12s/3s V13+V17 with local 3s boundary refinement",
+            "preference_v9": "12s/6s phase=3; V9 has incremental veto authority only when V7>=0.5; require CLAP>=0.35 and, when V7<0.95, CLAP>=0.53",
+            "stereo_v9": "LAION CLAP left/right embeddings + project stereo semantic head; whole-stereo preference semantics",
+            "speech_veto": "per-channel SenseVoice/FSMN-VAD after V9; whole stereo window rejected on dense/long speech; sparse rescue only with V17>=0.98",
             "channel_policy": "no single-channel rescue; a bad channel rejects the whole stereo window",
             "output": "AAC 128k, 48kHz stereo, qsin crossfades",
         },
@@ -598,6 +853,8 @@ def main():
         "model_heads": {
             "v13_sha256": sha256(MODEL_V13),
             "v17_sha256": sha256(MODEL_V17),
+            "v7_sha256": sha256(MODEL_V7),
+            "stereo_v4_sha256": sha256(MODEL_STEREO_V4),
         },
         "tracks": tracks_manifest,
         "total_final_source_s": sum(seg["end"] - seg["start"] for seg in all_segments),
