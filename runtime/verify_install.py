@@ -1,0 +1,62 @@
+from __future__ import annotations
+import shutil, sys
+from pathlib import Path
+ROOT=Path(__file__).resolve().parent
+sys.path.insert(0,str(ROOT))
+
+def require(ok,msg):
+    if not ok: raise SystemExit("VERIFY_FAIL: "+msg)
+
+def require_files(folder,names):
+    folder=ROOT/"models"/folder
+    require(folder.is_dir(),f"model dir missing: {folder}")
+    for name in names:
+        require((folder/name).is_file(),f"model file missing: {folder/name}")
+
+def main():
+    require(shutil.which("ffmpeg") is not None,"ffmpeg not on PATH")
+    require(shutil.which("ffprobe") is not None,"ffprobe not on PATH")
+    from runtime_paths import m2d_repo,m2d_checkpoint,audiosetfit_src
+    require(m2d_repo().is_dir(),"M2D source missing")
+    require(m2d_checkpoint().is_file(),"M2D checkpoint missing")
+    require(audiosetfit_src().is_dir(),"AudioSetFit source missing")
+    require_files("faster_whisper_base",["config.json","model.bin","tokenizer.json","vocabulary.txt"])
+    require_files("faster_whisper_small",["config.json","model.bin","tokenizer.json","vocabulary.txt"])
+    require_files("voiceclap_commercial",["config.json","model.safetensors"])
+    require_files("vocal_burst_detector_v2",["vocal_burst_mlp_v2.pt"])
+    require_files("clap_htsat_unfused",["config.json","pytorch_model.bin","preprocessor_config.json"])
+    import torch
+    require(torch.__version__ == "2.13.0+cu126",f"unexpected torch build: {torch.__version__}")
+    require(torch.cuda.is_available(),"V9 production requires CUDA but torch.cuda.is_available() is false")
+    import torchvision
+    require(torchvision.__version__ == "0.28.0+cu126",f"unexpected torchvision build: {torchvision.__version__}")
+
+    # Verify the exact M2D loader path used by V7/V9, not only file presence.
+    # This catches PyTorch weights_only compatibility and checkpoint/source mismatches.
+    if str(m2d_repo()) not in sys.path:
+        sys.path.insert(0,str(m2d_repo()))
+    from examples.portable_m2d import PortableM2D
+    _m2d_smoke = PortableM2D(str(m2d_checkpoint()))
+    del _m2d_smoke
+
+    import asmr_post_audit
+    require(Path(asmr_post_audit._whisper_ref("base")).is_dir(),"base ASR did not resolve locally")
+    require(Path(asmr_post_audit._whisper_ref("small")).is_dir(),"small ASR did not resolve locally")
+    import stereo_semantic_gate_v4
+    require(Path(stereo_semantic_gate_v4.model_ref()).is_dir(),"V9 CLAP did not resolve locally")
+    from voiceclap_audio_only import model_asset_paths
+    require(all(Path(p).is_file() for p in model_asset_paths()),"VoiceCLAP did not resolve locally")
+    import asmr_batch_trim
+    import v9_preference_veto_bridge
+    import fresh_preference_ranker_final_v9_conditional
+    print("VERIFY_OK")
+    print("python",sys.executable)
+    print("m2d",m2d_repo())
+    print("checkpoint",m2d_checkpoint())
+    print("audiosetfit",audiosetfit_src())
+    print("whisper_base",asmr_post_audit._whisper_ref("base"))
+    print("whisper_small",asmr_post_audit._whisper_ref("small"))
+    print("v9_clap",stereo_semantic_gate_v4.model_ref())
+
+if __name__=="__main__":
+    main()

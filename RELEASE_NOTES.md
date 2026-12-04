@@ -1,45 +1,33 @@
-# ASMR Auto Trimmer v0.2.0
+# Release notes
 
-Machine-Only V4 adds the prospectively validated V9 preference-veto layer to the public Windows runtime.
+## 0.3.0
 
-## New in v0.2.0
+- Moves the public Core package onto the fuller validated standard pipeline rather than the smaller v0.2 portable approximation.
+- Keeps the prospectively validated **V9** rule unchanged: V9 is still an incremental veto only on V7-kept 12 s windows and is not a global whole-track gate.
+- Preserves natural-boundary refinement and lossless FLAC output while adding the standard quiet/discontinuity and long/dense-speech cleanup path.
+- Pins repository-local M2D, CLAP, faster-whisper, VoiceCLAP and vocal-burst assets so normal inference does not depend on an existing developer Hugging Face cache.
+- Makes first-run setup interruption-safe for the large M2D checkpoint: incomplete extraction is detected by the validated file size and a completed download archive is reused instead of being downloaded again.
+- Fixes portable worker/runtime routing and removes developer-machine path dependencies from the Core tree.
+- Treats unavailable optional semantic/Advanced evidence as fail-open instead of breaking the Core pipeline.
+- Adds a narrow final-product V9 positive-evidence rescue for the legacy whole-track vocal-prominence gate, preventing the known V33 KEEP false rejection without granting V9 new deletion authority.
+- Revalidated frozen V33 score parity and the real 90 s V33-04 contextual veto path; isolated 18 s review clips are not used as whole-track deletion tests.
 
-- Added frozen V7 preference head.
-- Added stereo semantic CLAP head.
-- Added V9 incremental preference veto:
-  - 12 s windows / 6 s stride / 3 s phase.
-  - V9 acts only when V7 already predicts KEEP.
-  - CLAP floor 0.35.
-  - For V7 < 0.95, CLAP must be >= 0.53.
-- Stereo left/right CLAP features preserve whole-stereo rejection semantics.
-- V9 is applied before the existing per-channel SenseVoice/FSMN-VAD speech veto.
-- Runtime manifests now record V9 checks and veto spans.
-- Added official LAION CLAP first-run model setup.
-- Runtime version moved to 0.2.0; v0.1.0 installations remain isolated.
+## 0.2.0
 
-## Validation
+- Promotes the validated **V9** preference rule for machine-only trimming.
+- Integrates V9 as an incremental veto only on V7-kept 12 s windows.
+- Uses narrow natural-boundary refinement for V9 cuts (0.75 s search,
+  0.35 s outside-pad cap).
+- Pins core model snapshots and installs them into repository-local `models/`.
+- Removes runtime dependence on an existing user Hugging Face cache for
+  faster-whisper, VoiceCLAP/vocal-burst, and V9 CLAP.
+- Fixes worker-command routing for CLAP, semantic-target, vocal-prominence and
+  dual-vocal bridges.
+- Keeps large model weights out of Git; the small EXE remains a first-run
+  bootstrap launcher.
+- Verified against frozen V33 KEEP/DELETE examples and an isolated standard
+  end-to-end run.
 
-The V9 conditional rule was frozen before the V33 blind review.
+## 0.1.0
 
-Fresh V33 prospective result:
-
-- V8: TP 5 / FP 5 / FN 0.
-- Frozen V9: TP 5 / FP 2 / FN 0.
-- All three V9-only extra vetoes were user DELETE.
-- No user KEEP was lost.
-
-Portable-runtime compatibility checks also confirmed:
-
-- M2D/V7 feature scoring reproduces the frozen V33 score to floating-point/cache tolerance.
-- Direct official `ClapProcessor + ClapModel` preprocessing (without extra padding) reproduces the validated stereo CLAP score with max per-window error below 5e-7.
-- The local production V9 integration regression suite passes.
-
-## Packaging
-
-The EXE remains a small unsigned WinForms bootstrapper. Large third-party model weights are downloaded from official upstream sources during setup and are not redistributed in the release assets.
-
----
-
-# v0.1.0
-
-First public release of the Machine-Only V3 runtime with V13/V17 trusted-core discovery and per-channel SenseVoice/FSMN-VAD speech veto.
+Initial public packaging baseline for the V9-era machine-only pipeline.

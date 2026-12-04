@@ -1,51 +1,40 @@
 # Third-party components
 
-ASMR Auto Trimmer intentionally does not redistribute large upstream model weights.
+This repository does **not** commit large upstream model checkpoints.
+`runtime/setup.ps1` downloads pinned snapshots into the repository-local
+`models/` directory on first setup. Inference then resolves those local assets
+before considering any global Hugging Face cache.
 
-## M2D / M2D-CLAP
+Pinned source dependencies:
 
-- Upstream: https://github.com/nttcslab/m2d
-- Model used: M2D-CLAP-2025
-- Release used: v0.5.0
-- Runtime source and weights are downloaded from the official upstream repository/release by `runtime/setup.ps1`.
-- Upstream licensing applies to the downloaded source and weights.
+- M2D / M2D-CLAP: https://github.com/nttcslab/m2d
+  - source commit: `3d0c4de9447c404a8d3f9f37e04f53bc902e09b3`
+  - M2D-CLAP 2025 checkpoint: upstream `v0.5.0` release
+- AudioSetFit: https://github.com/iljab/audiosetfit
+  - source commit: `85dd7e5ab2f4e912cd5a3dec8e4a510b3cf8a1f3`
+  - license: Apache-2.0
 
-## LAION CLAP
+Pinned model snapshots:
 
-- Hugging Face model: `laion/clap-htsat-unfused`
-- The V9 stereo preference layer uses the official Transformers `ClapProcessor` and `ClapModel` implementation.
-- Model files are downloaded from Hugging Face during runtime setup and are not redistributed by this repository.
-- The upstream model card/license terms apply.
+- LAION CLAP `laion/clap-htsat-unfused`
+  - revision: `8fa0f1c6d0433df6e97c127f64b2a1d6c0dcda8a`
+  - license: Apache-2.0
+- faster-whisper base `Systran/faster-whisper-base`
+  - revision: `ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66`
+  - license: MIT
+- faster-whisper small `Systran/faster-whisper-small`
+  - revision: `536b0662742c02347bc0e980a01041f333bce120`
+  - license: MIT
+- VoiceCLAP-commercial `laion/voiceclap-commercial`
+  - revision: `4e0170bf9a7e29704dd3a26ca92855b3cdd8706c`
+  - commercial-use-oriented training lineage; retain upstream terms
+- vocal-burst-detector-v2 `laion/vocal-burst-detector-v2`
+  - revision: `b34f75be960a5a26a4abb0eef46be164a9ef4ff1`
+  - lightweight classifier head used with VoiceCLAP
 
-## SenseVoiceSmall / FSMN-VAD / FunASR
+Optional Advanced assets are not bundled when redistribution/provenance is not
+clear enough. Missing optional confirmation layers fail open; the V9 core,
+ASR cleanup, CLAP post-review and supported vocal gate remain available from
+the pinned Core assets above.
 
-- SenseVoice upstream: https://github.com/QwenAudio/SenseVoice
-- FunASR upstream: https://github.com/modelscope/FunASR
-- ModelScope model: `iic/SenseVoiceSmall`
-- The runtime asks FunASR/ModelScope to download the official model on first inference.
-- Upstream code/model licenses and model-card terms apply.
-
-## Hugging Face Transformers
-
-- Upstream: https://github.com/huggingface/transformers
-- Used for the LAION CLAP audio encoder.
-- Installed from the normal Python package index by `runtime/setup.ps1`.
-
-## uv
-
-- Upstream: https://github.com/astral-sh/uv
-- The runtime downloads the official Windows release binary.
-
-## PyTorch and Python packages
-
-Python dependencies are installed from their normal package indexes. Their respective licenses apply.
-
-## Project preference heads
-
-The small joblib heads under `runtime/models` were trained for this project and are released with the project under the MIT License:
-
-- V13/V17 heads used by trusted-core discovery.
-- V7 head used by the V9 preference layer.
-- Stereo semantic head used with LAION CLAP.
-
-Large third-party backbone weights are not included.
+Each upstream component/model remains subject to its own license and terms.

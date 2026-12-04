@@ -11,15 +11,15 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyDescription("Preference-trained automatic ASMR ear-licking trimmer")]
 [assembly: System.Reflection.AssemblyCompany("Su-long-ai")]
 [assembly: System.Reflection.AssemblyProduct("ASMR Auto Trimmer")]
-[assembly: System.Reflection.AssemblyVersion("0.2.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.3.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.3.0.0")]
 
 namespace ASMRAutoTrimmer
 {
     public class MainForm : Form
     {
-        const string AppVersion = "0.2.0";
-        const string RuntimeUrl = "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.2.0/runtime-v0.2.0.zip";
+        const string AppVersion = "0.3.0";
+        const string RuntimeUrl = "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.3.0/runtime-v0.3.0.zip";
 
         readonly string RuntimeRoot;
         readonly TextBox inputBox = new TextBox();
@@ -47,7 +47,7 @@ namespace ASMRAutoTrimmer
             Font = new Font("Microsoft YaHei UI", 9F);
 
             var title = new Label();
-            title.Text = "ASMR Auto Trimmer · Machine-Only V4 · V9 Preference";
+            title.Text = "ASMR Auto Trimmer · v0.3.0 · V9 Full Core";
             title.Font = new Font(Font.FontFamily, 15F, FontStyle.Bold);
             title.AutoSize = true;
             title.Left = 22;
@@ -55,7 +55,7 @@ namespace ASMRAutoTrimmer
             Controls.Add(title);
 
             var subtitle = new Label();
-            subtitle.Text = "自动保留偏好的舔耳段，压制说话/低价值片段；文件夹模式会把同专辑成品拼接到一起。";
+            subtitle.Text = "完整机器版：V9 偏好裁决 + 安静/不连续/密集说话净化 + 保守成品复核。";
             subtitle.AutoSize = true;
             subtitle.Left = 24;
             subtitle.Top = 52;
@@ -87,8 +87,9 @@ namespace ASMRAutoTrimmer
             outBtn.Click += delegate { PickOutput(); };
             Controls.Add(outBtn);
 
-            cpuCheck.Text = "强制 CPU（兼容模式，会更慢）";
+            cpuCheck.Text = "v0.3.0 生产路径需要 NVIDIA CUDA GPU";
             cpuCheck.Left = 80; cpuCheck.Top = 166; cpuCheck.AutoSize = true;
+            cpuCheck.Enabled = false;
             Controls.Add(cpuCheck);
 
             setupButton.Text = "安装 / 检查运行环境";
@@ -121,7 +122,7 @@ namespace ASMRAutoTrimmer
             Controls.Add(logBox);
 
             Append("Runtime: " + RuntimeRoot);
-            Append("首次安装会下载 Python、PyTorch、M2D-CLAP-2025、LAION CLAP 和 SenseVoiceSmall。");
+            Append("首次安装会下载 Python、CUDA PyTorch、M2D-CLAP、CLAP、faster-whisper、VoiceCLAP 等固定版本模型。");
             Append("之后处理均在本机完成，不上传你的音频。");
         }
 
@@ -297,7 +298,6 @@ namespace ASMRAutoTrimmer
             if (!File.Exists(py)) throw new Exception("Python runtime 不存在：" + py);
 
             var args = "\"" + engine + "\" --input \"" + inputBox.Text.Trim() + "\" --output \"" + outputBox.Text.Trim() + "\"";
-            if (cpuCheck.Checked) args += " --cpu";
             var rc = RunProcess(py, args, RuntimeRoot);
             if (rc != 0) throw new Exception("音频处理失败，退出码 " + rc + "。请查看日志。");
         }

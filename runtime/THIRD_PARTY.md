@@ -1,0 +1,40 @@
+# Third-party components
+
+This repository does **not** commit large upstream model checkpoints.
+`setup.ps1` downloads pinned snapshots into the repository-local
+`models/` directory on first setup. Inference then resolves those local assets
+before considering any global Hugging Face cache.
+
+Pinned source dependencies:
+
+- M2D / M2D-CLAP: https://github.com/nttcslab/m2d
+  - source commit: `3d0c4de9447c404a8d3f9f37e04f53bc902e09b3`
+  - M2D-CLAP 2025 checkpoint: upstream `v0.5.0` release
+- AudioSetFit: https://github.com/iljab/audiosetfit
+  - source commit: `85dd7e5ab2f4e912cd5a3dec8e4a510b3cf8a1f3`
+  - license: Apache-2.0
+
+Pinned model snapshots:
+
+- LAION CLAP `laion/clap-htsat-unfused`
+  - revision: `8fa0f1c6d0433df6e97c127f64b2a1d6c0dcda8a`
+  - license: Apache-2.0
+- faster-whisper base `Systran/faster-whisper-base`
+  - revision: `ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66`
+  - license: MIT
+- faster-whisper small `Systran/faster-whisper-small`
+  - revision: `536b0662742c02347bc0e980a01041f333bce120`
+  - license: MIT
+- VoiceCLAP-commercial `laion/voiceclap-commercial`
+  - revision: `4e0170bf9a7e29704dd3a26ca92855b3cdd8706c`
+  - commercial-use-oriented training lineage; retain upstream terms
+- vocal-burst-detector-v2 `laion/vocal-burst-detector-v2`
+  - revision: `b34f75be960a5a26a4abb0eef46be164a9ef4ff1`
+  - lightweight classifier head used with VoiceCLAP
+
+Optional Advanced assets are not bundled when redistribution/provenance is not
+clear enough. Missing optional confirmation layers fail open; the V9 core,
+ASR cleanup, CLAP post-review and supported vocal gate remain available from
+the pinned Core assets above.
+
+Each upstream component/model remains subject to its own license and terms.

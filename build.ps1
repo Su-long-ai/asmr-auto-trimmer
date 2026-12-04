@@ -1,4 +1,4 @@
-param([string]$Version = "0.2.0")
+param([string]$Version = "0.3.0")
 
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -23,7 +23,26 @@ if (-not $csc) { throw "C# compiler (csc.exe) not found." }
 if ($LASTEXITCODE -ne 0) { throw "Launcher compilation failed." }
 
 if (Test-Path $RuntimeZip) { Remove-Item $RuntimeZip -Force }
-Compress-Archive -Path (Join-Path $Runtime "*") -DestinationPath $RuntimeZip -CompressionLevel Optimal
+
+# Package only source payload files that Git considers non-ignored. This keeps
+# local .venv/model caches/downloads out of release archives even if setup was
+# run inside the source tree.
+$Stage = Join-Path $env:TEMP ("asmr-runtime-stage-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Force -Path $Stage | Out-Null
+$payload = @(& git -C $Root ls-files --cached --others --exclude-standard -- runtime)
+if ($LASTEXITCODE -ne 0 -or $payload.Count -eq 0) { throw "Unable to enumerate runtime payload with git." }
+foreach ($rel in $payload) {
+    $prefix = "runtime/"
+    if (-not $rel.StartsWith($prefix)) { continue }
+    $inside = $rel.Substring($prefix.Length).Replace("/", "\")
+    $src = Join-Path $Root ($rel.Replace("/", "\"))
+    if (-not (Test-Path -LiteralPath $src -PathType Leaf)) { continue }
+    $dst = Join-Path $Stage $inside
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dst) | Out-Null
+    Copy-Item -LiteralPath $src -Destination $dst -Force
+}
+Compress-Archive -Path (Join-Path $Stage "*") -DestinationPath $RuntimeZip -CompressionLevel Optimal
+Remove-Item $Stage -Recurse -Force -ErrorAction SilentlyContinue
 
 $exeHash = (Get-FileHash $Exe -Algorithm SHA256).Hash.ToLowerInvariant()
 $zipHash = (Get-FileHash $RuntimeZip -Algorithm SHA256).Hash.ToLowerInvariant()

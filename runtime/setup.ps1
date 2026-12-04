@@ -1,23 +1,22 @@
 param([switch]$Force)
-
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Version = "0.2.0"
+$Version = "0.3.0"
 $Ready = Join-Path $Root ".ready-v$Version"
 $Tools = Join-Path $Root "tools"
 $Uv = Join-Path $Tools "uv.exe"
 $Venv = Join-Path $Root ".venv"
 $Python = Join-Path $Venv "Scripts\python.exe"
-$ThirdParty = Join-Path $Root "third_party"
-$M2dDir = Join-Path $ThirdParty "m2d"
-$External = Join-Path $Root "external\m2d_clap_2025"
-$WeightDir = Join-Path $External "m2d_clap_vit_base-80x1001p16x16p16kpBpTI-2025"
-$Weight = Join-Path $WeightDir "checkpoint-30.pth"
+$Vendor = Join-Path $Root "vendor"
+$M2dDir = Join-Path $Vendor "m2d"
+$AudioSetFitDir = Join-Path $Vendor "audiosetfit"
+$ModelRoot = Join-Path $Root "models\m2d_clap_2025"
+$ModelDir = Join-Path $ModelRoot "m2d_clap_vit_base-80x1001p16x16p16kpBpTI-2025"
+$Weight = Join-Path $ModelDir "checkpoint-30.pth"
 
 function Say($Text) { Write-Host "[setup] $Text" }
-
-function Download($Url, $OutFile) {
+function Download($Url,$OutFile) {
     Say "Downloading $Url"
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $OutFile) | Out-Null
     if (Get-Command curl.exe -ErrorAction SilentlyContinue) {
@@ -25,107 +24,145 @@ function Download($Url, $OutFile) {
         if ($LASTEXITCODE -ne 0) { throw "Download failed: $Url" }
     } else {
         $wc = New-Object System.Net.WebClient
-        $wc.Headers.Add("User-Agent", "ASMR-Auto-Trimmer/$Version")
-        $wc.DownloadFile($Url, $OutFile)
+        $wc.Headers.Add("User-Agent","ASMR-Auto-Trimmer/$Version")
+        $wc.DownloadFile($Url,$OutFile)
     }
+}
+function ExpandSingleRoot($Zip,$Destination) {
+    $tmp = Join-Path $env:TEMP ("asmr-expand-" + [guid]::NewGuid().ToString("N"))
+    Expand-Archive -LiteralPath $Zip -DestinationPath $tmp -Force
+    $root = Get-ChildItem $tmp -Directory | Select-Object -First 1
+    if (-not $root) { throw "Unexpected archive layout: $Zip" }
+    Remove-Item $Destination -Recurse -Force -ErrorAction SilentlyContinue
+    Move-Item $root.FullName $Destination
+    Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 if ((Test-Path $Ready) -and -not $Force) {
     Say "Runtime is already ready."
     exit 0
 }
+if (-not (Get-Command ffmpeg.exe -ErrorAction SilentlyContinue) -or
+    -not (Get-Command ffprobe.exe -ErrorAction SilentlyContinue)) {
+    if (Get-Command winget.exe -ErrorAction SilentlyContinue) {
+        Say "FFmpeg not found; installing Gyan.FFmpeg..."
+        & winget.exe install --id Gyan.FFmpeg -e --accept-source-agreements --accept-package-agreements
+        if ($LASTEXITCODE -ne 0) { throw "FFmpeg installation failed" }
+        $machine=[Environment]::GetEnvironmentVariable("Path","Machine")
+        $user=[Environment]::GetEnvironmentVariable("Path","User")
+        $env:Path="$machine;$user;$env:Path"
+    } else {
+        throw "FFmpeg/ffprobe are required and winget is unavailable."
+    }
+}
+if (-not (Get-Command nvidia-smi.exe -ErrorAction SilentlyContinue)) {
+    throw "v0.3.0 production requires an NVIDIA CUDA-capable GPU."
+}
+& nvidia-smi.exe -L *> $null
+if ($LASTEXITCODE -ne 0) { throw "NVIDIA GPU/driver is not available." }
 
-New-Item -ItemType Directory -Force -Path $Tools, $ThirdParty, $External | Out-Null
-
+New-Item -ItemType Directory -Force -Path $Tools,$Vendor,$ModelRoot | Out-Null
 if (-not (Test-Path $Uv)) {
-    $uvZip = Join-Path $env:TEMP "asmr-auto-trimmer-uv.zip"
-    Download "https://github.com/astral-sh/uv/releases/latest/download/uv-x86_64-pc-windows-msvc.zip" $uvZip
-    $uvTmp = Join-Path $env:TEMP "asmr-auto-trimmer-uv"
-    Remove-Item $uvTmp -Recurse -Force -ErrorAction SilentlyContinue
-    Expand-Archive -Path $uvZip -DestinationPath $uvTmp -Force
-    $found = Get-ChildItem $uvTmp -Recurse -Filter uv.exe | Select-Object -First 1
-    if (-not $found) { throw "uv.exe was not found in downloaded archive." }
+    $zip=Join-Path $env:TEMP "asmr-auto-trimmer-uv.zip"
+    $tmp=Join-Path $env:TEMP "asmr-auto-trimmer-uv"
+    Download "https://github.com/astral-sh/uv/releases/latest/download/uv-x86_64-pc-windows-msvc.zip" $zip
+    Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+    Expand-Archive -LiteralPath $zip -DestinationPath $tmp -Force
+    $found=Get-ChildItem $tmp -Recurse -Filter uv.exe | Select-Object -First 1
+    if (-not $found) { throw "uv.exe missing from archive" }
     Copy-Item $found.FullName $Uv -Force
-    Remove-Item $uvZip -Force -ErrorAction SilentlyContinue
-    Remove-Item $uvTmp -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item $zip -Force -ErrorAction SilentlyContinue
+    Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-Say "Ensuring managed Python 3.11..."
-& $Uv python install 3.11
-if ($LASTEXITCODE -ne 0) { throw "uv python install failed" }
-
+Say "Ensuring managed Python 3.11.18..."
+& $Uv python install 3.11.18
+if ($LASTEXITCODE -ne 0) { throw "uv Python install failed" }
 if (-not (Test-Path $Python)) {
-    Say "Creating virtual environment..."
-    & $Uv venv --python 3.11 $Venv
+    & $Uv venv --python 3.11.18 $Venv
     if ($LASTEXITCODE -ne 0) { throw "uv venv failed" }
 }
 
-$hasNvidia = $false
-if (Get-Command nvidia-smi.exe -ErrorAction SilentlyContinue) {
-    & nvidia-smi.exe -L *> $null
-    if ($LASTEXITCODE -eq 0) { $hasNvidia = $true }
+Say "Installing validated CUDA PyTorch 2.13.0 + torchvision 0.28.0..."
+& $Uv pip install --python $Python "torch==2.13.0+cu126" "torchvision==0.28.0+cu126" --index-url https://download.pytorch.org/whl/cu126
+if ($LASTEXITCODE -ne 0) { throw "Pinned CUDA PyTorch installation failed" }
+
+Say "Installing Core dependencies..."
+& $Uv pip install --python $Python -r (Join-Path $Root "requirements-core.txt")
+if ($LASTEXITCODE -ne 0) { throw "Core dependency installation failed" }
+
+$M2dRevision = "3d0c4de9447c404a8d3f9f37e04f53bc902e09b3"
+$M2dRevisionMarker = Join-Path $M2dDir ".asmr_source_revision"
+$M2dPortable = Join-Path $M2dDir "examples\portable_m2d.py"
+$M2dSourceOk = (Test-Path $M2dPortable) -and (Test-Path $M2dRevisionMarker) -and
+    ((Get-Content -LiteralPath $M2dRevisionMarker -Raw).Trim() -eq $M2dRevision)
+if (-not $M2dSourceOk) {
+    Say "Installing pinned M2D source $M2dRevision..."
+    $zip=Join-Path $env:TEMP "asmr-m2d-$M2dRevision.zip"
+    Download "https://github.com/nttcslab/m2d/archive/$M2dRevision.zip" $zip
+    ExpandSingleRoot $zip $M2dDir
+    Set-Content -LiteralPath $M2dRevisionMarker -Encoding ASCII -NoNewline -Value $M2dRevision
+    Remove-Item $zip -Force -ErrorAction SilentlyContinue
 }
-
-if ($hasNvidia) {
-    Say "NVIDIA GPU detected. Installing PyTorch CUDA 12.6 build..."
-    & $Uv pip install --python $Python torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu126
-    if ($LASTEXITCODE -ne 0) {
-        Say "CUDA wheel installation failed; falling back to CPU wheels."
-        & $Uv pip install --python $Python torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
-        if ($LASTEXITCODE -ne 0) { throw "PyTorch installation failed" }
-    }
-} else {
-    Say "No NVIDIA GPU detected. Installing CPU PyTorch (functional but slower)..."
-    & $Uv pip install --python $Python torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
-    if ($LASTEXITCODE -ne 0) { throw "PyTorch installation failed" }
-}
-
-Say "Installing reproducible runtime dependencies..."
-& $Uv pip install --python $Python "numpy==1.26.4" "joblib==1.5.3" "scikit-learn==1.9.0" "timm==1.0.31" "nnAudio==0.3.4" "funasr==1.4.1" "modelscope==1.39.0" "einops" "imageio-ffmpeg" "sentencepiece" "transformers==5.2.0" "librosa==0.10.1" "soundfile>=0.12"
-if ($LASTEXITCODE -ne 0) { throw "Python dependency installation failed" }
-
-if (-not (Test-Path (Join-Path $M2dDir "examples\portable_m2d.py"))) {
-    Say "Downloading official M2D source..."
-    $m2dZip = Join-Path $env:TEMP "asmr-auto-trimmer-m2d-master.zip"
-    $m2dTmp = Join-Path $env:TEMP "asmr-auto-trimmer-m2d"
-    Download "https://github.com/nttcslab/m2d/archive/refs/tags/v0.5.0.zip" $m2dZip
-    Remove-Item $m2dTmp -Recurse -Force -ErrorAction SilentlyContinue
-    Expand-Archive -Path $m2dZip -DestinationPath $m2dTmp -Force
-    Remove-Item $M2dDir -Recurse -Force -ErrorAction SilentlyContinue
-    $src = Get-ChildItem $m2dTmp -Directory | Select-Object -First 1
-    if (-not $src) { throw "M2D archive layout was unexpected." }
-    Move-Item $src.FullName $M2dDir
-    Remove-Item $m2dZip -Force -ErrorAction SilentlyContinue
-    Remove-Item $m2dTmp -Recurse -Force -ErrorAction SilentlyContinue
-}
-
-if (-not (Test-Path $Weight)) {
-    Say "Downloading official M2D-CLAP-2025 weights (~1.36 GiB)..."
-    $weightZip = Join-Path $env:TEMP "m2d_clap_2025.zip"
-    Download "https://github.com/nttcslab/m2d/releases/download/v0.5.0/m2d_clap_vit_base-80x1001p16x16p16kpBpTI-2025.zip" $weightZip
-    New-Item -ItemType Directory -Force -Path $External | Out-Null
-    Expand-Archive -Path $weightZip -DestinationPath $External -Force
-    Remove-Item $weightZip -Force -ErrorAction SilentlyContinue
-    if (-not (Test-Path $Weight)) {
-        throw "M2D checkpoint not found after extraction: $Weight"
+# PyTorch 2.6+ defaults torch.load(..., weights_only=True). The trusted pinned
+# M2D checkpoint includes argparse.Namespace metadata, so keep legacy loading.
+$M2dLoaderFiles = @(
+    (Join-Path $M2dDir "examples\portable_m2d.py"),
+    (Join-Path $M2dDir "m2d\runtime_audio.py")
+)
+foreach ($LoaderFile in $M2dLoaderFiles) {
+    if (Test-Path $LoaderFile) {
+        $LoaderText = Get-Content -LiteralPath $LoaderFile -Raw
+        $LoaderText = $LoaderText.Replace(
+            "torch.load(weight_file, map_location='cpu')",
+            "torch.load(weight_file, map_location='cpu', weights_only=False)"
+        )
+        Set-Content -LiteralPath $LoaderFile -Encoding UTF8 -NoNewline -Value $LoaderText
     }
 }
 
-Say "Warming up imports..."
-& $Python -c "import torch, numpy, sklearn, joblib, timm, nnAudio, funasr, modelscope, imageio_ffmpeg, librosa, transformers; print('torch', torch.__version__, 'cuda', torch.cuda.is_available(), 'transformers', transformers.__version__)"
-if ($LASTEXITCODE -ne 0) { throw "Runtime import test failed" }
+$AudioSetFitRevision = "85dd7e5ab2f4e912cd5a3dec8e4a510b3cf8a1f3"
+$AudioSetFitRevisionMarker = Join-Path $AudioSetFitDir ".asmr_source_revision"
+$AudioSetFitSourceOk = (Test-Path (Join-Path $AudioSetFitDir "src")) -and
+    (Test-Path $AudioSetFitRevisionMarker) -and
+    ((Get-Content -LiteralPath $AudioSetFitRevisionMarker -Raw).Trim() -eq $AudioSetFitRevision)
+if (-not $AudioSetFitSourceOk) {
+    Say "Installing pinned AudioSetFit source $AudioSetFitRevision..."
+    $zip=Join-Path $env:TEMP "asmr-audiosetfit-$AudioSetFitRevision.zip"
+    Download "https://github.com/iljab/audiosetfit/archive/$AudioSetFitRevision.zip" $zip
+    ExpandSingleRoot $zip $AudioSetFitDir
+    Set-Content -LiteralPath $AudioSetFitRevisionMarker -Encoding ASCII -NoNewline -Value $AudioSetFitRevision
+    Remove-Item $zip -Force -ErrorAction SilentlyContinue
+}
+& $Uv pip install --python $Python -e $AudioSetFitDir
+if ($LASTEXITCODE -ne 0) { throw "AudioSetFit install failed" }
 
-Say "Preparing official LAION CLAP model used by the V9 stereo preference veto..."
-& $Python -c "from transformers import ClapProcessor, ClapModel; m='laion/clap-htsat-unfused'; ClapProcessor.from_pretrained(m); ClapModel.from_pretrained(m); print('LAION CLAP ready')"
-if ($LASTEXITCODE -ne 0) { throw "LAION CLAP model setup failed" }
+$ExpectedWeightBytes = 1694677655
+$WeightOk = (Test-Path $Weight) -and ((Get-Item $Weight).Length -eq $ExpectedWeightBytes)
+if (-not $WeightOk) {
+    Say "Installing M2D-CLAP-2025 checkpoint..."
+    $zip=Join-Path $env:TEMP "m2d_clap_2025.zip"
+    if (-not (Test-Path $zip) -or (Get-Item $zip).Length -lt 1000000000) {
+        Download "https://github.com/nttcslab/m2d/releases/download/v0.5.0/m2d_clap_vit_base-80x1001p16x16p16kpBpTI-2025.zip" $zip
+    } else {
+        Say "Reusing previously downloaded M2D-CLAP archive."
+    }
+    Remove-Item $ModelDir -Recurse -Force -ErrorAction SilentlyContinue
+    Expand-Archive -LiteralPath $zip -DestinationPath $ModelRoot -Force
+    $WeightOk = (Test-Path $Weight) -and ((Get-Item $Weight).Length -eq $ExpectedWeightBytes)
+    if (-not $WeightOk) { throw "M2D checkpoint install failed or was incomplete" }
+    Remove-Item $zip -Force -ErrorAction SilentlyContinue
+}
 
-@"
-ASMR Auto Trimmer runtime $Version
-Installed: $(Get-Date -Format o)
-M2D source: https://github.com/nttcslab/m2d
-M2D weights: v0.5.0 official release
-LAION CLAP: laion/clap-htsat-unfused downloaded from Hugging Face
-SenseVoice: downloaded on first actual inference by FunASR/ModelScope
-"@ | Set-Content -Encoding UTF8 $Ready
+Say "Downloading pinned model snapshots..."
+& $Python (Join-Path $Root "prefetch_models.py")
+if ($LASTEXITCODE -ne 0) { throw "Model prefetch failed" }
 
-Say "Ready."
+Say "Verifying installation..."
+$env:ASMR_PYTHON=$Python
+$env:ASMR_V9_PYTHON=$Python
+& $Python (Join-Path $Root "verify_install.py")
+if ($LASTEXITCODE -ne 0) { throw "Runtime verification failed" }
+
+Set-Content -Encoding ASCII -Path $Ready -Value ("ready " + (Get-Date -Format o))
+Say "Runtime v$Version is ready."
