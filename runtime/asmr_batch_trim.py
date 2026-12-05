@@ -21,7 +21,7 @@ def run_hidden(*args, **kwargs):
     return subprocess.run(*args, **kwargs)
 
 SUPPORTED={".wav",".flac",".mp3",".m4a",".aac",".ogg",".opus",".wma"}
-STANDARD_RESULT_CACHE_SCHEMA="standard_v13_result_cache_v13_v10_machine_rescue"
+STANDARD_RESULT_CACHE_SCHEMA="standard_v14_result_cache_v11_guard_subtract_shadow_v1"
 POST_CLEAN_TARGET_GATE_ENGINE="clap_postclean_strict_earlick_v7"
 POST_CLEAN_TARGET_POLICY_ENGINE="product_quality_precision_first_v1"
 POLICY_ONLY_REPLAY_COMPATIBLE = {
@@ -69,7 +69,7 @@ def _standard_pipeline_fingerprint():
            "product_quality_terminal_tail.py",
            "product_quality_quiet_island.py",
            "runtime_paths.py",
-           "v10_preference_policy_bridge.py","v10_preference_policy_worker.py",
+           "v11_preference_guard_bridge.py","v11_preference_guard_worker.py","v11_breath_guard.py","v10_preference_policy_worker.py",
            "fresh_preference_rescue_v10_machine.joblib",
            "v9_preference_veto_bridge.py","v9_preference_veto_worker.py",
            "fresh_preference_ranker_final_v9_conditional.py",
@@ -2347,7 +2347,7 @@ def _is_generated_folder_input(path:Path,scan_root:Path):
     """Exclude our own derived/review trees during recursive folder scans.
 
     Explicitly selecting one audio file is still allowed; this guard only
-    prevents a broad folder scan (for example D:\\ASMR) from recursively
+    prevents a broad media-root scan from recursively
     ingesting products and review clips as if they were new source material.
     """
     try:
@@ -2410,7 +2410,7 @@ def _freeze_first_seen_inputs(pairs,mode="standard"):
         artifact=src.stem if mode=="standard" else f"{src.stem}_aggressive"
         # A source may previously have been processed by selecting its local
         # album/subfolder, while today the user scans a higher root such as
-        # D:\\ASMR.  Check both canonical layouts so changing scan root does
+        # a broad media root. Check both canonical layouts so changing scan root does
         # not falsely turn an old source into a "first-seen" item.
         reports=[
             src.parent/"_ASMR_processed"/f"{artifact}_report.json",
@@ -2708,7 +2708,7 @@ def batch(paths, log=print, mode="standard"):
     preference_v9={}  # compatibility variable; values use the V10 policy schema
     if mode=="standard":
         try:
-            from v10_preference_policy_bridge import (
+            from v11_preference_guard_bridge import (
                 evaluate_batch_cached as evaluate_preference_v10_batch_cached,
             )
             preference_v9=evaluate_preference_v10_batch_cached(
@@ -2834,7 +2834,11 @@ def batch(paths, log=print, mode="standard"):
             gap_cuts=(gap_audit.get("cuts",[]) or []) if mode=="aggressive" else []
 
             pref_v9=preference_v9.get(str(src.resolve()),{}) if mode=="standard" else {}
-            pref_v9_cuts=(pref_v9.get("cuts",[]) or []) if isinstance(pref_v9,dict) else []
+            pref_v9_cuts=(
+                pref_v9["v11_proposed_preference_veto_cuts"]
+                if "v11_proposed_preference_veto_cuts" in pref_v9
+                else (pref_v9.get("cuts",[]) or [])
+            ) if isinstance(pref_v9,dict) else []
             pref_v9_path=out_dir/f"{artifact_base}_preference_v10.json"
             if mode=="standard":
                 pref_v9_path.write_text(
@@ -3762,7 +3766,7 @@ def batch(paths, log=print, mode="standard"):
                     v10_final_support=None
                     if reject_reason:
                         try:
-                            from v10_preference_policy_bridge import (
+                            from v11_preference_guard_bridge import (
                                 evaluate_batch_cached as evaluate_v10_final_cached,
                             )
                             _v10_map=evaluate_v10_final_cached([final_path],log)

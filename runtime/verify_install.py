@@ -47,7 +47,11 @@ def main():
     import fresh_preference_ranker_final_v9_conditional
     import v10_preference_policy_bridge
     import v10_preference_policy_worker
+    import v11_breath_guard
+    import v11_preference_guard_worker
+    import v11_preference_guard_bridge
     require((ROOT/"fresh_preference_rescue_v10_machine.joblib").is_file(),"V10 machine rescue model missing")
+    require(abs(float(v11_breath_guard.THRESHOLD)-0.21)<1e-12,"unexpected V11 guard threshold")
     print("VERIFY_OK")
     print("python",sys.executable)
     print("m2d",m2d_repo())
@@ -57,6 +61,7 @@ def main():
     print("whisper_small",asmr_post_audit._whisper_ref("small"))
     print("v9_clap",stereo_semantic_gate_v4.model_ref())
     print("v10_rescue_model",ROOT/"fresh_preference_rescue_v10_machine.joblib")
+    print("v11_guard_threshold",v11_breath_guard.THRESHOLD)
 
 if __name__=="__main__":
     main()

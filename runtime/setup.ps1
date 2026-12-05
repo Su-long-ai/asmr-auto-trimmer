@@ -1,8 +1,8 @@
-﻿param([switch]$Force)
+param([switch]$Force)
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Version = "0.4.0"
+$Version = "0.5.0"
 $Ready = Join-Path $Root ".ready-v$Version"
 $Tools = Join-Path $Root "tools"
 $Uv = Join-Path $Tools "uv.exe"
@@ -56,7 +56,7 @@ if (-not (Get-Command ffmpeg.exe -ErrorAction SilentlyContinue) -or
     }
 }
 if (-not (Get-Command nvidia-smi.exe -ErrorAction SilentlyContinue)) {
-    throw "v0.4.0 production requires an NVIDIA CUDA-capable GPU."
+    throw "v0.5.0 production requires an NVIDIA CUDA-capable GPU."
 }
 & nvidia-smi.exe -L *> $null
 if ($LASTEXITCODE -ne 0) { throw "NVIDIA GPU/driver is not available." }

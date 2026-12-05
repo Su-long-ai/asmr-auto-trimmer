@@ -26,3 +26,7 @@ revisions are pinned by `prefetch_models.py`, `setup.ps1`, and
 This public runtime contains no source ASMR audio, human label store,
 blind-review clips, source-to-label mappings, or user-specific development
 paths.
+
+
+## V11 Guard
+V11 keeps V10 rescue unchanged and subtracts V11 guard-protected spans only from V9 preference-veto cuts. Other destructive layers are unchanged.

@@ -1,13 +1,13 @@
 {
   "schema": "asmr_auto_trimmer_release_manifest_v2",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "base_git_commit": "29d3a9f",
   "release_line": "Core",
-  "display_name": "ASMR Auto Trimmer v0.4.0 (V10 Full Core)",
+  "display_name": "ASMR Auto Trimmer v0.5.0 (V11 Guard)",
   "default_mode": "standard",
   "bootstrap": {
-    "runtime_release_url": "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.4.0/runtime-v0.4.0.zip",
-    "managed_runtime_root": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/0.4.0"
+    "runtime_release_url": "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.5.0/runtime-v0.5.0.zip",
+    "managed_runtime_root": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/0.5.0"
   },
   "runtime": {
     "python": "3.11.18",
@@ -19,7 +19,7 @@
     "numpy": "1.26.4"
   },
   "production_preference_policy": {
-    "version": "V10",
+    "version": "V11",
     "destructive_v9_veto": {
       "v7_min_keep": 0.5,
       "clap_min": 0.35,
@@ -34,7 +34,14 @@
       "q_threshold": 0.91,
       "authority": "non-destructive positive support only"
     },
-    "blind_validation_default": false
+    "blind_validation_default": false,
+    "v11_guard": {
+      "eligible": "V7 p_keep >= 0.5 AND V9 incremental preference veto",
+      "feature": "min over 2s windows of CLAP breathing.channel_max=max(left,right) similarity",
+      "threshold": 0.21,
+      "geometry": "subtract guard-protected union from original V9 preference-veto cut union",
+      "authority": "preference-veto protection only; no cancellation of quiet/discontinuity/dense-speech/other cuts"
+    }
   },
   "validation": {
     "machine_only_truth_rows": 353,
@@ -63,7 +70,14 @@
     "verify_install": "PASS",
     "negative_full_core_e2e": "PASS_SAME_SEMANTIC_OUTCOME_AS_V9",
     "positive_machine_only_rescue_e2e": "PASS_SUCCESS_1_REJECT_0_FAILED_0_BLIND_FILES_0",
-    "scope_note": "The 9/0 result is ranker replay evidence, not an end-to-end accuracy claim."
+    "scope_note": "The 9/0 result is ranker replay evidence, not an end-to-end accuracy claim.",
+    "v11_model_temporal": "V68 PASS",
+    "v11_runtime_boundary": "V66 PASS",
+    "v11_protected_subtraction": "V73 PASS",
+    "v11_source_full_batch_e2e": "V74 PASS",
+    "v11_release_promotion_gate": "V78 PASS",
+    "v11_packaged_engine_e2e": "V77 PASS",
+    "v11_final_artifact_audit": "V79 PASS"
   },
   "privacy": {
     "source_audio_in_release": false,
@@ -80,36 +94,36 @@
   },
   "artifacts": {
     "runtime/VERSION": {
-      "sha256": "cd78534ed15ad46912b71339d1417d0d043d8309c2b94415f3ed1b9d1fdfaed0",
-      "bytes": 5
+      "sha256": "c2f2fc398169dfaf4b6a16077a5938b7361aefac1143f532b17ea18c3229cf3a",
+      "bytes": 7
     },
     "runtime/setup.ps1": {
-      "sha256": "993a147cb7873aa85ea552f08f9fb83cd5dea7472e6a024bd7262b4db24259d4",
-      "bytes": 8129
+      "sha256": "33941cc80eb2b32c543b77b81c87fa6a22f057bfc20e33ad77891e12f4141f0a",
+      "bytes": 8295
     },
     "runtime/engine.py": {
       "sha256": "1622a64eaf47d3d202a58f27ce2fbf6aec30015c06d963bfacf8cc3018574d26",
       "bytes": 1119
     },
     "runtime/requirements-core.txt": {
-      "sha256": "ffea95da74df28de277f090b57664023dd45dcf9d7915c53764b7143bbc9c59f",
-      "bytes": 346
+      "sha256": "caf7e8c728a65c3ee6910f1c37e25a8490a1b2463e5f1206e160d40ed58abb7d",
+      "bytes": 371
     },
     "runtime/verify_install.py": {
-      "sha256": "1ea833607004fda46e3deac9459feda97ac7effc74f7138aee19cf1b136d38f0",
-      "bytes": 3212
+      "sha256": "f83c393a21f94d2279fd473eac0a35d340e8ed65685620aa2d46ff2d2878d3be",
+      "bytes": 3541
     },
     "runtime/asmr_batch_trim.py": {
-      "sha256": "b904a371aa07aec66e2d7b95b42bfe3da374bedafcb1f655277afd586b47ea3c",
-      "bytes": 209108
+      "sha256": "f3284353ac1ceacfe06a45b4b8fd63d3d81fc18ff4b6bd47a71de07a6c68e91f",
+      "bytes": 213703
     },
     "runtime/asmr_post_audit.py": {
       "sha256": "a2d4a4bf1fcb0d3dcf64e0774b1c6db51bbedb4f289d5425f68d6347c20f7c06",
       "bytes": 133597
     },
     "runtime/asmr_v2_runtime.py": {
-      "sha256": "238fd940e8b2a083eb2b7ceda629d1d9739f94adbc3248084be0171f4a038fa6",
-      "bytes": 3380
+      "sha256": "597f7e7556e2807669647481e6e5224d2d34fad5cc45c3dce38304304d181e95",
+      "bytes": 3470
     },
     "runtime/fresh_preference_ranker_final_v7.joblib": {
       "sha256": "4a582c0c30809b4f688f2f439130de45fd8ed9ecf7c47bd3ee3bb1c5b6358978",
@@ -136,16 +150,16 @@
       "bytes": 5442
     },
     "runtime/v10_preference_policy_worker.py": {
-      "sha256": "17c05ce496443f5fdf114b1f70a83c8950bf4ea004ccb7aaa83565c9222b4164",
-      "bytes": 4315
+      "sha256": "779976d3516d43ae85a0dc1dcece4e54f50ad1c0aee6492980bab3e0559f0567",
+      "bytes": 4426
     },
     "runtime/v10_preference_policy_bridge.py": {
-      "sha256": "9ec954ca49acbbcb1fc4a0ec4cc29535eec4834eabd360a7812785ad29d2ca14",
-      "bytes": 5511
+      "sha256": "b62639b2fd9b8d47117f6960acbacaa145a07b738d5a00154f4e8c34977c74ec",
+      "bytes": 5637
     },
     "runtime/stereo_semantic_gate_v4.py": {
-      "sha256": "0723e9bc8d376e5e76de691e725074d1157bc589bb4c19b0d1ced1bb84b10fb7",
-      "bytes": 4223
+      "sha256": "dd6b1a9fe7a598ae29b0a5159e8740c0341e2c2d1d5e52933e07664a2de878a4",
+      "bytes": 4322
     },
     "runtime/stereo_pair_preference_head_v4_textonly.joblib": {
       "sha256": "a7e71d1174201f1a26169c0a9a20260d79e83ef18a2a06a994aee372643bac86",
@@ -168,41 +182,53 @@
       "bytes": 5465
     },
     "runtime/prefetch_models.py": {
-      "sha256": "a98e9075130f25530e2027064c571c38f391cf597c6b942319d329721cf16bfe",
-      "bytes": 2154
+      "sha256": "62427c8807c51d067a712a79da742ba243dbf766c24ec53a5b22ba1da920d76e",
+      "bytes": 2232
     },
     "runtime/README.md": {
-      "sha256": "79ab3fb206b13c024b60f5cdf4cc889135761752eb522f1e7bc1d2b21b9d8bfd",
-      "bytes": 978
+      "sha256": "467cf2298ff2c46df444d33f667a738ee8f3770973e2e33bd7210323cb35d455",
+      "bytes": 1171
     },
     "runtime/THIRD_PARTY.md": {
-      "sha256": "11bd5be55817fe216f32e13e875692daa7a1f8ce9846a376dd1bf8bd41fc6b25",
-      "bytes": 1718
+      "sha256": "ae5dae87a75ca4e21c617f3c09c84c2d365d5070813ccb8bdf56d1d91be844ef",
+      "bytes": 1758
     },
     "build.ps1": {
       "sha256": "f3edd91d68009ae8e27f9ddec876e8db4adf9cb0b912f5093d3e47ca74ba7559",
       "bytes": 2962
     },
     "launcher/Program.cs": {
-      "sha256": "356b2c7742a60226a4b4aded8d0d65f088c84ae6f54b3b06d4bbbc55739e10e3",
-      "bytes": 13530
+      "sha256": "9ed1ca068fe755d899f34ad41233095234a01b48013c8026841810f9aa268921",
+      "bytes": 13526
     },
     "README.md": {
-      "sha256": "b338c8ee6e3980a9d15ddd71d0f03ba1f492bf06e0b12ba5783d182931539951",
-      "bytes": 3663
+      "sha256": "6e6461ad15e445480a031eff424e1c2922ea776449cf1109710eaf66a1635ad2",
+      "bytes": 3769
     },
     "RELEASE_NOTES.md": {
-      "sha256": "7811f821a4ce6b48f03ee64dd1165977ec299300b42532bc720118b8261059db",
-      "bytes": 3279
+      "sha256": "396b8590e40a43417ade51915c30ba27e861fe5a56631d112b322513ced1e514",
+      "bytes": 631
     },
     "THIRD_PARTY.md": {
-      "sha256": "11bd5be55817fe216f32e13e875692daa7a1f8ce9846a376dd1bf8bd41fc6b25",
-      "bytes": 1718
+      "sha256": "ae5dae87a75ca4e21c617f3c09c84c2d365d5070813ccb8bdf56d1d91be844ef",
+      "bytes": 1758
     },
     "LICENSE": {
       "sha256": "a6f0f3af91c1dd6898b1b0355f355451d46d65c847bd6b8319948eb287f9933c",
       "bytes": 1146
+    },
+    "runtime/v11_breath_guard.py": {
+      "sha256": "2a5a2bef74da199a7f392f7f19222229b26953a1f2b2d8dc27b66b2d85c62682",
+      "bytes": 2370
+    },
+    "runtime/v11_preference_guard_bridge.py": {
+      "sha256": "ffc3a281647e15003913e65e2a2d04a552653eec44ce9d62a0b813f920b03b74",
+      "bytes": 5403
+    },
+    "runtime/v11_preference_guard_worker.py": {
+      "sha256": "53334b8ba77bd9539c05710a5392d03ce8c27e7ebe8cf11d8216bd1dec459e42",
+      "bytes": 4645
     }
   },
-  "created_at_local": "2026-12-05T14:45:45+08:00"
+  "created_at_local": "2026-12-05T18:13:34+08:00"
 }
