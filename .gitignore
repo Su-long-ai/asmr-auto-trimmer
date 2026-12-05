@@ -13,3 +13,7 @@ runtime/.v9_preference_veto_cache/
 runtime/.clap_cache/
 runtime/.semantic_target_evidence_cache/
 runtime/.vocal_prominence_cache/
+
+runtime/.v10_preference_policy_cache/
+runtime/.dual_vocal_gate_cache/
+runtime/.pytest_cache/

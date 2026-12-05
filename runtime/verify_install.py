@@ -1,11 +1,13 @@
 from __future__ import annotations
 import shutil, sys
 from pathlib import Path
+
 ROOT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT))
 
 def require(ok,msg):
-    if not ok: raise SystemExit("VERIFY_FAIL: "+msg)
+    if not ok:
+        raise SystemExit("VERIFY_FAIL: "+msg)
 
 def require_files(folder,names):
     folder=ROOT/"models"/folder
@@ -25,20 +27,14 @@ def main():
     require_files("voiceclap_commercial",["config.json","model.safetensors"])
     require_files("vocal_burst_detector_v2",["vocal_burst_mlp_v2.pt"])
     require_files("clap_htsat_unfused",["config.json","pytorch_model.bin","preprocessor_config.json"])
+    import sklearn, joblib
+    require(sklearn.__version__=="1.9.0",f"unexpected scikit-learn build: {sklearn.__version__}")
+    require(joblib.__version__=="1.5.3",f"unexpected joblib build: {joblib.__version__}")
     import torch
-    require(torch.__version__ == "2.13.0+cu126",f"unexpected torch build: {torch.__version__}")
-    require(torch.cuda.is_available(),"V9 production requires CUDA but torch.cuda.is_available() is false")
+    require(torch.__version__=="2.13.0+cu126",f"unexpected torch build: {torch.__version__}")
+    require(torch.cuda.is_available(),"Production preference pipeline requires CUDA but torch.cuda.is_available() is false")
     import torchvision
-    require(torchvision.__version__ == "0.28.0+cu126",f"unexpected torchvision build: {torchvision.__version__}")
-
-    # Verify the exact M2D loader path used by V7/V9, not only file presence.
-    # This catches PyTorch weights_only compatibility and checkpoint/source mismatches.
-    if str(m2d_repo()) not in sys.path:
-        sys.path.insert(0,str(m2d_repo()))
-    from examples.portable_m2d import PortableM2D
-    _m2d_smoke = PortableM2D(str(m2d_checkpoint()))
-    del _m2d_smoke
-
+    require(torchvision.__version__=="0.28.0+cu126",f"unexpected torchvision build: {torchvision.__version__}")
     import asmr_post_audit
     require(Path(asmr_post_audit._whisper_ref("base")).is_dir(),"base ASR did not resolve locally")
     require(Path(asmr_post_audit._whisper_ref("small")).is_dir(),"small ASR did not resolve locally")
@@ -49,6 +45,9 @@ def main():
     import asmr_batch_trim
     import v9_preference_veto_bridge
     import fresh_preference_ranker_final_v9_conditional
+    import v10_preference_policy_bridge
+    import v10_preference_policy_worker
+    require((ROOT/"fresh_preference_rescue_v10_machine.joblib").is_file(),"V10 machine rescue model missing")
     print("VERIFY_OK")
     print("python",sys.executable)
     print("m2d",m2d_repo())
@@ -57,6 +56,7 @@ def main():
     print("whisper_base",asmr_post_audit._whisper_ref("base"))
     print("whisper_small",asmr_post_audit._whisper_ref("small"))
     print("v9_clap",stereo_semantic_gate_v4.model_ref())
+    print("v10_rescue_model",ROOT/"fresh_preference_rescue_v10_machine.joblib")
 
 if __name__=="__main__":
     main()

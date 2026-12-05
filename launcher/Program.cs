@@ -11,15 +11,15 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyDescription("Preference-trained automatic ASMR ear-licking trimmer")]
 [assembly: System.Reflection.AssemblyCompany("Su-long-ai")]
 [assembly: System.Reflection.AssemblyProduct("ASMR Auto Trimmer")]
-[assembly: System.Reflection.AssemblyVersion("0.3.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.3.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.4.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.4.0.0")]
 
 namespace ASMRAutoTrimmer
 {
     public class MainForm : Form
     {
-        const string AppVersion = "0.3.0";
-        const string RuntimeUrl = "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.3.0/runtime-v0.3.0.zip";
+        const string AppVersion = "0.4.0";
+        const string RuntimeUrl = "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.4.0/runtime-v0.4.0.zip";
 
         readonly string RuntimeRoot;
         readonly TextBox inputBox = new TextBox();
@@ -47,7 +47,7 @@ namespace ASMRAutoTrimmer
             Font = new Font("Microsoft YaHei UI", 9F);
 
             var title = new Label();
-            title.Text = "ASMR Auto Trimmer · v0.3.0 · V9 Full Core";
+            title.Text = "ASMR Auto Trimmer · v0.4.0 · V10 Full Core";
             title.Font = new Font(Font.FontFamily, 15F, FontStyle.Bold);
             title.AutoSize = true;
             title.Left = 22;
@@ -55,7 +55,7 @@ namespace ASMRAutoTrimmer
             Controls.Add(title);
 
             var subtitle = new Label();
-            subtitle.Text = "完整机器版：V9 偏好裁决 + 安静/不连续/密集说话净化 + 保守成品复核。";
+            subtitle.Text = "完整机器版：V10 机器偏好策略 + 安静/不连续/密集说话净化 + 保守成品复核。";
             subtitle.AutoSize = true;
             subtitle.Left = 24;
             subtitle.Top = 52;
@@ -87,7 +87,7 @@ namespace ASMRAutoTrimmer
             outBtn.Click += delegate { PickOutput(); };
             Controls.Add(outBtn);
 
-            cpuCheck.Text = "v0.3.0 生产路径需要 NVIDIA CUDA GPU";
+            cpuCheck.Text = "v0.4.0 生产路径需要 NVIDIA CUDA GPU";
             cpuCheck.Left = 80; cpuCheck.Top = 166; cpuCheck.AutoSize = true;
             cpuCheck.Enabled = false;
             Controls.Add(cpuCheck);

@@ -24,3 +24,7 @@ build/
 ASMRAutoTrimmer.exe
 
 .v2_shadow_cache/
+
+.v10_preference_policy_cache/
+.dual_vocal_gate_cache/
+.pytest_cache/

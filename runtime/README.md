@@ -1,15 +1,28 @@
-# ASMR Auto Trimmer v0.3.0 runtime
+# ASMR Auto Trimmer Runtime v0.4.0
 
-This directory is the versioned runtime payload downloaded by `ASMR-Auto-Trimmer-v0.3.0.exe`.
+This directory is the runtime payload downloaded by the v0.4.0 Windows
+bootstrap launcher.
 
-Normally you do not run files here manually. The launcher downloads this payload to `%LOCALAPPDATA%\ASMR-Auto-Trimmer\0.3.0`, runs `setup.ps1` once to create a managed CUDA Python environment and fetch pinned model assets, then invokes `engine.py`.
+The production preference policy is **V10**:
 
-The runtime uses the full V9 Core standard pipeline. V9 remains an incremental veto on V7-kept 12 s windows; it is not a whole-track global classifier.
+- V9 destructive veto logic is unchanged.
+- V10 adds a machine-only M2D/PCA/RBF rescue head for V7-low windows.
+- The locked rescue boundary is `q >= 0.91`.
+- Rescue evidence is non-destructive and cannot cancel interval-level
+  quiet, discontinuity, dense-speech, or V9 veto cuts.
+- Human blind-validation collection is disabled by default.
 
-For installation verification, run:
+For a manual runtime install:
 
 ```powershell
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
 .\.venv\Scripts\python.exe .\verify_install.py
 ```
 
-Large model weights and third-party source trees are intentionally fetched at setup time rather than stored in the Git repository or runtime zip.
+The bootstrap normally performs these steps automatically. Core model/source
+revisions are pinned by `prefetch_models.py`, `setup.ps1`, and
+`THIRD_PARTY.md`.
+
+This public runtime contains no source ASMR audio, human label store,
+blind-review clips, source-to-label mappings, or user-specific development
+paths.

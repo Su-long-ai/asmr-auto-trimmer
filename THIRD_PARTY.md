@@ -1,7 +1,7 @@
 # Third-party components
 
 This repository does **not** commit large upstream model checkpoints.
-`runtime/setup.ps1` downloads pinned snapshots into the repository-local
+`setup_windows.ps1` downloads pinned snapshots into the repository-local
 `models/` directory on first setup. Inference then resolves those local assets
 before considering any global Hugging Face cache.
 

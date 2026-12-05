@@ -13,7 +13,7 @@ AUDIO_EXTS={".wav",".flac",".mp3",".m4a",".aac",".ogg",".opus",".wma"}
 
 def main():
     root=tk.Tk()
-    root.title("ASMR Auto Trimmer · V9")
+    root.title("ASMR Auto Trimmer v0.4.0 · V10")
     root.geometry("900x620")
     root.minsize(760,520)
 
@@ -25,7 +25,7 @@ def main():
     tk.Label(top,text="ASMR Auto Trimmer",font=("Segoe UI",16,"bold")).pack(anchor="w")
     tk.Label(
         top,
-        text="V9 machine-only pipeline · Standard mode is recommended",
+        text="V10 machine-only pipeline · Standard mode is recommended",
         fg="#555",
     ).pack(anchor="w",pady=(2,0))
 

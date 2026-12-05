@@ -21,7 +21,7 @@ def run_hidden(*args, **kwargs):
     return subprocess.run(*args, **kwargs)
 
 SUPPORTED={".wav",".flac",".mp3",".m4a",".aac",".ogg",".opus",".wma"}
-STANDARD_RESULT_CACHE_SCHEMA="standard_v12_result_cache_v12_v9_vocal_rescue"
+STANDARD_RESULT_CACHE_SCHEMA="standard_v13_result_cache_v13_v10_machine_rescue"
 POST_CLEAN_TARGET_GATE_ENGINE="clap_postclean_strict_earlick_v7"
 POST_CLEAN_TARGET_POLICY_ENGINE="product_quality_precision_first_v1"
 POLICY_ONLY_REPLAY_COMPATIBLE = {
@@ -69,6 +69,8 @@ def _standard_pipeline_fingerprint():
            "product_quality_terminal_tail.py",
            "product_quality_quiet_island.py",
            "runtime_paths.py",
+           "v10_preference_policy_bridge.py","v10_preference_policy_worker.py",
+           "fresh_preference_rescue_v10_machine.joblib",
            "v9_preference_veto_bridge.py","v9_preference_veto_worker.py",
            "fresh_preference_ranker_final_v9_conditional.py",
            "fresh_preference_ranker_final_v8_composite.py",
@@ -2391,15 +2393,6 @@ def collect_inputs(paths: Iterable[str]):
     return out
 
 def output_dir_for(src: Path, root: Path):
-    # The standalone release launcher can choose a central output folder.
-    # Direct CLI/library use keeps the historical beside-source layout.
-    override=os.environ.get("ASMR_OUTPUT_ROOT")
-    if override:
-        base=Path(override).expanduser().resolve()
-        if root.is_dir() and src.is_relative_to(root):
-            rel=src.parent.relative_to(root)
-            return base/rel
-        return base
     if root.is_dir() and src.is_relative_to(root):
         rel=src.parent.relative_to(root)
         return root/"_ASMR_processed"/rel
@@ -2591,12 +2584,31 @@ def batch(paths, log=print, mode="standard"):
     if not pairs:
         raise RuntimeError("没有找到支持的音频文件")
 
-    # Public machine-only release: calibration/blind-review registry is a
-    # development concern and must not affect normal processing or publishing.
-    first_seen_sources=[]
-    first_seen_frozen={}
+    # Human blind-validation collection is disabled by default.  The current
+    # production workflow is machine-only; development builds may opt in
+    # explicitly with ASMR_ENABLE_BLIND_VALIDATION=1.
+    _blind_enabled=os.environ.get("ASMR_ENABLE_BLIND_VALIDATION","").strip()=="1"
+    if _blind_enabled:
+        first_seen_sources,first_seen_frozen=_freeze_first_seen_inputs(pairs,mode)
+    else:
+        first_seen_sources,first_seen_frozen=set(),{}
+
+    # Persist honest blind candidates only in an explicitly opted-in
+    # development run.  Public/machine-only production never depends on it.
     blind_registry_path=None
-    _managed_blind={}
+    _asmr_root=Path(os.environ.get("ASMR_LIBRARY_ROOT",str(Path.home()))).expanduser().resolve()
+    _managed_blind={
+        key:meta for key,meta in first_seen_frozen.items()
+        if Path(key).resolve().is_relative_to(_asmr_root)
+    }
+    if _managed_blind:
+        try:
+            from blind_validation_registry import freeze_sources
+            blind_registry_path=freeze_sources(_managed_blind,_asmr_root)
+        except (ModuleNotFoundError, ImportError):
+            # Public/machine-only builds intentionally omit the development
+            # blind-review registry.  It must never block inference.
+            blind_registry_path=None
     proc=None
     log("处理模式: " + ("激进净化（尽量删除所有可靠真实说话）" if mode=="aggressive" else "标准 v3/v4（目标二审 + 安静/不连续/密集语言 + 双模型人声边界）"))
     if first_seen_sources:
@@ -2607,7 +2619,10 @@ def batch(paths, log=print, mode="standard"):
         if blind_registry_path is not None:
             log(f"盲测持久 registry: {blind_registry_path}；人工 KEEP 前中央成品发布 HOLD。")
     else:
-        log("首次处理音频: 0 条；本轮全部为已有 report/source，不计作盲测。")
+        if _blind_enabled:
+            log("首次处理音频: 0 条；本轮全部为已有 report/source，不计作盲测。")
+        else:
+            log("人工盲测采样: 已关闭（机器-only 生产模式）")
     gate=None
     clap_targets={}
     clap_gaps={}
@@ -2687,16 +2702,16 @@ def batch(paths, log=print, mode="standard"):
     rows=[]; ok=0; fail=0; rejected=0
     post_clean_pending=[]
 
-    # Promoted V9 is used only in its prospectively validated role: it can veto
-    # a 12 s interval only when frozen V7 would otherwise KEEP that interval.
-    # V7-low intervals receive no new destructive authority from this layer.
-    preference_v9={}
+    # V10 preserves the promoted V9 destructive veto unchanged and adds only
+    # non-destructive high-confidence keep support for V7-low windows.
+    # Rescue windows never become interval-cut authority here.
+    preference_v9={}  # compatibility variable; values use the V10 policy schema
     if mode=="standard":
         try:
-            from v9_preference_veto_bridge import (
-                evaluate_batch_cached as evaluate_preference_v9_batch_cached,
+            from v10_preference_policy_bridge import (
+                evaluate_batch_cached as evaluate_preference_v10_batch_cached,
             )
-            preference_v9=evaluate_preference_v9_batch_cached(
+            preference_v9=evaluate_preference_v10_batch_cached(
                 [src for src,_ in pairs],log
             )
             total_veto=sum(
@@ -2707,14 +2722,18 @@ def batch(paths, log=print, mode="standard"):
                 len((x or {}).get("cuts",[]) or [])
                 for x in preference_v9.values()
             )
+            total_rescue=sum(
+                int((x or {}).get("rescue_window_count",0) or 0)
+                for x in preference_v9.values()
+            )
             log(
-                f"V9 preference veto: {total_veto} veto window(s), "
-                f"{total_cuts} merged cut region(s)"
+                f"V10 preference policy: {total_veto} V9 veto window(s), "
+                f"{total_cuts} merged cut region(s), {total_rescue} rescue support window(s)"
             )
         except Exception as e:
             preference_v9={}
             log(
-                "V9 preference veto unavailable; fail-open with existing "
+                "V10 preference policy unavailable; fail-open with existing "
                 f"standard pipeline ({type(e).__name__}: {e})"
             )
     log(f"共找到 {len(pairs)} 个音频。")
@@ -2816,12 +2835,12 @@ def batch(paths, log=print, mode="standard"):
 
             pref_v9=preference_v9.get(str(src.resolve()),{}) if mode=="standard" else {}
             pref_v9_cuts=(pref_v9.get("cuts",[]) or []) if isinstance(pref_v9,dict) else []
-            pref_v9_path=out_dir/f"{artifact_base}_preference_v9.json"
+            pref_v9_path=out_dir/f"{artifact_base}_preference_v10.json"
             if mode=="standard":
                 pref_v9_path.write_text(
                     json.dumps(
                         pref_v9 if pref_v9 else {
-                            "schema":"user_preference_v9_incremental_veto_worker_v1",
+                            "schema":"user_preference_v10_v9_veto_plus_machine_rescue_worker_v1",
                             "source":str(src.resolve()),
                             "status":"UNAVAILABLE_FAIL_OPEN",
                             "cuts":[],
@@ -2832,7 +2851,7 @@ def batch(paths, log=print, mode="standard"):
                 )
                 if pref_v9_cuts:
                     log(
-                        f"V9 preference veto: {src.name} -> "
+                        f"V10 preference policy V9 veto: {src.name} -> "
                         f"{len(pref_v9_cuts)} merged region(s)"
                     )
             if gap_cuts:
@@ -2878,7 +2897,7 @@ def batch(paths, log=print, mode="standard"):
                     rd["resume_identity"]=_standard_resume_identity(src)
                     rd["target_content_gate"]=target
                     rd["target_gap_audit"]=gap_audit
-                    rd["preference_v9_veto"]=pref_v9
+                    rd["preference_v10_policy"]=pref_v9
                     rd["archived_previous"]=archived
                     rp.write_text(json.dumps(rd,ensure_ascii=False,indent=2),encoding="utf-8")
 
@@ -3164,7 +3183,7 @@ def batch(paths, log=print, mode="standard"):
                 rd["export"]=export_meta
                 rd["target_content_gate"]=target
                 rd["target_gap_audit"]=gap_audit
-                rd["preference_v9_veto"]=pref_v9
+                rd["preference_v10_policy"]=pref_v9
                 rd["final_cleanup"]=final_cleanup
                 rd["post_audit"]={
                     "mode":mode,
@@ -3233,10 +3252,10 @@ def batch(paths, log=print, mode="standard"):
                          "asmr_sed_mouth_fraction_max":round(float(target.get("secondary_asmr_sed",{}).get("mouth_fraction_max",0)),6),
                          "target_gap_count":len(gap_cuts),
                          "target_gap_candidate_s":round(sum(float(x["end"])-float(x["start"]) for x in gap_cuts),3),
-                         "preference_v9_engine":str(pref_v9.get("schema","")) if isinstance(pref_v9,dict) else "",
-                         "preference_v9_veto_windows":int(pref_v9.get("veto_window_count",0) or 0) if isinstance(pref_v9,dict) else 0,
-                         "preference_v9_cut_count":len(pref_v9_cuts),
-                         "preference_v9_cut_s":round(sum(float(x["end"])-float(x["start"]) for x in pref_v9_cuts),3),
+                         "preference_v10_engine":str(pref_v9.get("schema","")) if isinstance(pref_v9,dict) else "",
+                         "preference_v10_veto_windows":int(pref_v9.get("veto_window_count",0) or 0) if isinstance(pref_v9,dict) else 0,
+                         "preference_v10_cut_count":len(pref_v9_cuts),
+                         "preference_v10_cut_s":round(sum(float(x["end"])-float(x["start"]) for x in pref_v9_cuts),3),
                          "low_volume_count":len(rep.get("low_volume_candidates",[])),
                          "low_volume_candidate_s":round(sum(
                              float(x["end"])-float(x["start"])
@@ -3734,55 +3753,57 @@ def batch(paths, log=print, mode="standard"):
 
                     reject_reason=_vocal_prominence_reject_reason(audit)
 
-                    # V33 showed that the legacy whole-track vocal gate can
-                    # mistake desired wet/licking ASMR for vocal bursts. Give
-                    # that gate destructive authority only when the final
-                    # product has no positive V9 preference window.
-                    v9_final_support=None
+                    # The legacy whole-track vocal gate is known to mistake some
+                    # desired wet/licking ASMR for vocal bursts. V10 keeps V9's
+                    # destructive veto unchanged, while allowing a V7-low window
+                    # to contribute positive support only at the frozen q>=0.91
+                    # machine-rescue boundary. This authority is whole-track
+                    # rescue only; it never cancels interval speech/quiet cuts.
+                    v10_final_support=None
                     if reject_reason:
                         try:
-                            from v9_preference_veto_bridge import (
-                                evaluate_batch_cached as evaluate_v9_final_cached,
+                            from v10_preference_policy_bridge import (
+                                evaluate_batch_cached as evaluate_v10_final_cached,
                             )
-                            _v9_map=evaluate_v9_final_cached([final_path],log)
-                            _v9=_v9_map.get(str(final_path.resolve()))
-                            if isinstance(_v9,dict):
-                                _v9_keep_count=int(
-                                    _v9.get(
-                                        "v9_keep_count",
-                                        max(
-                                            0,
-                                            int(_v9.get("v7_keep_count",0) or 0)
-                                            - int(_v9.get("veto_window_count",0) or 0),
-                                        ),
+                            _v10_map=evaluate_v10_final_cached([final_path],log)
+                            _v10=_v10_map.get(str(final_path.resolve()))
+                            if isinstance(_v10,dict):
+                                _v10_keep_count=int(
+                                    _v10.get("v10_keep_count",
+                                        _v10.get("v9_keep_count",
+                                            max(0,int(_v10.get("v7_keep_count",0) or 0)
+                                                -int(_v10.get("veto_window_count",0) or 0))
+                                        )
                                     ) or 0
                                 )
-                                v9_final_support={
-                                    "engine":"user_preference_v9_final_product_support_v1",
+                                v10_final_support={
+                                    "engine":"user_preference_v10_final_product_support_v1",
                                     "authority":"RESCUE_WHOLE_TRACK_VOCAL_REJECT_ONLY",
-                                    "v7_keep_count":int(_v9.get("v7_keep_count",0) or 0),
-                                    "v9_keep_count":_v9_keep_count,
-                                    "veto_window_count":int(_v9.get("veto_window_count",0) or 0),
-                                    "rescued":bool(_v9_keep_count>0),
+                                    "v7_keep_count":int(_v10.get("v7_keep_count",0) or 0),
+                                    "v9_keep_count":int(_v10.get("v9_keep_count",0) or 0),
+                                    "v10_keep_count":_v10_keep_count,
+                                    "v10_rescue_window_count":int(_v10.get("rescue_window_count",0) or 0),
+                                    "veto_window_count":int(_v10.get("veto_window_count",0) or 0),
+                                    "rescued":bool(_v10_keep_count>0),
                                 }
-                                if _v9_keep_count>0:
+                                if _v10_keep_count>0:
                                     audit["vocal_reject_shadow_reason"]=reject_reason
                                     reject_reason=None
                                     log(
-                                        "V9 final-product support rescued whole-track "
-                                        f"vocal rejection: {src.name} "
-                                        f"(keep_windows={_v9_keep_count})"
+                                        f"人声突出度整轨拒绝被 V10 最终成品正证据救回: "
+                                        f"{src.name} (keep_windows={_v10_keep_count}, "
+                                        f"machine_rescue={v10_final_support['v10_rescue_window_count']})"
                                     )
-                        except Exception as _v9_exc:
-                            v9_final_support={
-                                "engine":"user_preference_v9_final_product_support_v1",
+                        except Exception as _v10_exc:
+                            v10_final_support={
+                                "engine":"user_preference_v10_final_product_support_v1",
                                 "authority":"RESCUE_WHOLE_TRACK_VOCAL_REJECT_ONLY",
                                 "available":False,
                                 "rescued":False,
-                                "error":f"{type(_v9_exc).__name__}: {_v9_exc}",
+                                "error":f"{type(_v10_exc).__name__}: {_v10_exc}",
                             }
-                    if v9_final_support is not None:
-                        audit["v9_final_product_support"]=v9_final_support
+                    if v10_final_support is not None:
+                        audit["v10_final_product_support"]=v10_final_support
 
                     audit["engine"]=VOCAL_PROMINENCE_GATE_ENGINE
                     audit["policy_decision"]=(
@@ -3792,9 +3813,9 @@ def batch(paths, log=print, mode="standard"):
                         reject_reason
                         if reject_reason
                         else (
-                            "v9_final_preference_support_rescue_from_vocal_prominence"
-                            if isinstance(v9_final_support,dict)
-                               and v9_final_support.get("rescued")
+                            "v10_final_preference_support_rescue_from_vocal_prominence"
+                            if isinstance(v10_final_support,dict)
+                               and v10_final_support.get("rescued")
                             else "below_vocal_prominence_reject_threshold"
                         )
                     )
@@ -4003,8 +4024,68 @@ def batch(paths, log=print, mode="standard"):
     cols=sorted({k for r in summary_rows for k in r})
     with summary.open("w",newline="",encoding="utf-8-sig") as f:
         w=csv.DictWriter(f,fieldnames=cols);w.writeheader();w.writerows(summary_rows)
-    log(f"Batch complete: ok={ok}, rejected={rejected}, failed={fail}")
-    log(f"Summary: {summary}")
+    if first_seen_sources:
+        _row_by_source={str(Path(r.get("source","")).resolve()):r for r in rows if r.get("source")}
+        if _managed_blind:
+            try:
+                from blind_validation_registry import update_machine
+                update_machine(
+                    {
+                        key:{
+                            "status":_row_by_source.get(key,{}).get("status","UNKNOWN"),
+                            "output":_row_by_source.get(key,{}).get("output",""),
+                        }
+                        for key in _managed_blind
+                    },
+                    _asmr_root,
+                )
+            except Exception as e:
+                # The pre-processing HOLD is already durable.  If this metadata
+                # update fails, publishing remains blocked rather than failing open.
+                log(f"盲测 registry 机器结果更新失败（发布仍保持 HOLD）: {type(e).__name__}: {e}")
+        _stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        _blind_path=base/f"blind_first_seen_{_stamp}.json"
+        _blind_items=[]
+        for _key in sorted(first_seen_sources):
+            _item=dict(first_seen_frozen[_key])
+            _row=_row_by_source.get(_key,{})
+            _item["machine_status"]=_row.get("status","UNKNOWN")
+            _item["machine_output"]=_row.get("output","")
+            _item["frozen_before_processing"]=True
+            _item["publication"]="HOLD_UNTIL_HUMAN_REVIEW"
+            _item["registry_path"]=(
+                str(blind_registry_path) if blind_registry_path is not None else ""
+            )
+            _blind_items.append(_item)
+        _blind_payload={
+            "schema":"asmr_blind_first_seen_v1",
+            "frozen_utc":_stamp,
+            "policy_fingerprint":_standard_pipeline_fingerprint() if mode=="standard" else "",
+            "mode":mode,
+            "count":len(_blind_items),
+            "items":_blind_items,
+        }
+        _blind_path.write_text(
+            json.dumps(_blind_payload,ensure_ascii=False,indent=2),
+            encoding="utf-8",
+        )
+        log(f"盲测冻结记录: {_blind_path}")
+    if mode=="standard":
+        try:
+            if any(Path(src).resolve().is_relative_to(_asmr_root) for src,_ in pairs):
+                from final_products_view import refresh_final_products_view
+                _view=refresh_final_products_view(_asmr_root)
+                log(
+                    "中央成品视图已刷新: "
+                    f"{_view['manifest_count']} 条 "
+                    f"(standard={_view['standard_count']}, special={_view['special_count']})"
+                )
+        except Exception as e:
+            # Publishing the convenience view must never invalidate a completed
+            # source-local batch.  Staging keeps the old view intact on failure.
+            log(f"中央成品视图刷新失败，保留旧视图: {type(e).__name__}: {e}")
+    log(f"批处理完成：成功 {ok}，整轨丢弃 {rejected}，失败 {fail}。")
+    log(f"汇总：{summary}")
     # The ASMR-SED model is intentionally persistent only within one batch:
     # reuse its expensive Python/checkpoint/CUDA warm-up across files, then
     # release the worker/GPU memory before returning to the GUI or CLI.
@@ -4016,11 +4097,272 @@ def batch(paths, log=print, mode="standard"):
     return ok,rejected,fail
 
 
-
 def gui(initial_paths=None):
-    # Public release has one machine-only GUI; no calibration/review controls.
-    from asmr_product_launcher import main as product_main
-    return product_main()
+    import tkinter as tk
+    from tkinter import filedialog, messagebox, ttk
+    root=tk.Tk()
+    root.title("ASMR 批处理")
+    root.geometry("820x640")
+    root.minsize(720,540)
+    paths=[]
+    for _p in (initial_paths or []):
+        try:
+            _resolved=str(Path(_p).expanduser().resolve())
+        except Exception:
+            _resolved=str(_p)
+        if _resolved not in paths:
+            paths.append(_resolved)
+
+    top=tk.Frame(root);top.pack(fill="x",padx=10)
+    info_var=tk.StringVar()
+    info=tk.Label(top,textvariable=info_var,anchor="w",justify="left",wraplength=780)
+    info.pack(fill="x",pady=(0,8))
+
+    mode_frame=tk.LabelFrame(root,text="处理模式")
+    mode_frame.pack(fill="x",padx=10,pady=(0,8))
+    mode_var=tk.StringVar(value="standard")
+    tk.Radiobutton(
+        mode_frame,text="标准 v3/v4（推荐）：目标二审 + 安静/不连续/密集语言 + 大人声边界",
+        variable=mode_var,value="standard"
+    ).pack(anchor="w",padx=8,pady=(5,1))
+    tk.Radiobutton(
+        mode_frame,text="激进目标净化（宽目标族）：目标 gate + 尽量删说话/安静/长非目标段",
+        variable=mode_var,value="aggressive"
+    ).pack(anchor="w",padx=8,pady=(1,5))
+
+    def update_mode_info(*_):
+        if mode_var.get()=="aggressive":
+            info_var.set(
+                "激进目标净化（宽目标族）：先用 CLAP + 必要时 ASMR-SED 做整轨目标 gate。它能拒绝炭酸/耳搔等部分 hard-negative，"
+                "但目标族仍包含部分油声、湿口腔声等，并不等于“只保留舔耳”。通过 gate 后尽量删掉所有可靠真实说话，包括短句/短词；"
+                "4 秒窗扫描近静音，连续约 8 秒即进入删除候选；长时间无实质目标内容按更严格阈值处理。相邻讲话先合并，"
+                "所有候选寻找自然边界并使用最高 650ms qsin crossfade，再反复整轨复查说话直到收敛。输出 *_aggressive_trimmed.flac。"
+            )
+        else:
+            info_var.set(
+                "标准 v3/v4：先做内容无关的持续安静、Auditok 确认不连续和密集真实语言清理；"
+                "剪辑结束后用 CLAP 做保守目标内容二审。随后用 VoiceCLAP/vocal-burst 做廉价人声筛查，"
+                "仅可疑轨进入 x3c + YAMNet 独立确认。12/24 以上可整轨拒绝；6–11/24 自动升级 2 秒 dense 扫描，"
+                "可救则用自然边界 + qsin crossfade 清理，过度碎片化则整轨拒绝，不确定则保留并标记复核。"
+                "YAMNet/RMS 会先预筛，x3c 每批 2 窗口以减少 GPU 开销。新文件在处理前自动冻结为盲测候选，"
+                "人工裁决前不会作为调参依据。输出 *_trimmed.flac，源文件永不覆盖。"
+            )
+    mode_var.trace_add("write",update_mode_info)
+    update_mode_info()
+
+    listbox=tk.Listbox(root,selectmode=tk.EXTENDED)
+    listbox.pack(fill="both",expand=True,padx=10,pady=5)
+    for _p in paths:
+        listbox.insert("end",_p)
+
+    btns=tk.Frame(root);btns.pack(fill="x",padx=10,pady=4)
+    def add_files():
+        fs=filedialog.askopenfilenames(title="选择音频",filetypes=[("音频","*.wav *.flac *.mp3 *.m4a *.aac *.ogg *.opus *.wma"),("所有文件","*.*")])
+        for x in fs:
+            if x not in paths: paths.append(x);listbox.insert("end",x)
+    def add_folder():
+        p=filedialog.askdirectory(title="选择包含音频的文件夹")
+        if p and p not in paths: paths.append(p);listbox.insert("end",p)
+    def scan_new():
+        start_dir=str(Path(os.environ.get("ASMR_LIBRARY_ROOT",str(Path.home()))).expanduser())
+        folder=filedialog.askdirectory(title="扫描未处理的新音频",initialdir=start_dir)
+        if not folder:
+            return
+        try:
+            _pairs=collect_inputs([folder])
+            _first,_=_freeze_first_seen_inputs(_pairs,mode_var.get())
+            added=0
+            for x in sorted(_first):
+                if x not in paths:
+                    paths.append(x);listbox.insert("end",x);added+=1
+            if added:
+                info_var.set(
+                    f"扫描到 {added} 条首次处理音频，已加入列表。"
+                    "它们会在处理前冻结为盲测候选，人工裁决前禁止用于调参。"
+                )
+            else:
+                info_var.set("没有发现未处理的新音频；现有原始音频都已有对应 report。")
+        except Exception as e:
+            messagebox.showerror("扫描新增失败",str(e))
+    def review_blind():
+        try:
+            import blind_validation_registry as bvr
+            blind_root=Path(os.environ.get("ASMR_LIBRARY_ROOT",str(Path.home()))).expanduser()
+            items=bvr.review_items(blind_root)
+        except Exception as e:
+            messagebox.showerror("读取盲测队列失败",str(e))
+            return
+
+        win=tk.Toplevel(root)
+        win.title("首次新文件盲测裁决")
+        win.geometry("980x570")
+        win.minsize(820,480)
+
+        head=tk.StringVar()
+        tk.Label(
+            win,textvariable=head,anchor="w",justify="left",wraplength=940
+        ).pack(fill="x",padx=10,pady=(10,6))
+
+        review_list=tk.Listbox(win,selectmode=tk.SINGLE)
+        review_list.pack(fill="both",expand=True,padx=10,pady=4)
+
+        detail=tk.StringVar()
+        tk.Label(
+            win,textvariable=detail,anchor="w",justify="left",wraplength=940
+        ).pack(fill="x",padx=10,pady=6)
+
+        def reload_items(select_first=True):
+            nonlocal items
+            try:
+                items=bvr.review_items(blind_root)
+            except Exception as e:
+                messagebox.showerror("刷新盲测队列失败",str(e),parent=win)
+                return
+            review_list.delete(0,"end")
+            for item in items:
+                src=Path(item.get("source",""))
+                machine=item.get("machine_status") or "尚未处理"
+                review_list.insert(
+                    "end",f"[{machine}] {src.parent.name} / {src.name}"
+                )
+            head.set(
+                f"待人工裁决 {len(items)} 条。机器结果在人工裁决前不会进入中央最终成品目录，"
+                "也禁止用于阈值校准。"
+            )
+            if items and select_first:
+                review_list.selection_set(0)
+                show_detail()
+            elif not items:
+                detail.set("当前没有待裁决的首次新文件。")
+
+        def selected_item():
+            sel=review_list.curselection()
+            if not sel:
+                return None
+            i=int(sel[0])
+            return items[i] if 0<=i<len(items) else None
+
+        def show_detail(_event=None):
+            item=selected_item()
+            if not item:
+                detail.set("")
+                return
+            detail.set(
+                "机器判定: "+str(item.get("machine_status") or "尚未处理")
+                +"\n机器成品: "+str(item.get("machine_output") or "无")
+                +"\n原始文件: "+str(item.get("source") or "")
+                +"\n冻结时间: "+str(item.get("frozen_utc") or "")
+            )
+
+        def play_path(kind):
+            item=selected_item()
+            if not item:
+                messagebox.showinfo("提示","先选择一条待裁决记录。",parent=win)
+                return
+            raw=(item.get("machine_output") if kind=="machine"
+                 else item.get("source"))
+            p=Path(raw or "")
+            if not p.is_file():
+                label="机器成品" if kind=="machine" else "原始文件"
+                messagebox.showwarning(
+                    "无法播放",f"{label}不存在：\n{p}",parent=win
+                )
+                return
+            try:
+                os.startfile(str(p))
+            except Exception as e:
+                messagebox.showerror("打开失败",str(e),parent=win)
+
+        def apply_verdict(verdict):
+            item=selected_item()
+            if not item:
+                messagebox.showinfo("提示","先选择一条待裁决记录。",parent=win)
+                return
+            source=item.get("source","")
+            try:
+                bvr.mark_human(source,verdict,blind_root)
+                # Refresh transactionally after every human decision.  KEEP
+                # may publish an already-closed machine OK product; DELETE /
+                # PARTIAL also guarantee an accidentally stale link disappears.
+                from final_products_view import refresh_final_products_view
+                refresh_final_products_view(blind_root)
+            except Exception as e:
+                messagebox.showerror("保存裁决失败",str(e),parent=win)
+                return
+            reload_items()
+            info_var.set(
+                f"盲测裁决已记录: {verdict} | {Path(source).name}。"
+                "中央最终成品目录已刷新。"
+            )
+
+        review_list.bind("<<ListboxSelect>>",show_detail)
+        actions=tk.Frame(win); actions.pack(fill="x",padx=10,pady=(4,10))
+        tk.Button(
+            actions,text="播放机器成品",command=lambda:play_path("machine"),width=14
+        ).pack(side="left",padx=3)
+        tk.Button(
+            actions,text="播放原音",command=lambda:play_path("source"),width=12
+        ).pack(side="left",padx=3)
+        tk.Button(
+            actions,text="KEEP 保留",command=lambda:apply_verdict("KEEP"),width=12
+        ).pack(side="right",padx=3)
+        tk.Button(
+            actions,text="DELETE 丢弃",command=lambda:apply_verdict("DELETE"),width=12
+        ).pack(side="right",padx=3)
+        tk.Button(
+            actions,text="PARTIAL 部分保留",command=lambda:apply_verdict("PARTIAL"),width=16
+        ).pack(side="right",padx=3)
+
+        reload_items()
+
+    def remove_sel():
+        idx=list(listbox.curselection())
+        for i in reversed(idx):
+            listbox.delete(i);paths.pop(i)
+    def clear():
+        paths.clear();listbox.delete(0,"end")
+    tk.Button(btns,text="添加音频",command=add_files,width=12).pack(side="left",padx=3)
+    tk.Button(btns,text="添加文件夹",command=add_folder,width=12).pack(side="left",padx=3)
+    tk.Button(btns,text="扫描新增",command=scan_new,width=12).pack(side="left",padx=3)
+    tk.Button(btns,text="盲测待裁决",command=review_blind,width=12).pack(side="left",padx=3)
+    tk.Button(btns,text="移除选中",command=remove_sel,width=12).pack(side="left",padx=3)
+    tk.Button(btns,text="清空",command=clear,width=10).pack(side="left",padx=3)
+
+    logbox=tk.Text(root,height=10)
+    logbox.pack(fill="x",padx=10,pady=5)
+    def log(msg):
+        def u():
+            logbox.insert("end",str(msg)+"\n");logbox.see("end")
+        root.after(0,u)
+
+    bottom=tk.Frame(root);bottom.pack(fill="x",padx=10,pady=8)
+    start_btn=tk.Button(bottom,text="开始批处理",height=2)
+    start_btn.pack(side="right")
+    status=tk.Label(bottom,text="就绪",anchor="w")
+    status.pack(side="left",fill="x",expand=True)
+
+    def start():
+        if not paths:
+            messagebox.showinfo("提示","先添加音频或文件夹。");return
+        start_btn.config(state="disabled");status.config(text="处理中…")
+        def worker():
+            try:
+                selected_mode=mode_var.get()
+                ok,rejected,fail=batch(list(paths),log,mode=selected_mode)
+                label="激进" if selected_mode=="aggressive" else "标准"
+                root.after(0,lambda: messagebox.showinfo(
+                    "完成",
+                    f"{label}模式处理完成：成功 {ok}，整轨拒绝/跳过 {rejected}，失败 {fail}。\n"
+                    "输出在各源目录的 _ASMR_processed 文件夹。"
+                ))
+            except Exception as e:
+                log(traceback.format_exc())
+                root.after(0,lambda: messagebox.showerror("错误",str(e)))
+            finally:
+                root.after(0,lambda:(start_btn.config(state="normal"),status.config(text="就绪")))
+        threading.Thread(target=worker,daemon=True).start()
+    start_btn.config(command=start)
+    root.mainloop()
 
 def main():
     ap=argparse.ArgumentParser()
