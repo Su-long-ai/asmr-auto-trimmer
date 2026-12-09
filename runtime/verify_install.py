@@ -63,7 +63,7 @@ def main():
     require(abs(float(v13_second_family_dualphase_bridge.F2_THRESHOLD)-(-2.8))<1e-12,"unexpected V13 f2 threshold")
     manifest=json.loads((ROOT/"release_manifest.json").read_text(encoding="utf-8-sig"))
     require(manifest.get("version")=="0.6.0","release manifest version is not 0.6.0")
-    require(manifest.get("candidate_status")=="RC1_SHADOW","release manifest is not marked RC1_SHADOW")
+    require(manifest.get("candidate_status")=="PRODUCTION","release manifest is not marked PRODUCTION")
     print("VERIFY_OK")
     print("python",sys.executable)
     print("m2d",m2d_repo())

@@ -21,7 +21,7 @@ def run_hidden(*args, **kwargs):
     return subprocess.run(*args, **kwargs)
 
 SUPPORTED={".wav",".flac",".mp3",".m4a",".aac",".ogg",".opus",".wma"}
-STANDARD_RESULT_CACHE_SCHEMA="standard_v18_result_cache_rc1_v12_v13_shadow_v1"
+STANDARD_RESULT_CACHE_SCHEMA="standard_v18_result_cache_v060_residual_guard_v1"
 POST_CLEAN_TARGET_GATE_ENGINE="clap_postclean_strict_earlick_v7"
 POST_CLEAN_TARGET_POLICY_ENGINE="product_quality_precision_first_v1"
 POLICY_ONLY_REPLAY_COMPATIBLE = {

@@ -4,8 +4,8 @@ from pathlib import Path
 from typing import Iterable
 ROOT=Path(__file__).resolve().parent
 WORKER=ROOT/"v12_preference_stereoasym_dualphase_worker.py"
-CACHE_DIR=ROOT/".v12_preference_stereoasym_dualphase_shadow_cache"
-CACHE_VERSION="v12_dualphase_q175_gap0806281476_supported_phase0_shadow_v1"
+CACHE_DIR=ROOT/".v12_preference_stereoasym_dualphase_cache"
+CACHE_VERSION="v12_dualphase_q175_gap0806281476_supported_phase0_production_v1"
 from runtime_paths import worker_command
 ASSETS=[
  ROOT/"runtime_paths.py",WORKER,ROOT/"v12_stereo_asym_veto.py",
@@ -47,7 +47,7 @@ def _run_batch(paths:Iterable[Path],log=print):
     try:
         req.write_text(json.dumps({"paths":items,"device":"cuda"},ensure_ascii=False),encoding="utf-8")
         env=os.environ.copy();env["PYTHONIOENCODING"]="utf-8";env["HF_HUB_OFFLINE"]="1";env["TRANSFORMERS_OFFLINE"]="1";env["PYTHONPATH"]=str(ROOT)+(os.pathsep+env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
-        log(f"V12 dual-phase shadow: GPU base scan {len(items)} source(s)")
+        log(f"V12 Residual Guard: GPU base scan {len(items)} source(s)")
         q=run_hidden(command+[str(req)],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,encoding="utf-8",errors="replace",env=env,check=False)
         if q.returncode!=0:raise RuntimeError(f"V12 dual-phase worker exit={q.returncode}: "+"\n".join(q.stderr.splitlines()[-12:]))
         marker="__V12_DUALPHASE_JSON__";payload=None
@@ -71,7 +71,7 @@ def evaluate_batch_cached(paths:Iterable[Path],log=print):
             if isinstance(item,dict) and item.get("decision")!="ERROR":out[str(path)]=item;hits+=1;continue
         except Exception:pass
         missing.append(path)
-    if hits:log(f"V12 dual-phase shadow: cache hit {hits}/{len(paths)}")
+    if hits:log(f"V12 Residual Guard: cache hit {hits}/{len(paths)}")
     if missing:
         fresh=_run_batch(missing,log);out.update(fresh);CACHE_DIR.mkdir(parents=True,exist_ok=True)
         for path in missing:

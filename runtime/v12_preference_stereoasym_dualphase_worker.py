@@ -38,7 +38,7 @@ def _annotate_phase3(rows,source):
                         "channel_rms_cv_gap":float(z["channel_rms_cv_gap"]),
                         "quiet_flux_cv_threshold":float(acoustic.QFLUX_THRESHOLD),
                         "channel_rms_cv_gap_threshold":float(acoustic.RMS_CV_GAP_THRESHOLD),
-                        "authority":"V12_DUALPHASE_SHADOW_ONLY"}})
+                        "authority":"V12_RESIDUAL_GUARD_PRODUCTION"}})
     return regions
 
 def _phase0_supported(rows,duration):
@@ -70,11 +70,11 @@ def augment_v11_result(path:Path,out:dict,explicit_spans=None):
                         "channel_rms_cv_gap":float(z["channel_rms_cv_gap"]),
                         "quiet_flux_cv_threshold":float(acoustic.QFLUX_THRESHOLD),
                         "channel_rms_cv_gap_threshold":float(acoustic.RMS_CV_GAP_THRESHOLD),
-                        "authority":"V12_DUALPHASE_SHADOW_ONLY"}})
+                        "authority":"V12_RESIDUAL_GUARD_PRODUCTION"}})
 
     v11cuts=list(out.get("v11_proposed_preference_veto_cuts",[]) or [])
     out["schema"]=SCHEMA
-    out["authority"]="V12_DUALPHASE_SHADOW_ONLY_NO_PRODUCTION_CHANGE"
+    out["authority"]="V12_RESIDUAL_GUARD_PRODUCTION"
     out["v12_dualphase_policy"]="phase3 V11-high-KEEP windows plus phase0 12s windows only when both adjacent phase3 windows are V11 high-KEEP; fixed qflux/stereo-gap veto"
     out["v12_phase0_supported_count"]=len(phase0_spans)
     out["v12_phase0_veto_count"]=sum(1 for z in phase0_scores if z["veto"])

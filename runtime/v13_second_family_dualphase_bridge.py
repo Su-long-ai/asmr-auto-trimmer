@@ -12,7 +12,7 @@ MAX_WORKERS = 4
 
 
 def evaluate_batch_cached(paths, log=None):
-    """V12 + the frozen second temporal-pair veto, shadow-only."""
+    """V12 plus the frozen production temporal-pair residual veto."""
     paths = [Path(p).resolve() for p in paths]
     base = v12b.evaluate_batch_cached(paths, log=log)
     results = {
@@ -56,7 +56,7 @@ def evaluate_batch_cached(paths, log=None):
         for i, row in enumerate(pool.map(score_one, tasks), 1):
             scored.append(row)
             if log and i % 20 == 0:
-                log(f"V13 temporal-pair shadow scored {i}/{len(tasks)} windows")
+                log(f"V13 Residual Guard scored {i}/{len(tasks)} windows")
 
     per_source = {}
     for row in scored:
@@ -80,7 +80,7 @@ def evaluate_batch_cached(paths, log=None):
                 "f2_threshold": F2_THRESHOLD,
                 "base_rule": "V11 final KEEP + V7 p_keep>=0.5",
                 "current_v12_veto_already_absent": True,
-                "authority": "V13_SECOND_FAMILY_SHADOW_ONLY",
+                "authority": "V13_RESIDUAL_GUARD_PRODUCTION",
             },
         }
         result.setdefault("v12_proposed_preference_veto_cuts", []).append(cut)
@@ -96,7 +96,7 @@ def evaluate_batch_cached(paths, log=None):
             "f2": "q_minus_l_rms_p95_p50",
             "f2_threshold": F2_THRESHOLD,
             "scope": "V11 final KEEP + V7 p_keep>=0.5 phase3 windows not already vetoed by current V12",
-            "authority": "SHADOW_ONLY_NO_PRODUCTION_CHANGE",
+            "authority": "V13_RESIDUAL_GUARD_PRODUCTION",
         }
         result["v13_second_family_scored_windows"] = sum(1 for x in scored if x["key"] == key)
         result["v13_second_family_veto_count"] = per_source.get(key, 0)
@@ -104,7 +104,7 @@ def evaluate_batch_cached(paths, log=None):
 
     if log:
         log(
-            "V13 temporal-pair summary: "
+            "V13 Residual Guard summary: "
             f"scored={len(scored)}, vetoes={sum(per_source.values())}, "
             f"positive_sources={len(per_source)}"
         )

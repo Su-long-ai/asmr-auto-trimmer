@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -47,7 +47,7 @@ namespace ASMRAutoTrimmer
             Font = new Font("Microsoft YaHei UI", 9F);
 
             var title = new Label();
-            title.Text = "ASMR Auto Trimmer · v0.6.0 RC1 · V11 + residual veto";
+            title.Text = "ASMR Auto Trimmer · v0.6.0 · Residual Guard";
             title.Font = new Font(Font.FontFamily, 15F, FontStyle.Bold);
             title.AutoSize = true;
             title.Left = 22;
@@ -55,7 +55,7 @@ namespace ASMRAutoTrimmer
             Controls.Add(title);
 
             var subtitle = new Label();
-            subtitle.Text = "RC1 候选：V11 正式核心 + 冻结 V12/V13 残差 veto；其余净化与成品复核保持不变。";
+            subtitle.Text = "正式版：V11 核心 + 冻结 V12/V13 Residual Guard；其余净化与成品复核保持不变。";
             subtitle.AutoSize = true;
             subtitle.Left = 24;
             subtitle.Top = 52;
@@ -66,13 +66,13 @@ namespace ASMRAutoTrimmer
             Controls.Add(inputBox);
 
             var fileBtn = new Button();
-            fileBtn.Text = "选音频";
+            fileBtn.Text = "选择音频";
             fileBtn.Left = 635; fileBtn.Top = 86; fileBtn.Width = 72;
             fileBtn.Click += delegate { PickFile(); };
             Controls.Add(fileBtn);
 
             var folderBtn = new Button();
-            folderBtn.Text = "选专辑";
+            folderBtn.Text = "选择专辑";
             folderBtn.Left = 711; folderBtn.Top = 86; folderBtn.Width = 72;
             folderBtn.Click += delegate { PickAlbum(); };
             Controls.Add(folderBtn);
@@ -87,7 +87,7 @@ namespace ASMRAutoTrimmer
             outBtn.Click += delegate { PickOutput(); };
             Controls.Add(outBtn);
 
-            cpuCheck.Text = "v0.6.0 RC1 候选需要 NVIDIA CUDA GPU";
+            cpuCheck.Text = "v0.6.0 正式版需要 NVIDIA CUDA GPU";
             cpuCheck.Left = 80; cpuCheck.Top = 166; cpuCheck.AutoSize = true;
             cpuCheck.Enabled = false;
             Controls.Add(cpuCheck);
@@ -123,7 +123,7 @@ namespace ASMRAutoTrimmer
 
             Append("Runtime: " + RuntimeRoot);
             Append("首次安装会下载 Python、CUDA PyTorch、M2D-CLAP、CLAP、faster-whisper、VoiceCLAP 等固定版本模型。");
-            Append("之后处理均在本机完成，不上传你的音频。");
+            Append("之后处理均在本地完成，不上传源音频。");
         }
 
         void AddLabel(string text, int x, int y)
@@ -177,7 +177,7 @@ namespace ASMRAutoTrimmer
             var p = outputBox.Text.Trim();
             if (!Directory.Exists(p))
             {
-                MessageBox.Show(this, "输出目录还不存在。", "ASMR Auto Trimmer");
+                MessageBox.Show(this, "输出目录尚未创建。", "ASMR Auto Trimmer");
                 return;
             }
             Process.Start("explorer.exe", "\"" + p + "\"");
@@ -213,12 +213,12 @@ namespace ASMRAutoTrimmer
             {
                 if (String.IsNullOrWhiteSpace(inputBox.Text) || (!File.Exists(inputBox.Text) && !Directory.Exists(inputBox.Text)))
                 {
-                    MessageBox.Show(this, "请先选择有效的音频文件或专辑文件夹。", "ASMR Auto Trimmer");
+                MessageBox.Show(this, "请先选择有效的音频文件或专辑文件夹。", "ASMR Auto Trimmer");
                     return;
                 }
                 if (String.IsNullOrWhiteSpace(outputBox.Text))
                 {
-                    MessageBox.Show(this, "请选择输出目录。", "ASMR Auto Trimmer");
+                MessageBox.Show(this, "请选择输出目录。", "ASMR Auto Trimmer");
                     return;
                 }
             }
@@ -232,7 +232,7 @@ namespace ASMRAutoTrimmer
                     RunSetup();
                     if (!setupOnly) RunEngine();
                     Append(setupOnly ? "[done] 运行环境已准备好。" : "[done] 全部完成。");
-                    SetBusy(false, "完成");
+                    SetBusy(false, "就绪");
                 }
                 catch (Exception ex)
                 {
@@ -252,7 +252,7 @@ namespace ASMRAutoTrimmer
             var engine = Path.Combine(RuntimeRoot, "engine.py");
             if (File.Exists(setup) && File.Exists(engine)) return;
 
-            Append("[bootstrap] 下载 runtime-v" + AppVersion + ".zip ...");
+                Append("[bootstrap] 下载 runtime-v" + AppVersion + ".zip ...");
             Directory.CreateDirectory(RuntimeRoot);
             var zip = Path.Combine(Path.GetTempPath(), "asmr-auto-trimmer-runtime-" + AppVersion + ".zip");
             if (File.Exists(zip)) File.Delete(zip);
@@ -275,8 +275,8 @@ namespace ASMRAutoTrimmer
             File.Delete(zip);
 
             if (!File.Exists(setup) || !File.Exists(engine))
-                throw new Exception("Runtime 解压后缺少 setup.ps1 或 engine.py。");
-            Append("[bootstrap] runtime 已解压。");
+                    throw new Exception("Runtime 解压后缺少 setup.ps1 或 engine.py。");
+                Append("[bootstrap] runtime 已解压。");
         }
 
         void RunSetup()
@@ -287,7 +287,7 @@ namespace ASMRAutoTrimmer
                 "-NoLogo -NoProfile -ExecutionPolicy Bypass -File \"" + ps + "\"",
                 RuntimeRoot
             );
-            if (rc != 0) throw new Exception("运行环境安装失败，退出码 " + rc + "。请查看日志。");
+                if (rc != 0) throw new Exception("运行环境安装失败，退出码 " + rc + "，请查看日志。");
         }
 
         void RunEngine()
@@ -299,7 +299,7 @@ namespace ASMRAutoTrimmer
 
             var args = "\"" + engine + "\" --input \"" + inputBox.Text.Trim() + "\" --output \"" + outputBox.Text.Trim() + "\"";
             var rc = RunProcess(py, args, RuntimeRoot);
-            if (rc != 0) throw new Exception("音频处理失败，退出码 " + rc + "。请查看日志。");
+            if (rc != 0) throw new Exception("音频处理失败，退出码 " + rc + "，请查看日志。");
         }
 
         int RunProcess(string exe, string args, string cwd)

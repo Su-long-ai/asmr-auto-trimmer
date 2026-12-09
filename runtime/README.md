@@ -1,17 +1,15 @@
-# ASMR Auto Trimmer Runtime v0.6.0 RC1
+# ASMR Auto Trimmer Runtime v0.6.0 — Residual Guard
 
-This directory is the runtime payload for the v0.6.0 RC1 Windows bootstrap.
+This is the production runtime payload for v0.6.0.
 
-RC1 keeps the V11 production core and adds two narrowly scoped residual vetoes:
+The V11 core remains unchanged. Residual Guard adds the frozen V12 stereo-asym
+and V13 temporal-pair vetoes only on their validated runtime-eligible preference
+windows. Quiet, discontinuity, dense-speech, ASR, post-audit and final product
+quality authority remain unchanged.
 
-- V12 stereo-asym residual veto: quiet-channel flux CV >= 1.75 and channel RMS-CV gap >= 0.806281476020813.
-- V13 temporal-pair residual veto: q-minus-loud dlog p95 >= 0.0022 and RMS p95/p50 difference <= -2.8, only on runtime-realizable eligible phase geometry.
-
-The V10 rescue and V11 guard remain unchanged. Quiet, discontinuity, dense-speech,
-ASR, post-audit and final product-quality cuts remain authoritative.
-
-This is an RC1 shadow candidate; production remains v0.5.0/V11 until package and
-full-source regression gates pass.
+Promotion evidence includes frozen-truth replay gains with unchanged KEEP recall,
+packaged bridge 3/3 hit reproduction, two full-source E2E/stress cases, and a
+final fresh-extract verify_install pass.
 
 For a manual runtime install:
 
@@ -20,7 +18,5 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
 .\.venv\Scripts\python.exe .\verify_install.py
 ```
 
-Core model/source revisions are pinned by `prefetch_models.py`, `setup.ps1`,
-and `THIRD_PARTY.md`. The public runtime contains no source ASMR audio, human
-label store, blind-review clips, source-to-label mappings, or user-specific
-development paths.
+The public runtime contains no source ASMR audio, human-label store,
+blind-review clips, source-to-label mappings, or user-specific development paths.
