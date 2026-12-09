@@ -21,7 +21,7 @@ def run_hidden(*args, **kwargs):
     return subprocess.run(*args, **kwargs)
 
 SUPPORTED={".wav",".flac",".mp3",".m4a",".aac",".ogg",".opus",".wma"}
-STANDARD_RESULT_CACHE_SCHEMA="standard_v14_result_cache_v11_guard_subtract_shadow_v1"
+STANDARD_RESULT_CACHE_SCHEMA="standard_v18_result_cache_rc1_v12_v13_shadow_v1"
 POST_CLEAN_TARGET_GATE_ENGINE="clap_postclean_strict_earlick_v7"
 POST_CLEAN_TARGET_POLICY_ENGINE="product_quality_precision_first_v1"
 POLICY_ONLY_REPLAY_COMPATIBLE = {
@@ -69,7 +69,7 @@ def _standard_pipeline_fingerprint():
            "product_quality_terminal_tail.py",
            "product_quality_quiet_island.py",
            "runtime_paths.py",
-           "v11_preference_guard_bridge.py","v11_preference_guard_worker.py","v11_breath_guard.py","v10_preference_policy_worker.py",
+           "v12_preference_stereoasym_dualphase_bridge.py","v12_preference_stereoasym_dualphase_worker.py","v12_stereo_asym_veto.py","v13_second_family_dualphase_bridge.py","v12_temporal_pair_veto_research.py","v11_preference_guard_bridge.py","v11_preference_guard_worker.py","v11_breath_guard.py","v10_preference_policy_worker.py",
            "fresh_preference_rescue_v10_machine.joblib",
            "v9_preference_veto_bridge.py","v9_preference_veto_worker.py",
            "fresh_preference_ranker_final_v9_conditional.py",
@@ -2708,7 +2708,7 @@ def batch(paths, log=print, mode="standard"):
     preference_v9={}  # compatibility variable; values use the V10 policy schema
     if mode=="standard":
         try:
-            from v11_preference_guard_bridge import (
+            from v13_second_family_dualphase_bridge import (
                 evaluate_batch_cached as evaluate_preference_v10_batch_cached,
             )
             preference_v9=evaluate_preference_v10_batch_cached(
@@ -2835,8 +2835,8 @@ def batch(paths, log=print, mode="standard"):
 
             pref_v9=preference_v9.get(str(src.resolve()),{}) if mode=="standard" else {}
             pref_v9_cuts=(
-                pref_v9["v11_proposed_preference_veto_cuts"]
-                if "v11_proposed_preference_veto_cuts" in pref_v9
+                pref_v9["v12_proposed_preference_veto_cuts"]
+                if "v12_proposed_preference_veto_cuts" in pref_v9
                 else (pref_v9.get("cuts",[]) or [])
             ) if isinstance(pref_v9,dict) else []
             pref_v9_path=out_dir/f"{artifact_base}_preference_v10.json"

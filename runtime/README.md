@@ -1,16 +1,17 @@
-# ASMR Auto Trimmer Runtime v0.4.0
+# ASMR Auto Trimmer Runtime v0.6.0 RC1
 
-This directory is the runtime payload downloaded by the v0.4.0 Windows
-bootstrap launcher.
+This directory is the runtime payload for the v0.6.0 RC1 Windows bootstrap.
 
-The production preference policy is **V10**:
+RC1 keeps the V11 production core and adds two narrowly scoped residual vetoes:
 
-- V9 destructive veto logic is unchanged.
-- V10 adds a machine-only M2D/PCA/RBF rescue head for V7-low windows.
-- The locked rescue boundary is `q >= 0.91`.
-- Rescue evidence is non-destructive and cannot cancel interval-level
-  quiet, discontinuity, dense-speech, or V9 veto cuts.
-- Human blind-validation collection is disabled by default.
+- V12 stereo-asym residual veto: quiet-channel flux CV >= 1.75 and channel RMS-CV gap >= 0.806281476020813.
+- V13 temporal-pair residual veto: q-minus-loud dlog p95 >= 0.0022 and RMS p95/p50 difference <= -2.8, only on runtime-realizable eligible phase geometry.
+
+The V10 rescue and V11 guard remain unchanged. Quiet, discontinuity, dense-speech,
+ASR, post-audit and final product-quality cuts remain authoritative.
+
+This is an RC1 shadow candidate; production remains v0.5.0/V11 until package and
+full-source regression gates pass.
 
 For a manual runtime install:
 
@@ -19,14 +20,7 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
 .\.venv\Scripts\python.exe .\verify_install.py
 ```
 
-The bootstrap normally performs these steps automatically. Core model/source
-revisions are pinned by `prefetch_models.py`, `setup.ps1`, and
-`THIRD_PARTY.md`.
-
-This public runtime contains no source ASMR audio, human label store,
-blind-review clips, source-to-label mappings, or user-specific development
-paths.
-
-
-## V11 Guard
-V11 keeps V10 rescue unchanged and subtracts V11 guard-protected spans only from V9 preference-veto cuts. Other destructive layers are unchanged.
+Core model/source revisions are pinned by `prefetch_models.py`, `setup.ps1`,
+and `THIRD_PARTY.md`. The public runtime contains no source ASMR audio, human
+label store, blind-review clips, source-to-label mappings, or user-specific
+development paths.

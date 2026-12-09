@@ -1,13 +1,13 @@
 {
   "schema": "asmr_auto_trimmer_release_manifest_v2",
-  "version": "0.5.0",
-  "base_git_commit": "29d3a9f",
-  "release_line": "Core",
-  "display_name": "ASMR Auto Trimmer v0.5.0 (V11 Guard)",
+  "version": "0.6.0",
+  "base_git_commit": "94e5fc1",
+  "release_line": "RC1",
+  "display_name": "ASMR Auto Trimmer v0.6.0 RC1 (V11 + residual veto)",
   "default_mode": "standard",
   "bootstrap": {
-    "runtime_release_url": "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.5.0/runtime-v0.5.0.zip",
-    "managed_runtime_root": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/0.5.0"
+    "runtime_release_url": "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.6.0/runtime-v0.6.0.zip",
+    "managed_runtime_root": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/0.6.0"
   },
   "runtime": {
     "python": "3.11.18",
@@ -19,7 +19,7 @@
     "numpy": "1.26.4"
   },
   "production_preference_policy": {
-    "version": "V11",
+    "version": "V11_PLUS_RC1_RESIDUAL",
     "destructive_v9_veto": {
       "v7_min_keep": 0.5,
       "clap_min": 0.35,
@@ -41,6 +41,18 @@
       "threshold": 0.21,
       "geometry": "subtract guard-protected union from original V9 preference-veto cut union",
       "authority": "preference-veto protection only; no cancellation of quiet/discontinuity/dense-speech/other cuts"
+    },
+    "v12_stereo_asym_residual": {
+      "quiet_flux_cv_ge": 1.75,
+      "channel_rms_cv_gap_ge": 0.806281476020813,
+      "scope": "V11-high-KEEP runtime-eligible windows",
+      "authority": "RC1_CANDIDATE_RESIDUAL_VETO"
+    },
+    "v13_temporal_pair_residual": {
+      "q_minus_l_dlog_pos_p95_ge": 0.0022,
+      "q_minus_l_rms_p95_p50_le": -2.8,
+      "scope": "runtime-realizable eligible phase3 windows not already vetoed by V12",
+      "authority": "RC1_CANDIDATE_RESIDUAL_VETO"
     }
   },
   "validation": {
@@ -77,7 +89,50 @@
     "v11_source_full_batch_e2e": "V74 PASS",
     "v11_release_promotion_gate": "V78 PASS",
     "v11_packaged_engine_e2e": "V77 PASS",
-    "v11_final_artifact_audit": "V79 PASS"
+    "v11_final_artifact_audit": "V79 PASS",
+    "rc1_exact12_runtime_geometry": {
+      "n": 175,
+      "baseline_accuracy": 0.8457142857142858,
+      "candidate_accuracy": 0.8685714285714285,
+      "baseline_delete_recall": 0.7857142857142857,
+      "candidate_delete_recall": 0.8333333333333334,
+      "keep_recall_unchanged": true
+    },
+    "rc1_product_grid_runtime_geometry": {
+      "n": 53,
+      "baseline_accuracy": 0.8301886792452831,
+      "candidate_accuracy": 0.8867924528301887,
+      "baseline_delete_recall": 0.6666666666666666,
+      "candidate_delete_recall": 0.8095238095238095,
+      "keep_recall_unchanged": true
+    },
+    "rc1_v12_v13_runtime_equivalence": "30/30 features+decisions; mismatch=0",
+    "boundary_v2_raw1": "research-only: median boundary abs error 0.154827s; 95.95% estimated <=1s",
+    "rc1_package_gate": "PASS_FINAL_FRESH_EXTRACT_VERIFY_PACKAGED_BRIDGE_3OF3_TWO_FULL_SOURCE_E2E",
+    "rc1_promotion_status": "READY_FOR_PRODUCTION_PROMOTION",
+    "rc1_full_source_v31_09": {
+      "v11_truth_accuracy": 0.3333333333333333,
+      "rc1_truth_accuracy": 0.6666666666666666,
+      "keep_regression_count": 0,
+      "delete_improvement_count": 1,
+      "v31_09_delete_keep_fraction_v11": 1.0,
+      "v31_09_delete_keep_fraction_rc1": 0.0,
+      "v11_final_duration_s": 178.693417,
+      "rc1_final_duration_s": 148.953417
+    },
+    "rc1_full_source_v31_04_keep_stress": {
+      "known_keep_s": 24.0,
+      "known_delete_s": 24.0,
+      "new_residual_keep_overlap_s": 0.0,
+      "downstream_incremental_keep_loss_s": 0.0,
+      "target_v31_04_final_keep_fraction": 0.0,
+      "preexisting_v11_base_keep_damage_s": 5.7,
+      "preexisting_damage_reason": [
+        "discontinuous_activity",
+        "low_volume_non_target"
+      ],
+      "pipeline_status": "OK"
+    }
   },
   "privacy": {
     "source_audio_in_release": false,
@@ -93,29 +148,45 @@
     "m2d_release": "v0.5.0"
   },
   "artifacts": {
+    "LICENSE": {
+      "sha256": "a6f0f3af91c1dd6898b1b0355f355451d46d65c847bd6b8319948eb287f9933c",
+      "bytes": 1146
+    },
+    "README.md": {
+      "sha256": "c689a77e7d1b19fd8addc56821fdfec68c2590b9fa3002412bb9ec294de842b8",
+      "bytes": 2277
+    },
+    "RELEASE_NOTES.md": {
+      "sha256": "21135cab199dba5947a19bbd5d3e6b9bc36fc4e59e5f0f2cde735f3992e3f932",
+      "bytes": 744
+    },
+    "THIRD_PARTY.md": {
+      "sha256": "ae5dae87a75ca4e21c617f3c09c84c2d365d5070813ccb8bdf56d1d91be844ef",
+      "bytes": 1758
+    },
+    "build.ps1": {
+      "sha256": "a2911a0c2243211e15fcf20a9038d19d86c15e74a4c3c486e02f7013fcf9214b",
+      "bytes": 2904
+    },
+    "launcher/Program.cs": {
+      "sha256": "7452168500c55b5fb82780c3a49419b527f7622016a92e7f9d22d5c27a885952",
+      "bytes": 13206
+    },
+    "runtime/README.md": {
+      "sha256": "0b8633f9cbe5c403874d90de63f6c4013b9b5350e9678db0e41e19758148519b",
+      "bytes": 1132
+    },
+    "runtime/THIRD_PARTY.md": {
+      "sha256": "ae5dae87a75ca4e21c617f3c09c84c2d365d5070813ccb8bdf56d1d91be844ef",
+      "bytes": 1758
+    },
     "runtime/VERSION": {
-      "sha256": "c2f2fc398169dfaf4b6a16077a5938b7361aefac1143f532b17ea18c3229cf3a",
+      "sha256": "5abd7a182a0506289898b6e7dcb5409e562681058f7f06ed5a184b05ce4bdd2f",
       "bytes": 7
     },
-    "runtime/setup.ps1": {
-      "sha256": "33941cc80eb2b32c543b77b81c87fa6a22f057bfc20e33ad77891e12f4141f0a",
-      "bytes": 8295
-    },
-    "runtime/engine.py": {
-      "sha256": "1622a64eaf47d3d202a58f27ce2fbf6aec30015c06d963bfacf8cc3018574d26",
-      "bytes": 1119
-    },
-    "runtime/requirements-core.txt": {
-      "sha256": "caf7e8c728a65c3ee6910f1c37e25a8490a1b2463e5f1206e160d40ed58abb7d",
-      "bytes": 371
-    },
-    "runtime/verify_install.py": {
-      "sha256": "f83c393a21f94d2279fd473eac0a35d340e8ed65685620aa2d46ff2d2878d3be",
-      "bytes": 3541
-    },
     "runtime/asmr_batch_trim.py": {
-      "sha256": "f3284353ac1ceacfe06a45b4b8fd63d3d81fc18ff4b6bd47a71de07a6c68e91f",
-      "bytes": 213703
+      "sha256": "8d8f7ac1e6d3829f8c4e5eb320cb38871c8417cf357ffd8cbb0200625fcbfea0",
+      "bytes": 209519
     },
     "runtime/asmr_post_audit.py": {
       "sha256": "a2d4a4bf1fcb0d3dcf64e0774b1c6db51bbedb4f289d5425f68d6347c20f7c06",
@@ -124,6 +195,22 @@
     "runtime/asmr_v2_runtime.py": {
       "sha256": "597f7e7556e2807669647481e6e5224d2d34fad5cc45c3dce38304304d181e95",
       "bytes": 3470
+    },
+    "runtime/clap_reference_bank.npz": {
+      "sha256": "96b55b85dee617f86b91d5635cb1e771ffceebdcb97ea035a20a01b8152d8160",
+      "bytes": 6481
+    },
+    "runtime/clap_target_gate_bridge.py": {
+      "sha256": "bd20dc0a5be29cd99957aa5d3e6b5799dd912d0d0d35777289b7b4031ff76029",
+      "bytes": 9437
+    },
+    "runtime/clap_target_gate_worker.py": {
+      "sha256": "3a5177400a77b831d05a4d02a3378a0cedabba91fa5ad7d30cf17072a6fae19a",
+      "bytes": 47705
+    },
+    "runtime/engine.py": {
+      "sha256": "f484a20c5033ee3f4312c026a28b153dd0d87db31c22a5d1d3daf044581b656a",
+      "bytes": 1081
     },
     "runtime/fresh_preference_ranker_final_v7.joblib": {
       "sha256": "4a582c0c30809b4f688f2f439130de45fd8ed9ecf7c47bd3ee3bb1c5b6358978",
@@ -141,94 +228,83 @@
       "sha256": "8102f4c1b625948a1552c27909d65b7adc57cc5df931187b7e49b93c308d4cdd",
       "bytes": 595714
     },
-    "runtime/v9_preference_veto_worker.py": {
-      "sha256": "15f0439a5c51d23c093aef59b03de491fa19a4c83d1a5c42156dd51f586e26a9",
-      "bytes": 7670
+    "runtime/prefetch_models.py": {
+      "sha256": "62427c8807c51d067a712a79da742ba243dbf766c24ec53a5b22ba1da920d76e",
+      "bytes": 2232
     },
-    "runtime/v9_preference_veto_bridge.py": {
-      "sha256": "0fbf672773b971343ff575d31353d9e05fd4dc5c7b586c71af15a3d8544a8083",
-      "bytes": 5442
-    },
-    "runtime/v10_preference_policy_worker.py": {
-      "sha256": "779976d3516d43ae85a0dc1dcece4e54f50ad1c0aee6492980bab3e0559f0567",
-      "bytes": 4426
-    },
-    "runtime/v10_preference_policy_bridge.py": {
-      "sha256": "b62639b2fd9b8d47117f6960acbacaa145a07b738d5a00154f4e8c34977c74ec",
-      "bytes": 5637
-    },
-    "runtime/stereo_semantic_gate_v4.py": {
-      "sha256": "dd6b1a9fe7a598ae29b0a5159e8740c0341e2c2d1d5e52933e07664a2de878a4",
-      "bytes": 4322
-    },
-    "runtime/stereo_pair_preference_head_v4_textonly.joblib": {
-      "sha256": "a7e71d1174201f1a26169c0a9a20260d79e83ef18a2a06a994aee372643bac86",
-      "bytes": 18060
-    },
-    "runtime/clap_reference_bank.npz": {
-      "sha256": "96b55b85dee617f86b91d5635cb1e771ffceebdcb97ea035a20a01b8152d8160",
-      "bytes": 6481
-    },
-    "runtime/clap_target_gate_worker.py": {
-      "sha256": "3a5177400a77b831d05a4d02a3378a0cedabba91fa5ad7d30cf17072a6fae19a",
-      "bytes": 47705
-    },
-    "runtime/clap_target_gate_bridge.py": {
-      "sha256": "bd20dc0a5be29cd99957aa5d3e6b5799dd912d0d0d35777289b7b4031ff76029",
-      "bytes": 9437
+    "runtime/requirements-core.txt": {
+      "sha256": "caf7e8c728a65c3ee6910f1c37e25a8490a1b2463e5f1206e160d40ed58abb7d",
+      "bytes": 371
     },
     "runtime/runtime_paths.py": {
       "sha256": "32959edd39953b16ae87c870b12b62270533e9f719abee9aa835bdbb39c5ca39",
       "bytes": 5465
     },
-    "runtime/prefetch_models.py": {
-      "sha256": "62427c8807c51d067a712a79da742ba243dbf766c24ec53a5b22ba1da920d76e",
-      "bytes": 2232
+    "runtime/setup.ps1": {
+      "sha256": "2cfe8b9956aba20d87deb701896ebf4d68b08a2fe9909e4e15452a64064c1fcc",
+      "bytes": 8119
     },
-    "runtime/README.md": {
-      "sha256": "467cf2298ff2c46df444d33f667a738ee8f3770973e2e33bd7210323cb35d455",
-      "bytes": 1171
+    "runtime/stereo_pair_preference_head_v4_textonly.joblib": {
+      "sha256": "a7e71d1174201f1a26169c0a9a20260d79e83ef18a2a06a994aee372643bac86",
+      "bytes": 18060
     },
-    "runtime/THIRD_PARTY.md": {
-      "sha256": "ae5dae87a75ca4e21c617f3c09c84c2d365d5070813ccb8bdf56d1d91be844ef",
-      "bytes": 1758
+    "runtime/stereo_semantic_gate_v4.py": {
+      "sha256": "dd6b1a9fe7a598ae29b0a5159e8740c0341e2c2d1d5e52933e07664a2de878a4",
+      "bytes": 4322
     },
-    "build.ps1": {
-      "sha256": "f3edd91d68009ae8e27f9ddec876e8db4adf9cb0b912f5093d3e47ca74ba7559",
-      "bytes": 2962
+    "runtime/v10_preference_policy_bridge.py": {
+      "sha256": "b62639b2fd9b8d47117f6960acbacaa145a07b738d5a00154f4e8c34977c74ec",
+      "bytes": 5637
     },
-    "launcher/Program.cs": {
-      "sha256": "9ed1ca068fe755d899f34ad41233095234a01b48013c8026841810f9aa268921",
-      "bytes": 13526
-    },
-    "README.md": {
-      "sha256": "3bc1b7e190f2471498f5742893413aa55c78c62003b931bbfc9fb6f3b6754475",
-      "bytes": 3838
-    },
-    "RELEASE_NOTES.md": {
-      "sha256": "396b8590e40a43417ade51915c30ba27e861fe5a56631d112b322513ced1e514",
-      "bytes": 631
-    },
-    "THIRD_PARTY.md": {
-      "sha256": "ae5dae87a75ca4e21c617f3c09c84c2d365d5070813ccb8bdf56d1d91be844ef",
-      "bytes": 1758
-    },
-    "LICENSE": {
-      "sha256": "a6f0f3af91c1dd6898b1b0355f355451d46d65c847bd6b8319948eb287f9933c",
-      "bytes": 1146
+    "runtime/v10_preference_policy_worker.py": {
+      "sha256": "779976d3516d43ae85a0dc1dcece4e54f50ad1c0aee6492980bab3e0559f0567",
+      "bytes": 4426
     },
     "runtime/v11_breath_guard.py": {
-      "sha256": "2a5a2bef74da199a7f392f7f19222229b26953a1f2b2d8dc27b66b2d85c62682",
-      "bytes": 2370
+      "sha256": "ced995c15fc1813de1d9c5664839a19ce6c804bf7a7229bbbeeccd5cb83ae2dd",
+      "bytes": 2427
     },
     "runtime/v11_preference_guard_bridge.py": {
-      "sha256": "ffc3a281647e15003913e65e2a2d04a552653eec44ce9d62a0b813f920b03b74",
-      "bytes": 5403
+      "sha256": "5d46cdc8f30c5861da1a60e6c1b4ef8b2969003d6db1e5cbf5a74eab991507a6",
+      "bytes": 5521
     },
     "runtime/v11_preference_guard_worker.py": {
-      "sha256": "53334b8ba77bd9539c05710a5392d03ce8c27e7ebe8cf11d8216bd1dec459e42",
-      "bytes": 4645
+      "sha256": "8184306cae79338a0f3914ee01433aa793d1bd876a080af5b63bb769ec2abd50",
+      "bytes": 4763
+    },
+    "runtime/v12_preference_stereoasym_dualphase_bridge.py": {
+      "sha256": "43b972bd60414a7de83fa56a2bcad99633254eff8e49cd99b75eda8978013caf",
+      "bytes": 4923
+    },
+    "runtime/v12_preference_stereoasym_dualphase_worker.py": {
+      "sha256": "a1ab611461f5fabc34c8efae9d74a893bfff1144a25b5331506cbc9368c60802",
+      "bytes": 4968
+    },
+    "runtime/v12_stereo_asym_veto.py": {
+      "sha256": "75d1c69c2d62d8d0dd78227f8629e8fae2814e1389d37f2c53427ca31494b418",
+      "bytes": 2607
+    },
+    "runtime/v12_temporal_pair_veto_research.py": {
+      "sha256": "3a8151b0f137b00e6299bab4d2ae1f47a33317246269fa8ebde0b9cc32dfa507",
+      "bytes": 1672
+    },
+    "runtime/v13_second_family_dualphase_bridge.py": {
+      "sha256": "a90190f896aa770f2d473ff3b5d5811f37aad2bab6ba6dce385a83292f1b5ede",
+      "bytes": 3925
+    },
+    "runtime/v9_preference_veto_bridge.py": {
+      "sha256": "0fbf672773b971343ff575d31353d9e05fd4dc5c7b586c71af15a3d8544a8083",
+      "bytes": 5442
+    },
+    "runtime/v9_preference_veto_worker.py": {
+      "sha256": "15f0439a5c51d23c093aef59b03de491fa19a4c83d1a5c42156dd51f586e26a9",
+      "bytes": 7670
+    },
+    "runtime/verify_install.py": {
+      "sha256": "ce8af353eba2504e7f5dc0d6159361586bfac81cc78d9af9cdc71f08fcc20df7",
+      "bytes": 4454
     }
   },
-  "created_at_local": "2026-12-05T18:13:34+08:00"
+  "created_at_local": "2026-12-05T18:13:34+08:00",
+  "candidate_status": "RC1_SHADOW"
 }

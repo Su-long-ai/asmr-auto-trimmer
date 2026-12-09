@@ -1,112 +1,70 @@
-# ASMR Auto Trimmer v0.5.0
+# ASMR Auto Trimmer v0.6.0 RC1
 
-Windows-first, fully machine-operated ASMR trimming tool. v0.5.0 promotes the
-**V11 Guard** production policy on top of the validated V10 machine-rescue core.
+Windows-first, fully machine-operated ASMR trimming tool.
 
-## Download and run
+**RC1 is a shadow release candidate. Production remains v0.5.0 / V11 until
+the packaged-runtime and full-source regression gates pass.**
 
-Download these files from the v0.5.0 GitHub Release:
+## What RC1 changes
 
-- `ASMR-Auto-Trimmer-v0.5.0.exe`
-- `SHA256SUMS.txt`
+RC1 keeps the complete V11 production pipeline and adds two narrowly scoped,
+frozen residual vetoes only where the V11 preference path still keeps a
+candidate window:
 
-Run the EXE. On first use it downloads the matching `runtime-v0.5.0.zip`,
-creates a managed Python 3.11 environment under
-`%LOCALAPPDATA%\ASMR-Auto-Trimmer\0.5.0`, installs the pinned CUDA runtime
-and model assets, verifies the installation, then runs locally. Later runs
-reuse that installation.
+- V12 stereo-asym veto:
+  - quiet-channel flux CV >= 1.75
+  - left/right RMS-CV gap >= 0.806281476020813
+- V13 temporal-pair veto, only on runtime-realizable eligible phase geometry:
+  - q_minus_l_dlog_pos_p95 >= 0.0022
+  - q_minus_l_rms_p95_p50 <= -2.8
 
-Requirements: Windows 10/11, an NVIDIA CUDA-capable GPU, Internet access for
-first setup, and several GiB of free disk space. Audio is processed locally.
+Quiet, discontinuity, speech, post-audit and final whole-track quality authority
+remain unchanged.
 
-## Production policy
+## Current machine-only evidence
 
-V11 keeps the validated V10 rescue policy unchanged and adds one conservative
-continuity guard around the existing V9 preference veto.
+Runtime-geometry-corrected retrospective replay:
 
-V9 destructive preference veto still requires:
+- exact12: 84.57% -> 86.86%
+- exact12 DELETE recall: 78.57% -> 83.33%
+- product-grid: 83.02% -> 88.68%
+- product-grid DELETE recall: 66.67% -> 80.95%
+- KEEP recall unchanged on both slices
 
-1. V7 already keeps the 12 s window: `V7 >= 0.5`.
-2. Stereo CLAP mean is `>= 0.35`.
-3. When `V7 < 0.95`, stereo CLAP is additionally `>= 0.53`.
+The current V12/V13 runtime path reproduced the frozen feature/decision evidence
+with 30/30 equivalence and zero decision mismatches.
 
-V10 remains a non-destructive rescue head for V7-low windows. It uses the M2D
-decision embedding, StandardScaler -> PCA32 -> balanced RBF SVC (`C=0.5`),
-with rescue support only at normalized score `q >= 0.91`.
+U-a508... 504-516 is intentionally excluded from the claimed gain: its direct
+span feature fires, but the real runtime phase geometry lacks dual-phase support.
 
-V11 adds a guard only for windows that V7 keeps but V9 would preference-veto.
-The guard uses the minimum over 2 s windows of the CLAP
-`breathing.channel_max=max(left,right)` similarity, with threshold `0.21`.
-Protected intervals are subtracted only from the V9 preference-veto cut union.
+## Boundary V2 research
 
-The V11 guard cannot cancel sustained-quiet, discontinuity, dense-speech, ASR,
-post-audit, or final whole-track quality cuts. Those remain authoritative.
-
-Standard mode also performs natural cut-boundary refinement, final target
-content review, lossless FLAC export, and JSON/CSV audit evidence.
-
-Human blind-validation collection is disabled by default. The production
-workflow is machine-only; the frozen human truth is used only for offline
-non-regression research.
-
-## Validation
-
-The frozen truth contains 353 rows and 437 binary segments.
-
-For the existing machine-rescue replay set:
-
-- 62 candidate segments
-- 15 labeled KEEP / 47 labeled DELETE
-- 9 KEEP rescues
-- 0 wrong DELETE rescues
-- the 9/0 result repeated across five PCA random seeds
-
-V11 additionally passed:
-
-- temporal-model validation (V68)
-- runtime boundary validation (V66)
-- protected-subtraction validation (V73)
-- source full-batch E2E (V74)
-- packaged-engine E2E (V77)
-- release promotion gate (V78)
-- final artifact audit (V79)
-
-These are scoped validation results, not a claim that the end-to-end product
-has perfect accuracy.
-
-## Research status
-
-Later V12/V13 and V289-V298 artifacts remain shadow/research-only and are not
-production releases. In particular, V298 is a raw-frame feature cache over the
-frozen corpus, not a newer production model. Production remains V11/v0.5.0.
+The V298 raw-frame cache enabled a true ~0.161 s boundary study. The best raw
+frame localizer reached 0.155 s median absolute boundary error, with 95.95% of
+estimated boundaries within 1 second. These raw-frame heads remain research
+only; RC1 uses the simpler frozen V12/V13 residual rules above.
 
 ## Build
 
-On Windows:
-
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\build.ps1 -Version 0.5.0
+powershell -ExecutionPolicy Bypass -File .uild.ps1 -Version 0.6.0
 ```
 
 This produces:
 
-- `dist/ASMR-Auto-Trimmer-v0.5.0.exe`
-- `dist/runtime-v0.5.0.zip`
+- `dist/ASMR-Auto-Trimmer-v0.6.0.exe`
+- `dist/runtime-v0.6.0.zip`
 - `dist/SHA256SUMS.txt`
 
-## Reproducibility
+## Requirements
 
-Core model revisions are pinned in `runtime/prefetch_models.py` and documented
-in `THIRD_PARTY.md`. Large upstream model weights are downloaded at first
-setup rather than committed to Git.
-
-The validated inference stack pins scikit-learn 1.9.0 and joblib 1.5.3.
+Windows 10/11, NVIDIA CUDA-capable GPU, Internet access for first setup, and
+several GiB of free disk space. Audio is processed locally.
 
 ## Privacy
 
-The public tree contains no source ASMR audio, blind-review clips, human
-preference-label JSON, source-to-label mappings, or user-specific development
-paths. Distributed model artifacts contain inference parameters only.
+The release payload contains no source ASMR audio, human-label JSON, blind
+review clips, or source-to-label mappings.
 
 ## License
 

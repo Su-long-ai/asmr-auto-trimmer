@@ -1,5 +1,5 @@
 from __future__ import annotations
-import shutil, sys
+import json, shutil, sys
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parent
@@ -50,8 +50,20 @@ def main():
     import v11_breath_guard
     import v11_preference_guard_worker
     import v11_preference_guard_bridge
+    import v12_stereo_asym_veto
+    import v12_preference_stereoasym_dualphase_worker
+    import v12_preference_stereoasym_dualphase_bridge
+    import v12_temporal_pair_veto_research
+    import v13_second_family_dualphase_bridge
     require((ROOT/"fresh_preference_rescue_v10_machine.joblib").is_file(),"V10 machine rescue model missing")
     require(abs(float(v11_breath_guard.THRESHOLD)-0.21)<1e-12,"unexpected V11 guard threshold")
+    require(abs(float(v12_stereo_asym_veto.QFLUX_THRESHOLD)-1.75)<1e-12,"unexpected V12 qflux threshold")
+    require(abs(float(v12_stereo_asym_veto.RMS_CV_GAP_THRESHOLD)-0.806281476020813)<1e-12,"unexpected V12 RMS-CV-gap threshold")
+    require(abs(float(v13_second_family_dualphase_bridge.F1_THRESHOLD)-0.0022)<1e-12,"unexpected V13 f1 threshold")
+    require(abs(float(v13_second_family_dualphase_bridge.F2_THRESHOLD)-(-2.8))<1e-12,"unexpected V13 f2 threshold")
+    manifest=json.loads((ROOT/"release_manifest.json").read_text(encoding="utf-8-sig"))
+    require(manifest.get("version")=="0.6.0","release manifest version is not 0.6.0")
+    require(manifest.get("candidate_status")=="RC1_SHADOW","release manifest is not marked RC1_SHADOW")
     print("VERIFY_OK")
     print("python",sys.executable)
     print("m2d",m2d_repo())
