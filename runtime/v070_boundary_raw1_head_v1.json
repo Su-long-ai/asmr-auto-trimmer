@@ -1,0 +1,102 @@
+{
+  "schema": "v070_boundary_raw1_head_v1",
+  "authority": "FROZEN_RUNTIME_SHADOW_CANDIDATE_NOT_PRODUCTION",
+  "truth_sha256": "e10c6323b93e3273a5095282c883788551e74fa0ac7ab18c43e3dd4107766666",
+  "artifact_sha256": "d4fa9eac9d0409a897092846176154d177faee14f66a67358cce1a9abdca9d25",
+  "training": {
+    "samples": 10745,
+    "keep": 5511,
+    "delete": 5234,
+    "groups": 22,
+    "sources": 98,
+    "frame_dim": 3840,
+    "frame_s": 0.16129032258064516,
+    "train_step_frames": 3,
+    "train_margin_s": 0.564516129032258,
+    "projection": {
+      "type": "SparseRandomProjection",
+      "output_dim": 512,
+      "seed": 2026,
+      "components_embedded_in_npz": true
+    },
+    "classifier": {
+      "type": "SGDClassifier_log_loss",
+      "alpha": 0.00003,
+      "class_weight": "balanced",
+      "max_iter": 500,
+      "tol": 0.001,
+      "seed": 2026,
+      "average": true
+    }
+  },
+  "fit_diagnostic": {
+    "balanced_accuracy": 0.8827046813033189,
+    "auc": 0.9593909239221214
+  },
+  "heldout_validation": {
+    "frame_oof": {
+      "n": 10745,
+      "keep": 5511,
+      "delete": 5234,
+      "balanced_accuracy": 0.840625536712728,
+      "precision_keep": 0.8416322128348014,
+      "recall_keep": 0.8495735801125023,
+      "auc": 0.9229550070664936
+    },
+    "transition_error_raw": {
+      "n_estimated": 74,
+      "n_total": 84,
+      "coverage": 0.8809523809523809,
+      "mean_abs_error_s": 0.2784492761964484,
+      "median_abs_error_s": 0.1548273279294392,
+      "p90_abs_error_s": 0.6656981684467269,
+      "within_0p5s": 0.8243243243243243,
+      "within_1s": 0.9594594594594594
+    },
+    "tradeoff_oof_diagnostic": {
+      "0.995": {
+        "threshold_p_keep": 0.013773304410278797,
+        "keep_survival": 0.995100707675558,
+        "delete_removal": 0.27283148643484906,
+        "delete_precision": 0.9814432989690721
+      },
+      "0.99": {
+        "threshold_p_keep": 0.024487655609846115,
+        "keep_survival": 0.9900199600798403,
+        "delete_removal": 0.35861673672143674,
+        "delete_precision": 0.9715320910973085
+      },
+      "0.98": {
+        "threshold_p_keep": 0.04859931394457817,
+        "keep_survival": 0.9800399201596807,
+        "delete_removal": 0.46943064577760796,
+        "delete_precision": 0.9571484222828204
+      },
+      "0.95": {
+        "threshold_p_keep": 0.18226680159568787,
+        "keep_survival": 0.9500998003992016,
+        "delete_removal": 0.6711883836453955,
+        "delete_precision": 0.92740232312566
+      }
+    },
+    "source": "D:\\ASMR\\_CURRENT_ASMR_PROJECT\\metadata\\boundary_v2_rawframe_rp_groupheldout_v1.json"
+  },
+  "runtime_contract": {
+    "input": "M2D-CLAP-2025 raw frame vectors from m2d_fulltrack_frames_v2-compatible extractor",
+    "feature": "L2(raw_frame) -> fixed projection -> L2(projected)",
+    "output": "p_keep per raw frame",
+    "boundary_decoder": "shrink-only; no expansion of an existing production residual cut",
+    "production_unchanged": true,
+    "decoder": {
+      "edge_s": 0.8,
+      "keep_threshold": 0.5,
+      "raw_edge_mean_keep": 0.6,
+      "min_edge_keep_run_s": 0.75,
+      "min_shrink_s": 1,
+      "min_delete_remain_s": 0.75,
+      "direction_source": "adjacent 6s production lattice when available",
+      "invariant": "proposal must be a strict subset of an existing V13 production cut; never expand or create deletion"
+    }
+  },
+  "elapsed_s": 7.232
+}

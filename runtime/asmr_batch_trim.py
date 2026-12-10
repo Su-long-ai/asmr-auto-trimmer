@@ -569,6 +569,11 @@ STD_CONTINUITY_BOUNDARY_OUTSIDE_PAD=0.35
 # authority must stay close to the validated block itself.
 V9_PREF_BOUNDARY_SEARCH=0.75
 V9_PREF_BOUNDARY_OUTSIDE_PAD=0.35
+# v0.7 candidate-only refined residual boundaries are already localized by the
+# frozen raw-frame head. Natural-boundary search may inspect a tiny neighborhood
+# but may not undo the shrink by expanding back into adjacent KEEP.
+V070_PREF_BOUNDARY_SEARCH=0.35
+V070_PREF_BOUNDARY_OUTSIDE_PAD=0.10
 
 # External Auditok confirmation for standard-mode discontinuity candidates.
 # The local RMS detector remains a cheap proposer; Auditok only runs on those
@@ -2129,12 +2134,24 @@ class Processor:
                 radius=(STD_LOW_VOLUME_BOUNDARY_SEARCH
                         if "low_volume_non_target" in reason_types
                         else STD_CONTINUITY_BOUNDARY_SEARCH)
+            elif reason_types and "v070_boundary_refined_v13_veto" in reason_types:
+                radius=V070_PREF_BOUNDARY_SEARCH
             elif reason_types and "v9_incremental_preference_veto" in reason_types:
                 radius=V9_PREF_BOUNDARY_SEARCH
             else:
                 radius=search_radius
             left,right,meta=choose_pair(region["start"],region["end"],radius=radius)
             if (mode=="standard" and reason_types
+                and "v070_boundary_refined_v13_veto" in reason_types):
+                left=max(float(left),max(
+                    0.0,float(region["start"])-V070_PREF_BOUNDARY_OUTSIDE_PAD
+                ))
+                right=min(float(right),min(
+                    float(dur),float(region["end"])+V070_PREF_BOUNDARY_OUTSIDE_PAD
+                ))
+                meta["boundary_outside_pad_cap"]=V070_PREF_BOUNDARY_OUTSIDE_PAD
+                meta["preference_authority"]="V070_REFINED_V13_SHRINK_ONLY_CANDIDATE"
+            elif (mode=="standard" and reason_types
                 and "v9_incremental_preference_veto" in reason_types):
                 left=max(float(left),max(
                     0.0,float(region["start"])-V9_PREF_BOUNDARY_OUTSIDE_PAD
@@ -2834,11 +2851,19 @@ def batch(paths, log=print, mode="standard"):
             gap_cuts=(gap_audit.get("cuts",[]) or []) if mode=="aggressive" else []
 
             pref_v9=preference_v9.get(str(src.resolve()),{}) if mode=="standard" else {}
-            pref_v9_cuts=(
-                pref_v9["v12_proposed_preference_veto_cuts"]
-                if "v12_proposed_preference_veto_cuts" in pref_v9
-                else (pref_v9.get("cuts",[]) or [])
-            ) if isinstance(pref_v9,dict) else []
+            _v070_apply=(
+                mode=="standard"
+                and os.environ.get("ASMR_V070_BOUNDARY_APPLY","1").strip().lower()
+                    in ("1","true","yes","on")
+            )
+            if isinstance(pref_v9,dict) and _v070_apply and "v070_boundary_candidate_cuts" in pref_v9:
+                pref_v9_cuts=pref_v9["v070_boundary_candidate_cuts"]
+            else:
+                pref_v9_cuts=(
+                    pref_v9["v12_proposed_preference_veto_cuts"]
+                    if isinstance(pref_v9,dict) and "v12_proposed_preference_veto_cuts" in pref_v9
+                    else ((pref_v9.get("cuts",[]) or []) if isinstance(pref_v9,dict) else [])
+                )
             pref_v9_path=out_dir/f"{artifact_base}_preference_v10.json"
             if mode=="standard":
                 pref_v9_path.write_text(

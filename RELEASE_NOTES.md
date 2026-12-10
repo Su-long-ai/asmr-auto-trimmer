@@ -1,22 +1,23 @@
-# ASMR Auto Trimmer v0.6.0 — Residual Guard
+# v0.7.0 RC — Boundary Refiner
 
-Production upgrade over v0.5.0 / V11.
-
-- Keeps the complete V11 production behavior as the base.
-- Adds the frozen V12 stereo-asym residual veto.
-- Adds the frozen V13 temporal-pair residual veto only on runtime-realizable
-  eligible phase geometry.
-- Keeps quiet/discontinuity/speech/post-audit/final-quality authority unchanged.
-- exact12 accuracy: 84.57% -> 86.86%; DELETE recall: 78.57% -> 83.33%.
-- product-grid accuracy: 83.02% -> 88.68%; DELETE recall: 66.67% -> 80.95%.
-- KEEP recall is unchanged on both frozen replay slices.
-- Packaged bridge 3/3 known residual hits reproduced.
-- Two full-source promotion E2E/stress cases passed, including a KEEP-bearing
-  source with zero new residual KEEP overlap and zero downstream incremental
-  KEEP loss.
-- Final fresh-extract verify_install passed.
-- Additional two-source packaged A/B improved 108.0 s frozen-truth accuracy
-  24.80% -> 71.96%, aggregate KEEP survival 59.57% -> 68.64%, and DELETE
-  removal 1.09% -> 74.23%. This A/B contains one 7.781 s local KEEP regression
-  and one 11.750 s KEEP rescue; the trade-off is recorded rather than hidden.
-- Boundary V2 raw-frame work remains research-only.
+- Base: unchanged v0.6.0 Residual Guard.
+- Adds frozen V070_RAW1_SHRINK_ONLY_BOUNDARY_REFINER.
+- Scope: existing V13 residual cuts only.
+- Invariant: SHRINK_ONLY; never expands or creates deletion.
+- Default enabled in this RC runtime; explicit env=0 provides rollback.
+- Frozen artifact SHA-256: d4fa9eac9d0409a897092846176154d177faee14f66a67358cce1a9abdca9d25.
+- RJ259152 full standard-pipeline A/B: +5.694 s correct over 60 s truth,
+  accuracy +9.49 pp, KEEP survival +28.79 pp, DELETE removal unchanged.
+- RJ352004 negative control: unchanged.
+- Fresh-extract packaged G5: PASS.
+  - full standard source: ok=1, rejected=0, failed=0;
+  - final report status=OK; final duration 580.617 s;
+  - V13 regions=10, shrink=4, proposed rescue=26.721 s;
+  - post-audit / join / final-cleanup converged;
+  - CLAP final target gate KEEP; vocal-prominence gate KEEP;
+  - cold/warm V13 regions, production cuts and candidate cuts exact;
+  - full boundary shadow exact except timing; warm raw cache 100% hit.
+- Cold/warm diagnostic float drift was eliminated by quantizing newly encoded
+  raw frames to the persisted float16 representation before first-use.
+- Local status: READY_FOR_PROMOTION. Public v0.6.0 remains unchanged until
+  the v0.7.0 release is explicitly published.

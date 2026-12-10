@@ -1,5 +1,5 @@
 from __future__ import annotations
-import json, shutil, sys
+import hashlib, json, shutil, sys
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parent
@@ -55,15 +55,22 @@ def main():
     import v12_preference_stereoasym_dualphase_bridge
     import v12_temporal_pair_veto_research
     import v13_second_family_dualphase_bridge
+    import asmr_v2_shadow
+    import v070_boundary_raw1_shadow
     require((ROOT/"fresh_preference_rescue_v10_machine.joblib").is_file(),"V10 machine rescue model missing")
     require(abs(float(v11_breath_guard.THRESHOLD)-0.21)<1e-12,"unexpected V11 guard threshold")
     require(abs(float(v12_stereo_asym_veto.QFLUX_THRESHOLD)-1.75)<1e-12,"unexpected V12 qflux threshold")
     require(abs(float(v12_stereo_asym_veto.RMS_CV_GAP_THRESHOLD)-0.806281476020813)<1e-12,"unexpected V12 RMS-CV-gap threshold")
     require(abs(float(v13_second_family_dualphase_bridge.F1_THRESHOLD)-0.0022)<1e-12,"unexpected V13 f1 threshold")
     require(abs(float(v13_second_family_dualphase_bridge.F2_THRESHOLD)-(-2.8))<1e-12,"unexpected V13 f2 threshold")
+    boundary_asset=ROOT/"v070_boundary_raw1_head_v1.npz"
+    require(boundary_asset.is_file(),"v0.7 boundary artifact missing")
+    require(hashlib.sha256(boundary_asset.read_bytes()).hexdigest()=="d4fa9eac9d0409a897092846176154d177faee14f66a67358cce1a9abdca9d25","v0.7 boundary artifact hash mismatch")
+    require((ROOT/"v070_boundary_raw1_head_v1.json").is_file(),"v0.7 boundary metadata missing")
+    require((ROOT/"asmr_v2_shadow.py").is_file(),"v0.7 raw-frame extractor dependency missing")
     manifest=json.loads((ROOT/"release_manifest.json").read_text(encoding="utf-8-sig"))
-    require(manifest.get("version")=="0.6.0","release manifest version is not 0.6.0")
-    require(manifest.get("candidate_status")=="PRODUCTION","release manifest is not marked PRODUCTION")
+    require(manifest.get("version")=="0.7.0","release manifest version is not 0.7.0")
+    require(manifest.get("candidate_status")=="RELEASE_CANDIDATE","release manifest is not marked RELEASE_CANDIDATE")
     print("VERIFY_OK")
     print("python",sys.executable)
     print("m2d",m2d_repo())

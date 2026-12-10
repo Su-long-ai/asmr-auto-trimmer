@@ -1,13 +1,13 @@
 {
   "schema": "asmr_auto_trimmer_release_manifest_v2",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "base_git_commit": "94e5fc1",
-  "release_line": "Core",
-  "display_name": "ASMR Auto Trimmer v0.6.0 (Residual Guard)",
+  "release_line": "Boundary Refiner",
+  "display_name": "ASMR Auto Trimmer v0.7.0 RC (Boundary Refiner)",
   "default_mode": "standard",
   "bootstrap": {
-    "runtime_release_url": "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.6.0/runtime-v0.6.0.zip",
-    "managed_runtime_root": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/0.6.0"
+    "runtime_release_url": "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.0/runtime-v0.7.0.zip",
+    "managed_runtime_root": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/0.7.0"
   },
   "runtime": {
     "python": "3.11.18",
@@ -19,7 +19,7 @@
     "numpy": "1.26.4"
   },
   "production_preference_policy": {
-    "version": "V11_RESIDUAL_GUARD",
+    "version": "V11_RESIDUAL_GUARD_PLUS_V070_BOUNDARY_REFINER_RC",
     "destructive_v9_veto": {
       "v7_min_keep": 0.5,
       "clap_min": 0.35,
@@ -53,6 +53,17 @@
       "q_minus_l_rms_p95_p50_le": -2.8,
       "scope": "runtime-realizable eligible phase3 windows not already vetoed by V12",
       "authority": "PRODUCTION_RESIDUAL_VETO"
+    },
+    "v070_boundary_refiner": {
+      "scope": "existing V13 temporal-pair residual cuts only",
+      "mutation": "SHRINK_ONLY",
+      "artifact_sha256": "d4fa9eac9d0409a897092846176154d177faee14f66a67358cce1a9abdca9d25",
+      "default_enabled_in_rc": true,
+      "rollback_env": [
+        "ASMR_V070_BOUNDARY_SHADOW=0",
+        "ASMR_V070_BOUNDARY_APPLY=0"
+      ],
+      "authority": "RELEASE_CANDIDATE"
     }
   },
   "validation": {
@@ -155,6 +166,57 @@
       "batch_product_gate": "2/2 accepted_by_clap; ok=2 rejected=0 fail=0",
       "evidence": "metadata/rc1_packaged_fullsource_ab_v1.json",
       "interpretation": "global product gain; local KEEP trade-off explicitly retained"
+    },
+    "v070_frozen_runtime_boundary": {
+      "partial_rows": 56,
+      "boundaries_total": 84,
+      "boundaries_estimated": 82,
+      "coverage": 0.9761904761904762,
+      "median_abs_error_s": 0.1785527506775395,
+      "p90_abs_error_s": 0.6409448701899578,
+      "within_0p5s": 0.7682926829268293,
+      "within_1s": 0.926829268292683
+    },
+    "v070_rj259152_standard_pipeline_ab": {
+      "truth_s": 60.0,
+      "v060_accuracy": 0.7786500000000539,
+      "v070_accuracy": 0.8735577424756836,
+      "delta_accuracy": 0.09490774247562972,
+      "v060_keep_survival": 0.5940043476063823,
+      "v070_keep_survival": 0.8818798113613895,
+      "v060_delete_removal": 0.8694646808722587,
+      "v070_delete_removal": 0.8694646808722587,
+      "net_correct_gain_s": 5.6944645485377805
+    },
+    "v070_rj352004_negative_control": "PASS: V13 regions=2, shrink_count=0",
+    "v070_package_gate": "PASS_FRESH_EXTRACT_FULL_E2E_AND_COLD_WARM_EXACT_DECISION_PARITY",
+    "candidate_release": "v0.7.0 Boundary Refiner RC — READY_FOR_PROMOTION",
+    "v070_g5_packaged_e2e": {
+      "evidence": "D:/ASMR/_CURRENT_ASMR_PROJECT/metadata/v070_g5_packaged_e2e_v1.json",
+      "fresh_extract_verify_install": "PASS",
+      "full_standard_e2e": {
+        "status": "OK",
+        "ok": 1,
+        "rejected": 0,
+        "failed": 0,
+        "cold_elapsed_s": 674.742,
+        "final_duration_s": 580.617,
+        "output_bytes": 91939354
+      },
+      "boundary": {
+        "v13_regions": 10,
+        "shrinks": 4,
+        "proposed_rescue_s": 26.72148534469852
+      },
+      "cache_parity": {
+        "v13_regions_exact": true,
+        "production_cuts_exact": true,
+        "candidate_cuts_exact": true,
+        "shadow_exact_except_timing": true,
+        "all_raw_cache_hit": true
+      },
+      "determinism_fix": "fresh raw frames quantized to persisted float16 representation before first-use",
+      "regression_tests": "81 run: 80 PASS, 1 pre-existing data-dependent skip"
     }
   },
   "privacy": {
@@ -176,40 +238,40 @@
       "bytes": 1146
     },
     "README.md": {
-      "sha256": "ea1ca87a153077389984312fed5006445d544225c434a678ab3de8e5217d197a",
-      "bytes": 2745
+      "sha256": "d9b1802f208d441e0b32543a40e08c4a66001e1b1af7ef7c9d39b8c0e621852d",
+      "bytes": 1013
     },
     "RELEASE_NOTES.md": {
-      "sha256": "824d76b76c41c9717f4a7b9c9c03ce2ed3836ec99d531ccb7fc4132bb34e4c02",
-      "bytes": 1207
+      "sha256": "5f3ec466694a20e5ec0026f9ea7929fde1df14f69695b723eb62561300309f58",
+      "bytes": 1301
     },
     "THIRD_PARTY.md": {
       "sha256": "ae5dae87a75ca4e21c617f3c09c84c2d365d5070813ccb8bdf56d1d91be844ef",
       "bytes": 1758
     },
     "build.ps1": {
-      "sha256": "a2911a0c2243211e15fcf20a9038d19d86c15e74a4c3c486e02f7013fcf9214b",
+      "sha256": "447f88434c403f521bdd1f544a93131d3fcb82455c5815c83b5903d219a2847a",
       "bytes": 2904
     },
     "launcher/Program.cs": {
-      "sha256": "dd78825c9170f02ce7677cc9b487730fc98a9d6639bacebd53250e30224c629a",
-      "bytes": 13539
+      "sha256": "c11544c3a6df57f4774da5f219db7cc6d101d37aa3608d95800bc82f2bf3d57f",
+      "bytes": 13190
     },
     "runtime/README.md": {
-      "sha256": "8488ed6ef95c29139eaf5b14eef0f4da254c43e5ca9c988b9af30b5dabee5b94",
-      "bytes": 886
+      "sha256": "0e12a921cc39f7d30cd23b60712d2a3097c3d53f777e451c6e30e5ea4cbd7b6a",
+      "bytes": 558
     },
     "runtime/THIRD_PARTY.md": {
       "sha256": "ae5dae87a75ca4e21c617f3c09c84c2d365d5070813ccb8bdf56d1d91be844ef",
       "bytes": 1758
     },
     "runtime/VERSION": {
-      "sha256": "5abd7a182a0506289898b6e7dcb5409e562681058f7f06ed5a184b05ce4bdd2f",
-      "bytes": 7
+      "sha256": "967d9afb101346667166f2e76e81910bc190488d7d41d50ca0072e9d92f00e32",
+      "bytes": 6
     },
     "runtime/asmr_batch_trim.py": {
-      "sha256": "c5fdfda956289b8e404465dbd122539711a76ad955bce65e1bbb60f9b0aac935",
-      "bytes": 209520
+      "sha256": "9d259dcf0b944df172743e836649b130b58fcb25c7582cd960dd4dd422ee33b2",
+      "bytes": 210966
     },
     "runtime/asmr_post_audit.py": {
       "sha256": "a2d4a4bf1fcb0d3dcf64e0774b1c6db51bbedb4f289d5425f68d6347c20f7c06",
@@ -218,6 +280,10 @@
     "runtime/asmr_v2_runtime.py": {
       "sha256": "597f7e7556e2807669647481e6e5224d2d34fad5cc45c3dce38304304d181e95",
       "bytes": 3470
+    },
+    "runtime/asmr_v2_shadow.py": {
+      "sha256": "b0d398b14996eac00622f49f2f5f204f44d47cbe920641330066f6c20914d7c0",
+      "bytes": 14831
     },
     "runtime/clap_reference_bank.npz": {
       "sha256": "96b55b85dee617f86b91d5635cb1e771ffceebdcb97ea035a20a01b8152d8160",
@@ -232,8 +298,8 @@
       "bytes": 47705
     },
     "runtime/engine.py": {
-      "sha256": "a777502dba711145fdc6b7ef33eb040e55ddaf73efe97383be4500799071ff15",
-      "bytes": 1092
+      "sha256": "80ddcc1d859e7fdcac020b183d6aa2193d0a1472dcecee108b210770595243dd",
+      "bytes": 1129
     },
     "runtime/fresh_preference_ranker_final_v7.joblib": {
       "sha256": "4a582c0c30809b4f688f2f439130de45fd8ed9ecf7c47bd3ee3bb1c5b6358978",
@@ -264,8 +330,8 @@
       "bytes": 5465
     },
     "runtime/setup.ps1": {
-      "sha256": "a1c1261a6e94e9ab077244283b6be265ffac3ca65b108fa26b8f73129264c03a",
-      "bytes": 8126
+      "sha256": "4878227e467f7adece6616d27ddbae1f4071a7c1c1531946d586109cadfc986e",
+      "bytes": 8287
     },
     "runtime/stereo_pair_preference_head_v4_textonly.joblib": {
       "sha256": "a7e71d1174201f1a26169c0a9a20260d79e83ef18a2a06a994aee372643bac86",
@@ -274,6 +340,18 @@
     "runtime/stereo_semantic_gate_v4.py": {
       "sha256": "dd6b1a9fe7a598ae29b0a5159e8740c0341e2c2d1d5e52933e07664a2de878a4",
       "bytes": 4322
+    },
+    "runtime/v070_boundary_raw1_head_v1.json": {
+      "sha256": "476d6542331728ed00ee64e3be67a8331262e8df4dab0876bd3ab7c8863ad4c7",
+      "bytes": 3386
+    },
+    "runtime/v070_boundary_raw1_head_v1.npz": {
+      "sha256": "d4fa9eac9d0409a897092846176154d177faee14f66a67358cce1a9abdca9d25",
+      "bytes": 92718
+    },
+    "runtime/v070_boundary_raw1_shadow.py": {
+      "sha256": "91ee8cee65ad7576e5d84fc01df64f6d61ee47ef40c2aa22ba54156cd14e3eed",
+      "bytes": 9335
     },
     "runtime/v10_preference_policy_bridge.py": {
       "sha256": "b62639b2fd9b8d47117f6960acbacaa145a07b738d5a00154f4e8c34977c74ec",
@@ -296,24 +374,24 @@
       "bytes": 4763
     },
     "runtime/v12_preference_stereoasym_dualphase_bridge.py": {
-      "sha256": "4ec793bc5a817675d6400bc1c22c919cba434608c71438b78708c7652c8e9502",
-      "bytes": 4914
+      "sha256": "5d637aeeb1ff8657c863116bb1da8764a0f4f5cda0cc9b34d9b387a4b80caef6",
+      "bytes": 4996
     },
     "runtime/v12_preference_stereoasym_dualphase_worker.py": {
-      "sha256": "6e1d9bb8c0755602727a0a7d1cdf911002aaaaa8ac28cbdade87313eafebec55",
-      "bytes": 4959
+      "sha256": "d9eacbf24d51bb7a93199d6972dbe63dccc75c777924adf0f45c075e16371cd5",
+      "bytes": 5062
     },
     "runtime/v12_stereo_asym_veto.py": {
-      "sha256": "75d1c69c2d62d8d0dd78227f8629e8fae2814e1389d37f2c53427ca31494b418",
-      "bytes": 2607
+      "sha256": "1d68426187aea4b26a8ceff5efac6de3a213b56242a4df02de5c488280aac86d",
+      "bytes": 2673
     },
     "runtime/v12_temporal_pair_veto_research.py": {
-      "sha256": "3a8151b0f137b00e6299bab4d2ae1f47a33317246269fa8ebde0b9cc32dfa507",
-      "bytes": 1672
+      "sha256": "7251e6b91edcdd38b2e3fc057c551b4a3d250897f0d575294f23711dfdbc05bc",
+      "bytes": 1718
     },
     "runtime/v13_second_family_dualphase_bridge.py": {
-      "sha256": "f01fd56c70e5747c711fd56214cacfebd153cbe48ff13a1679f941d2e675baa1",
-      "bytes": 3920
+      "sha256": "abd39a985a4b6c9d5d4a68129380fc79b59bc047cb66717162041e5231b8bb0b",
+      "bytes": 8052
     },
     "runtime/v9_preference_veto_bridge.py": {
       "sha256": "0fbf672773b971343ff575d31353d9e05fd4dc5c7b586c71af15a3d8544a8083",
@@ -324,10 +402,11 @@
       "bytes": 7670
     },
     "runtime/verify_install.py": {
-      "sha256": "d50c775bc3dba617c3ef15fd5cc2ba324a5e1a9c51771269b23b5bfd0402c26d",
-      "bytes": 4454
+      "sha256": "15c00f753d689d2fa43dee751d0c073186752694d2ee3f514205ff23c8147052",
+      "bytes": 5037
     }
   },
   "created_at_local": "2026-12-05T18:13:34+08:00",
-  "candidate_status": "PRODUCTION"
+  "candidate_status": "RELEASE_CANDIDATE",
+  "promotion_status": "READY_FOR_PROMOTION"
 }
