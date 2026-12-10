@@ -2410,6 +2410,13 @@ def collect_inputs(paths: Iterable[str]):
     return out
 
 def output_dir_for(src: Path, root: Path):
+    override=os.environ.get("ASMR_OUTPUT_ROOT","").strip()
+    if override:
+        base=Path(override).expanduser().resolve()
+        if root.is_dir() and src.is_relative_to(root):
+            rel=src.parent.relative_to(root)
+            return base/rel
+        return base
     if root.is_dir() and src.is_relative_to(root):
         rel=src.parent.relative_to(root)
         return root/"_ASMR_processed"/rel

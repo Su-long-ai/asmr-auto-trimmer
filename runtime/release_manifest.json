@@ -217,6 +217,23 @@
       },
       "determinism_fix": "fresh raw frames quantized to persisted float16 representation before first-use",
       "regression_tests": "81 run: 80 PASS, 1 pre-existing data-dependent skip"
+    },
+    "output_root_routing_fix": {
+      "status": "PASS_ENGINE_E2E_ROUTING_SMOKE_PLUS_FULL_REGRESSION",
+      "evidence": "D:/ASMR/_CURRENT_ASMR_PROJECT/metadata/v070_output_root_engine_smoke_v1.json",
+      "contract": "ASMR_OUTPUT_ROOT honored; single file -> selected root; folder scan -> selected root / relative source parent; no override -> legacy _ASMR_processed",
+      "fresh_extract_verify_install": "PASS",
+      "engine_smokes": 2,
+      "engine_exit_codes": [
+        0,
+        0
+      ],
+      "source_adjacent_output_created": false,
+      "custom_reports_and_summaries_present": true,
+      "content_gate_outcome": "both short routing clips were normally rejected by final CLAP gate; routing remained correct",
+      "routing_unit_tests": 2,
+      "full_regression": "83 run: 82 PASS, 1 pre-existing data-dependent skip",
+      "audio_decision_change": false
     }
   },
   "privacy": {
@@ -238,12 +255,12 @@
       "bytes": 1146
     },
     "README.md": {
-      "sha256": "d9b1802f208d441e0b32543a40e08c4a66001e1b1af7ef7c9d39b8c0e621852d",
-      "bytes": 1013
+      "sha256": "db697260ce6a49ee7e54d8dfce49d116364abdd8e0926f6917d6beaf1e396f33",
+      "bytes": 1174
     },
     "RELEASE_NOTES.md": {
-      "sha256": "5f3ec466694a20e5ec0026f9ea7929fde1df14f69695b723eb62561300309f58",
-      "bytes": 1301
+      "sha256": "716a3b801cda129821bd5a15c9a54ba046e8991ed9fbbe9f361062d51fd08d63",
+      "bytes": 1677
     },
     "THIRD_PARTY.md": {
       "sha256": "ae5dae87a75ca4e21c617f3c09c84c2d365d5070813ccb8bdf56d1d91be844ef",
@@ -270,8 +287,8 @@
       "bytes": 6
     },
     "runtime/asmr_batch_trim.py": {
-      "sha256": "9d259dcf0b944df172743e836649b130b58fcb25c7582cd960dd4dd422ee33b2",
-      "bytes": 210966
+      "sha256": "dc92903b62f64d3beaa4dfa7a5231fe151c421f3bcb5cdd583fee0561ad1050a",
+      "bytes": 211241
     },
     "runtime/asmr_post_audit.py": {
       "sha256": "a2d4a4bf1fcb0d3dcf64e0774b1c6db51bbedb4f289d5425f68d6347c20f7c06",

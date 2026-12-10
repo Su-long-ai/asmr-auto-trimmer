@@ -21,3 +21,10 @@
   raw frames to the persisted float16 representation before first-use.
 - Local status: READY_FOR_PROMOTION. Public v0.6.0 remains unchanged until
   the v0.7.0 release is explicitly published.
+
+- Product routing fix: engine/GUI output-directory routing is now honored.
+  Single-file runs write directly to the selected output directory; folder
+  scans preserve each source's relative subdirectory. With no override, legacy
+  _ASMR_processed behavior is unchanged.
+- Routing unit smoke PASS and full 83-test regression is 82 PASS + 1
+  pre-existing data-dependent skip.
