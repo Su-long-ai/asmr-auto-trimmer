@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyDescription("Preference-trained automatic ASMR ear-licking trimmer")]
 [assembly: System.Reflection.AssemblyCompany("Su-long-ai")]
 [assembly: System.Reflection.AssemblyProduct("ASMR Auto Trimmer")]
-[assembly: System.Reflection.AssemblyVersion("0.7.2.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.7.2.0")]
+[assembly: System.Reflection.AssemblyVersion("0.7.3.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.7.3.0")]
 
 namespace ASMRAutoTrimmer
 {
@@ -48,9 +48,9 @@ namespace ASMRAutoTrimmer
 
     public class MainForm : Form
     {
-        const string AppVersion = "0.7.2";
+        const string AppVersion = "0.7.3";
         const string LegacyRuntimeVersion = "0.7.0";
-        const string RuntimeUrl = "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.2/runtime-v0.7.2.zip";
+        const string RuntimeUrl = "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.3/runtime-v0.7.3.zip";
         const long ExpectedM2dWeightBytes = 1694677655L;
 
         readonly string AppBase;
@@ -60,6 +60,7 @@ namespace ASMRAutoTrimmer
         readonly TextBox inputBox = new TextBox();
         readonly TextBox outputBox = new TextBox();
         readonly TextBox logBox = new TextBox();
+        readonly ComboBox outputModeBox = new ComboBox();
         readonly CheckBox gpuCheck = new CheckBox();
         readonly Button checkButton = new Button();
         readonly Button installButton = new Button();
@@ -89,13 +90,13 @@ namespace ASMRAutoTrimmer
 
             Text = "ASMR Auto Trimmer v" + AppVersion;
             Width = 880;
-            Height = 650;
+            Height = 690;
             StartPosition = FormStartPosition.CenterScreen;
-            MinimumSize = new Size(820, 580);
+            MinimumSize = new Size(820, 620);
             Font = new Font("Microsoft YaHei UI", 9F);
 
             var title = new Label();
-            title.Text = "ASMR Auto Trimmer · v0.7.2 · Boundary Refiner";
+            title.Text = "ASMR Auto Trimmer · v0.7.3 · Boundary Refiner";
             title.Font = new Font(Font.FontFamily, 15F, FontStyle.Bold);
             title.AutoSize = true;
             title.Left = 22;
@@ -135,49 +136,58 @@ namespace ASMRAutoTrimmer
             outBtn.Click += delegate { PickOutput(); };
             Controls.Add(outBtn);
 
+            AddLabel("输出方式", 24, 171);
+            outputModeBox.Left = 80; outputModeBox.Top = 166; outputModeBox.Width = 290;
+            outputModeBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            outputModeBox.Items.Add("单轨 FLAC（默认）");
+            outputModeBox.Items.Add("合并专辑 FLAC");
+            outputModeBox.Items.Add("单轨 + 合并专辑");
+            outputModeBox.SelectedIndex = 0;
+            Controls.Add(outputModeBox);
+
             gpuCheck.Text = "NVIDIA CUDA GPU";
-            gpuCheck.Left = 80; gpuCheck.Top = 166; gpuCheck.AutoSize = true;
+            gpuCheck.Left = 390; gpuCheck.Top = 169; gpuCheck.AutoSize = true;
             gpuCheck.Enabled = false;
             Controls.Add(gpuCheck);
 
             checkButton.Text = "检查环境";
-            checkButton.Left = 80; checkButton.Top = 202; checkButton.Width = 105; checkButton.Height = 34;
+            checkButton.Left = 80; checkButton.Top = 238; checkButton.Width = 105; checkButton.Height = 34;
             checkButton.Click += delegate { CheckEnvironmentAsync(); };
             Controls.Add(checkButton);
 
             installButton.Text = "安装 / 接入环境";
-            installButton.Left = 195; installButton.Top = 202; installButton.Width = 135; installButton.Height = 34;
+            installButton.Left = 195; installButton.Top = 238; installButton.Width = 135; installButton.Height = 34;
             installButton.Click += delegate { StartInstall(); };
             Controls.Add(installButton);
 
             pauseButton.Text = "暂停安装";
-            pauseButton.Left = 340; pauseButton.Top = 202; pauseButton.Width = 95; pauseButton.Height = 34;
+            pauseButton.Left = 340; pauseButton.Top = 238; pauseButton.Width = 95; pauseButton.Height = 34;
             pauseButton.Enabled = false;
             pauseButton.Click += delegate { PauseInstall(); };
             Controls.Add(pauseButton);
 
             cancelButton.Text = "取消";
-            cancelButton.Left = 445; cancelButton.Top = 202; cancelButton.Width = 70; cancelButton.Height = 34;
+            cancelButton.Left = 445; cancelButton.Top = 238; cancelButton.Width = 70; cancelButton.Height = 34;
             cancelButton.Enabled = false;
             cancelButton.Click += delegate { CancelInstall(); };
             Controls.Add(cancelButton);
 
             runButton.Text = "开始处理";
-            runButton.Left = 525; runButton.Top = 202; runButton.Width = 115; runButton.Height = 34;
+            runButton.Left = 525; runButton.Top = 238; runButton.Width = 115; runButton.Height = 34;
             runButton.Font = new Font(Font.FontFamily, 10F, FontStyle.Bold);
             runButton.Click += delegate { StartProcessing(); };
             Controls.Add(runButton);
 
             openButton.Text = "打开输出";
-            openButton.Left = 650; openButton.Top = 202; openButton.Width = 95; openButton.Height = 34;
+            openButton.Left = 650; openButton.Top = 238; openButton.Width = 95; openButton.Height = 34;
             openButton.Click += delegate { OpenOutput(); };
             Controls.Add(openButton);
 
             status.Text = "状态：就绪";
-            status.Left = 755; status.Top = 211; status.AutoSize = true;
+            status.Left = 755; status.Top = 247; status.AutoSize = true;
             Controls.Add(status);
 
-            logBox.Left = 24; logBox.Top = 254; logBox.Width = 822; logBox.Height = 345;
+            logBox.Left = 24; logBox.Top = 290; logBox.Width = 822; logBox.Height = 345;
             logBox.Multiline = true;
             logBox.ScrollBars = ScrollBars.Both;
             logBox.ReadOnly = true;
@@ -190,6 +200,7 @@ namespace ASMRAutoTrimmer
             Append("复用配置: " + ReuseProfilePath);
             Append("“检查环境”只读取本机状态，不联网、不下载、不安装。");
             Append("若已有兼容 Python/模型，会优先复用；只有确实缺失时才进入下载。");
+            Append("输出方式可选：单轨 FLAC / 合并专辑 FLAC / 两者都输出。");
             Append("处理均在本地完成，不上传源音频。");
         }
 
@@ -625,7 +636,7 @@ namespace ASMRAutoTrimmer
             {
                 var reuse = LoadReusableProfile(true, false);
                 var msg = reuse != null
-                    ? "已发现完整兼容的现有环境，但 v0.7.2 runtime 尚未接入。\n\n请点击“安装 / 接入环境”。这只会更新小型 runtime adapter，不会重复下载大模型。"
+                    ? "已发现完整兼容的现有环境，但 v0.7.3 runtime 尚未接入。\n\n请点击“安装 / 接入环境”。这只会更新小型 runtime adapter，不会重复下载大模型。"
                     : "运行环境尚未准备完整。\n\n“检查环境”不会下载；请点击“安装 / 接入环境”完成缺失项。";
                 MessageBox.Show(this, msg, "ASMR Auto Trimmer");
                 return;
@@ -783,7 +794,13 @@ namespace ASMRAutoTrimmer
             var engine = Path.Combine(RuntimeRoot, "engine.py");
             if (!File.Exists(py)) throw new Exception("Python runtime 不存在：" + py);
 
-            var args = "\"" + engine + "\" --input \"" + inputBox.Text.Trim() + "\" --output \"" + outputBox.Text.Trim() + "\"";
+            string outputLayout = "tracks";
+            if (outputModeBox.SelectedIndex == 1) outputLayout = "album";
+            else if (outputModeBox.SelectedIndex == 2) outputLayout = "both";
+            var args = "\"" + engine + "\" --input \"" + inputBox.Text.Trim() +
+                "\" --output \"" + outputBox.Text.Trim() +
+                "\" --output-layout " + outputLayout;
+            Append("[output] layout=" + outputLayout);
             var rc = RunProcess(py, args, RuntimeRoot, false, reuse);
             if (rc != 0) throw new Exception("音频处理失败，退出码 " + rc + "，请查看日志。");
         }

@@ -1,14 +1,18 @@
-# v0.7.2 — Existing Environment Reuse
+# v0.7.3 — Selectable Album Output
 
-Installer/runtime hotfix only. Audio decisions remain identical to v0.7.0 Boundary Refiner.
+Audio classification/cutting policy is unchanged from v0.7.2.
 
-- Added validated reuse of an existing compatible Python + CUDA + model environment.
-- Added local reuse profile support via %LOCALAPPDATA%/ASMR-Auto-Trimmer/reuse-profile.env or equivalent ASMR_* environment variables.
-- Environment check now distinguishes managed assets from reusable existing assets.
-- Reuse validation checks pinned torch/torchvision/sklearn/joblib versions, CUDA availability, all required model files, M2D source and exact checkpoint size.
-- A valid reusable environment skips Python, PyTorch and multi-GB model downloads.
-- Only the small runtime adapter is updated before VERIFY_OK.
-- Added ASMR_MODEL_ROOT support throughout runtime model resolution.
-- Normal resumable install remains fallback when reusable assets are incomplete.
-- Pause / Continue / Cancel remain supported.
-- No change to Boundary Refiner model, thresholds or cut geometry.
+Added a GUI output selector:
+- 单轨 FLAC（默认）
+- 合并专辑 FLAC
+- 单轨 + 合并专辑
+
+The merged album contains only successfully retained tracks, sorted by natural source path order. It is exported as FLAC. If source products have incompatible audio parameters, the merge layer normalizes them to a common sample rate/channel count first.
+
+Safety:
+- album-only deletes individual product FLACs only after the merged FLAC has been created successfully;
+- reports and batch_summary.csv are retained;
+- a merge error preserves individual products and returns a non-zero exit code;
+- single-file input keeps normal track output because album merge is not applicable.
+
+No change to the Boundary Refiner model, thresholds, residual guards, or cut geometry.

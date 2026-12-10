@@ -1,16 +1,19 @@
-# ASMR Auto Trimmer v0.7.2 — Existing Environment Reuse
+# ASMR Auto Trimmer v0.7.3 — Selectable Album Output
 
-v0.7.2 keeps the v0.7.0 Boundary Refiner audio policy unchanged and extends the v0.7.1 installer controls.
+v0.7.3 keeps the v0.7.0 Boundary Refiner audio decision policy unchanged.
 
-Environment behavior:
-- Environment check remains read-only/offline.
-- A validated reusable environment profile can provide an existing Python runtime, model root, M2D source/checkpoint, and AudioSetFit source.
-- Compatible existing assets are reused in place; no duplicate multi-GB model download is performed.
-- The launcher validates exact Python package versions, CUDA availability, required model files, and M2D checkpoint size before reuse.
-- When a complete reusable environment is found, “安装 / 接入环境” only updates the small runtime adapter and runs verify_install.py against the existing assets.
-- If no valid reusable profile exists, the normal resumable managed installation remains the fallback.
-- Pause / Continue / Cancel from v0.7.1 remain available.
-- Runtime model lookup now honors ASMR_MODEL_ROOT consistently across Whisper, CLAP, VoiceCLAP, vocal-burst and M2D paths.
+New output choices in the GUI:
+- 单轨 FLAC（默认）: keep one trimmed FLAC per successful source track.
+- 合并专辑 FLAC: merge successful tracks into one album FLAC; individual product FLACs are removed only after a successful merge.
+- 单轨 + 合并专辑: keep individual trimmed FLACs and also export the merged album FLAC.
 
-Reusable profiles are local machine configuration and are not shipped with the public release.
-Audio decision behavior is unchanged from v0.7.0/v0.7.1.
+Album merge behavior:
+- applies when a folder/album is selected;
+- only status=OK products are included;
+- order follows natural relative-path ordering (1, 2, 10 rather than 1, 10, 2);
+- same-format tracks concatenate without normalization;
+- incompatible sample-rate/channel combinations are normalized to a common maximum rate/channel count before FLAC merge;
+- merge failure preserves individual products;
+- writes album_merge.json with exact ordered inputs and output metadata.
+
+Environment reuse, offline checking, pause/continue/cancel and resumable installation from v0.7.2 remain unchanged.

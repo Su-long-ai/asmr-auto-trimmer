@@ -1,12 +1,12 @@
 {
   "schema": "asmr_auto_trimmer_release_manifest_v2",
-  "version": "0.7.2",
-  "base_git_commit": "5c4efcf",
+  "version": "0.7.3",
+  "base_git_commit": "b5be0c4",
   "release_line": "Boundary Refiner",
-  "display_name": "ASMR Auto Trimmer v0.7.2 (Existing Environment Reuse)",
+  "display_name": "ASMR Auto Trimmer v0.7.3 (Selectable Album Output)",
   "default_mode": "standard",
   "bootstrap": {
-    "runtime_release_url": "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.2/runtime-v0.7.2.zip",
+    "runtime_release_url": "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.3/runtime-v0.7.3.zip",
     "managed_runtime_root": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/0.7.2 (legacy 0.7.0 root reused in-place when present)",
     "reuse_profile": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/reuse-profile.env",
     "external_asset_env": [
@@ -152,7 +152,7 @@
       ],
       "pipeline_status": "OK"
     },
-    "production_release": "v0.7.2 Existing Environment Reuse",
+    "production_release": "v0.7.3 Selectable Album Output",
     "rc1_additional_two_source_packaged_ab": {
       "truth_s": 108.0,
       "v11_duration_weighted_accuracy": 0.24797222222222542,
@@ -316,6 +316,69 @@
       "redundant_v0.7.0_installer_stopped": true,
       "local_reuse_profile_written": true,
       "local_reuse_profile_path": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/reuse-profile.env"
+    },
+    "v073_output_layout": {
+      "audio_decision_change": false,
+      "layouts": [
+        "tracks",
+        "album",
+        "both"
+      ],
+      "default": "tracks",
+      "album_input_scope": "selected folder recursively",
+      "include_policy": "batch_summary status=OK only",
+      "ordering": "natural relative-path order",
+      "format": "FLAC compression level 8",
+      "mixed_format_policy": "normalize to max input sample rate and max input channel count before merge",
+      "album_only_delete_after_merge_success": true,
+      "merge_failure_preserves_individual_products": true,
+      "reports_retained": true,
+      "synthetic_merge_test": {
+        "status": "PASS",
+        "track_names": [
+          "1.wav",
+          "2.wav",
+          "10.wav"
+        ],
+        "expected_order": [
+          "1.wav",
+          "2.wav",
+          "10.wav"
+        ],
+        "mixed_formats": true,
+        "expected_duration_s": 1.05,
+        "actual_duration_s": 1.05,
+        "both_individuals_remain": true,
+        "album_only_individual_count_after": 0,
+        "summary_kept": true,
+        "album_merge_report_kept": true
+      },
+      "status": "PASS_READY_FOR_PRODUCTION",
+      "launcher_compile": "PASS",
+      "launcher_output_selector": {
+        "item_count": 3,
+        "items": [
+          "单轨 FLAC（默认）",
+          "合并专辑 FLAC",
+          "单轨 + 合并专辑"
+        ],
+        "default_index": 0
+      },
+      "fresh_package_verify_install": "PASS_VERIFY_OK",
+      "fresh_package_models": "only .gitkeep; no bundled model weights",
+      "fresh_package_merge_test": {
+        "status": "PASS",
+        "merged_name": "Album 10_merged.flac",
+        "duration_s": 0.9,
+        "ordered_sources": [
+          "1.wav",
+          "2.wav",
+          "10.wav"
+        ],
+        "normalized_for_compatibility": true,
+        "tracks_kept_in_both_mode": true
+      },
+      "core_audio_policy_diff_vs_v0.7.2": "ZERO"
     }
   },
   "privacy": {
@@ -337,35 +400,35 @@
       "bytes": 1146
     },
     "README.md": {
-      "sha256": "dbc33d1fcfa9a93c5f0fcd5c651fc7a0003d249849dae1c9d2a70d3409189131",
-      "bytes": 1223
+      "sha256": "d7ada19b5a70d4ee45b4e63b168d861b4d4934a738b127a5865c7b5040b7104e",
+      "bytes": 1068
     },
     "RELEASE_NOTES.md": {
-      "sha256": "fb42cc400037c4179d98ed4f09f85b4b88c0f3abb1687b31c7c01d606f6662f4",
-      "bytes": 1005
+      "sha256": "8ce795a888f05f27822b0089c460bbbecc81e23d28e57098d4e8569621531454",
+      "bytes": 867
     },
     "THIRD_PARTY.md": {
       "sha256": "ae5dae87a75ca4e21c617f3c09c84c2d365d5070813ccb8bdf56d1d91be844ef",
       "bytes": 1758
     },
     "build.ps1": {
-      "sha256": "01535f7224311d87f4e6b87e79d7696ef5f4ce6e2444627139f2344845be1fbd",
+      "sha256": "076d52d553a51b598caeb456ab4756773e71fa89e729ca5654860b3d84556839",
       "bytes": 2904
     },
     "launcher/Program.cs": {
-      "sha256": "98680097d0b43133687acc2335512187a9f4ca5e287e7f66400ffc55ab1db29c",
-      "bytes": 37674
+      "sha256": "9527d691964b3ff8011517f8e783fa12dd0eef8cf431239f2ff40aed881ba669",
+      "bytes": 38622
     },
     "runtime/README.md": {
-      "sha256": "db9f8c8b27c787337719fa72a42e645c9df9f688183ffe3f8eae3d0d47139824",
-      "bytes": 554
+      "sha256": "5583c218f2a4d20e9258d674c697dddbc4f543932910855b8f5df2673db339b3",
+      "bytes": 408
     },
     "runtime/THIRD_PARTY.md": {
       "sha256": "ae5dae87a75ca4e21c617f3c09c84c2d365d5070813ccb8bdf56d1d91be844ef",
       "bytes": 1758
     },
     "runtime/VERSION": {
-      "sha256": "d0176718bd214ce8474c06ed61c395ca113fdfc2acdd86d9aa9933b40d9b561e",
+      "sha256": "9c788a838dc1f6bfd80fa39757a95f94260071c35011c9a05301da1c73507657",
       "bytes": 6
     },
     "runtime/asmr_batch_trim.py": {
@@ -397,8 +460,8 @@
       "bytes": 46763
     },
     "runtime/engine.py": {
-      "sha256": "09f08911e41ff879b0593c4e5805dcb1ca64c4bfa5a5edd63f1c69dbd5b11acc",
-      "bytes": 1094
+      "sha256": "6f52f74b12cec97485b7c789e0e57eb0f4f455acc21bff140089f62aeb75c1bd",
+      "bytes": 9223
     },
     "runtime/fresh_preference_ranker_final_v7.joblib": {
       "sha256": "4a582c0c30809b4f688f2f439130de45fd8ed9ecf7c47bd3ee3bb1c5b6358978",
@@ -429,7 +492,7 @@
       "bytes": 5483
     },
     "runtime/setup.ps1": {
-      "sha256": "69a69fe6c1ad4ebfc7b3893a04e1aa126819e4ea1f35db4b9df9f4afe08f462d",
+      "sha256": "752b6f0b8b6ff443e5f4f7bb5f2762821a49c0520e9e4f7c189e3fdcc36d390c",
       "bytes": 8640
     },
     "runtime/stereo_pair_preference_head_v4_textonly.joblib": {
@@ -501,7 +564,7 @@
       "bytes": 7670
     },
     "runtime/verify_install.py": {
-      "sha256": "5bfc58cb9108b046ea63ae6a88cea70df9c36caa47a9472ee387edda8eb1a5e5",
+      "sha256": "486250a6ded88e8b2f818f65e95475b19eb45969d701958139044ebd0ca5946d",
       "bytes": 5059
     }
   },

@@ -1,12 +1,11 @@
-# ASMR Auto Trimmer Runtime v0.7.2
+# ASMR Auto Trimmer Runtime v0.7.3
 
-Audio behavior is unchanged from v0.7.0 Boundary Refiner.
+Audio decision behavior is unchanged from v0.7.2.
 
-v0.7.2 adds external-asset reuse:
-- ASMR_MODEL_ROOT selects an existing validated model tree.
-- ASMR_PYTHON selects an existing validated Python/CUDA environment.
-- ASMR_M2D_REPO / ASMR_M2D_CHECKPOINT / ASMR_AUDIOSETFIT_SRC remain supported.
-- verify_install.py validates the selected environment before it is marked ready.
-- Managed/resumable installation remains the fallback.
+engine.py now supports:
+- --output-layout tracks
+- --output-layout album
+- --output-layout both
 
-Production Boundary Refiner remains SHRINK_ONLY on existing V13 residual cuts.
+Album export is a post-processing layer over successful trimmed products and does not alter the classifier/cut decisions.
+Existing environment reuse via ASMR_MODEL_ROOT / ASMR_PYTHON and related variables remains supported.
