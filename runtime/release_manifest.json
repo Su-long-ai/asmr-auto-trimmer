@@ -1,13 +1,14 @@
 {
   "schema": "asmr_auto_trimmer_release_manifest_v2",
-  "version": "0.7.0",
-  "base_git_commit": "94e5fc1",
+  "version": "0.7.1",
+  "base_git_commit": "26c120f",
   "release_line": "Boundary Refiner",
-  "display_name": "ASMR Auto Trimmer v0.7.0 (Boundary Refiner)",
+  "display_name": "ASMR Auto Trimmer v0.7.1 (Installer UX hotfix)",
   "default_mode": "standard",
   "bootstrap": {
-    "runtime_release_url": "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.0/runtime-v0.7.0.zip",
-    "managed_runtime_root": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/0.7.0"
+    "runtime_release_url": "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.1/runtime-v0.7.1.zip",
+    "managed_runtime_root": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/0.7.1",
+    "legacy_runtime_root_reuse": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/0.7.0 when present"
   },
   "runtime": {
     "python": "3.11.18",
@@ -144,7 +145,7 @@
       ],
       "pipeline_status": "OK"
     },
-    "production_release": "v0.7.0 Boundary Refiner",
+    "production_release": "v0.7.1 Installer UX hotfix",
     "rc1_additional_two_source_packaged_ab": {
       "truth_s": 108.0,
       "v11_duration_weighted_accuracy": 0.24797222222222542,
@@ -234,6 +235,36 @@
       "routing_unit_tests": 2,
       "full_regression": "83 run: 82 PASS, 1 pre-existing data-dependent skip",
       "audio_decision_change": false
+    },
+    "v071_installer_ux": {
+      "audio_decision_change": false,
+      "environment_check_network_side_effects": "NONE_BY_DESIGN",
+      "separate_install_action": true,
+      "pause_continue_cancel": true,
+      "direct_download_resume": "curl .part + -C -",
+      "cache_reuse": [
+        "uv",
+        "HuggingFace",
+        "legacy 0.7.0 runtime/models/venv"
+      ],
+      "start_processing_auto_install": false,
+      "status": "PASS_READY_FOR_PRODUCTION",
+      "launcher_compile": "PASS",
+      "check_method_network_token_scan": "PASS_NO_NETWORK_OR_INSTALL_CALLS",
+      "setup_powershell_parse": "PASS",
+      "direct_resume_smoke": {
+        "partial_bytes": 100000,
+        "final_bytes": 1012209,
+        "sha256": "ea4933851efa3e95ff0bdff63089cf118c59c04c0ef1f9e5fda9cdd1c3d26593",
+        "expected_match": true
+      },
+      "process_tree_pause_smoke": {
+        "root_process_killed": true,
+        "child_process_killed": true
+      },
+      "audio_core_diff_vs_v0.7.0": "NONE",
+      "fresh_extract_verify_install": "PASS",
+      "validation_summary": "check-only/no-network + separate install + pause/continue/cancel + resumable direct download + process-tree stop + fresh-extract VERIFY_OK"
     }
   },
   "privacy": {
@@ -255,35 +286,35 @@
       "bytes": 1146
     },
     "README.md": {
-      "sha256": "0d1f7a3667c2afa77ad1081cd8aa9195317f8cc0b0fffe15a165fac75172f261",
-      "bytes": 1077
+      "sha256": "afeab5d64a75781f36a63d149b762ac02bc51a68bfac1205f143a3c496ea019e",
+      "bytes": 808
     },
     "RELEASE_NOTES.md": {
-      "sha256": "fc209833d670fe55154d6649b1188d63927c86ed8dd2376439457848c528197b",
-      "bytes": 1634
+      "sha256": "c12a61f249dba20e513993039e03cb4df1a8669c9a5241aca533625afdf6f40c",
+      "bytes": 750
     },
     "THIRD_PARTY.md": {
       "sha256": "ae5dae87a75ca4e21c617f3c09c84c2d365d5070813ccb8bdf56d1d91be844ef",
       "bytes": 1758
     },
     "build.ps1": {
-      "sha256": "447f88434c403f521bdd1f544a93131d3fcb82455c5815c83b5903d219a2847a",
+      "sha256": "884c77cc252c04b05bc2d8706c8aab272f0219fb51903b86924c025f355e1ce0",
       "bytes": 2904
     },
     "launcher/Program.cs": {
-      "sha256": "319de1b0ec237421ea0892bf8078a60c8b5298d8fdd18dbacbcd68e5a27c35a9",
-      "bytes": 13194
+      "sha256": "669efc1e18d1c8ad20f945764bc22d8986a997f3d6ba5ad6a393f15f215f2662",
+      "bytes": 27401
     },
     "runtime/README.md": {
-      "sha256": "b0c9532c245745c7bd59fb2c2f12283e2e1146b2b70568af1a08f1e9ffd0b461",
-      "bytes": 596
+      "sha256": "2e3ea256c5d7c677645fc787b70c0b2e6442741198c414965a36c737271bd532",
+      "bytes": 387
     },
     "runtime/THIRD_PARTY.md": {
       "sha256": "ae5dae87a75ca4e21c617f3c09c84c2d365d5070813ccb8bdf56d1d91be844ef",
       "bytes": 1758
     },
     "runtime/VERSION": {
-      "sha256": "967d9afb101346667166f2e76e81910bc190488d7d41d50ca0072e9d92f00e32",
+      "sha256": "902311c7bb38fa1658ff403def6158ee7378fe9d6e2e284fa1c38735c31bd30b",
       "bytes": 6
     },
     "runtime/asmr_batch_trim.py": {
@@ -315,7 +346,7 @@
       "bytes": 47705
     },
     "runtime/engine.py": {
-      "sha256": "0162f8e165e66f95437129012239dc5af7aa4346c9c93f7972462ddd6631891e",
+      "sha256": "99e7eb352ce822020782d5cfd8efb14aea8eef59e8c2083d04869029b12e9a07",
       "bytes": 1094
     },
     "runtime/fresh_preference_ranker_final_v7.joblib": {
@@ -347,8 +378,8 @@
       "bytes": 5465
     },
     "runtime/setup.ps1": {
-      "sha256": "1e58a155c18abe93db07f3a3a50a7da7725a91b3e5f29bb74811e73585343b19",
-      "bytes": 8115
+      "sha256": "476cf9ec3a2b6e36dd551aeb369efbdaeb3d832edc21a299629b7c30a85d2c8c",
+      "bytes": 8640
     },
     "runtime/stereo_pair_preference_head_v4_textonly.joblib": {
       "sha256": "a7e71d1174201f1a26169c0a9a20260d79e83ef18a2a06a994aee372643bac86",
@@ -419,7 +450,7 @@
       "bytes": 7670
     },
     "runtime/verify_install.py": {
-      "sha256": "9cd3ae73e80d4a8acc613809a9abf2359a0dc651854cbf3980eac91fc82b0040",
+      "sha256": "2d4724826ff5dbba116d2a5a108c482488bc80cf405d344894909f94628078c5",
       "bytes": 5023
     }
   },

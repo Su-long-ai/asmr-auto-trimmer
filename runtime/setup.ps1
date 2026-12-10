@@ -2,7 +2,7 @@ param([switch]$Force)
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Version = "0.7.0"
+$Version = "0.7.1"
 $Ready = Join-Path $Root ".ready-v$Version"
 $Tools = Join-Path $Root "tools"
 $Uv = Join-Path $Tools "uv.exe"
@@ -17,15 +17,25 @@ $Weight = Join-Path $ModelDir "checkpoint-30.pth"
 
 function Say($Text) { Write-Host "[setup] $Text" }
 function Download($Url,$OutFile) {
-    Say "Downloading $Url"
+    Say "Downloading $Url (resumable)"
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $OutFile) | Out-Null
+    $Part = "$OutFile.part"
     if (Get-Command curl.exe -ErrorAction SilentlyContinue) {
-        & curl.exe -L --fail --retry 3 --retry-delay 2 -o $OutFile $Url
+        & curl.exe -L --fail --retry 3 --retry-delay 2 -C - -o $Part $Url
+        if ($LASTEXITCODE -eq 33) {
+            Say "Server rejected resume; restarting this file."
+            Remove-Item $Part -Force -ErrorAction SilentlyContinue
+            & curl.exe -L --fail --retry 3 --retry-delay 2 -o $Part $Url
+        }
         if ($LASTEXITCODE -ne 0) { throw "Download failed: $Url" }
+        Move-Item $Part $OutFile -Force
     } else {
+        # Fallback has no byte-range resume, but the launcher can still stop/restart
+        # the setup process and uv/HuggingFace caches remain reusable.
         $wc = New-Object System.Net.WebClient
         $wc.Headers.Add("User-Agent","ASMR-Auto-Trimmer/$Version")
-        $wc.DownloadFile($Url,$OutFile)
+        $wc.DownloadFile($Url,$Part)
+        Move-Item $Part $OutFile -Force
     }
 }
 function ExpandSingleRoot($Zip,$Destination) {
@@ -56,7 +66,7 @@ if (-not (Get-Command ffmpeg.exe -ErrorAction SilentlyContinue) -or
     }
 }
 if (-not (Get-Command nvidia-smi.exe -ErrorAction SilentlyContinue)) {
-    throw "v0.7.0 requires an NVIDIA CUDA-capable GPU."
+    throw "v0.7.1 requires an NVIDIA CUDA-capable GPU."
 }
 & nvidia-smi.exe -L *> $null
 if ($LASTEXITCODE -ne 0) { throw "NVIDIA GPU/driver is not available." }
