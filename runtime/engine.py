@@ -7,7 +7,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0,str(HERE))
 
 def main():
-    ap=argparse.ArgumentParser(description="ASMR Auto Trimmer v0.7.0 Boundary Refiner RC adapter")
+    ap=argparse.ArgumentParser(description="ASMR Auto Trimmer v0.7.0 Boundary Refiner adapter")
     ap.add_argument("--input",required=True)
     ap.add_argument("--output",required=True)
     ap.add_argument("--mode",choices=("standard","aggressive"),default="standard")

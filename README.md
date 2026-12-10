@@ -1,4 +1,4 @@
-# ASMR Auto Trimmer v0.7.0 RC — Boundary Refiner
+# ASMR Auto Trimmer v0.7.0 — Boundary Refiner
 
 v0.7.0 keeps the complete v0.6.0 Residual Guard pipeline and adds one narrow
 change: an existing V13 residual delete window may be shrunk when the frozen
@@ -15,8 +15,6 @@ Current validation:
 - DELETE removal unchanged at 86.95%;
 - RJ352004 full-delete negative control: no shrink.
 
-The RC also fixes the launcher output-directory route: ASMR_OUTPUT_ROOT is now honored for single files and preserves relative subdirectories for folder scans.
+v0.7.0 also fixes the launcher output-directory route: ASMR_OUTPUT_ROOT is honored for single files and preserves relative subdirectories for folder scans.
 
-Local promotion gates G1-G5 now PASS, including fresh-extract full standard
-E2E and exact cold/warm decision parity. This directory is READY_FOR_PROMOTION,
-but the public production release remains v0.6.0 until publishing is performed.
+Promotion gates G1-G5 PASS, including fresh-extract full standard E2E and exact cold/warm decision parity. This is the production v0.7.0 release.

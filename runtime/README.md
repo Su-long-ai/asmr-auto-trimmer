@@ -1,4 +1,4 @@
-# ASMR Auto Trimmer Runtime v0.7.0 RC
+# ASMR Auto Trimmer Runtime v0.7.0
 
 Base runtime is v0.6.0 Residual Guard.
 
@@ -11,6 +11,7 @@ Rollback switches:
 - ASMR_V070_BOUNDARY_APPLY=0
 
 Validation status:
-- G1-G5 local promotion gates PASS.
+- G1-G5 promotion gates PASS.
 - Fresh-extract full standard E2E PASS.
 - Cold/warm decision parity PASS after deterministic float16 first-use fix.
+- Production release: v0.7.0 Boundary Refiner.

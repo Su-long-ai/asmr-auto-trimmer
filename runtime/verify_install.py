@@ -70,7 +70,7 @@ def main():
     require((ROOT/"asmr_v2_shadow.py").is_file(),"v0.7 raw-frame extractor dependency missing")
     manifest=json.loads((ROOT/"release_manifest.json").read_text(encoding="utf-8-sig"))
     require(manifest.get("version")=="0.7.0","release manifest version is not 0.7.0")
-    require(manifest.get("candidate_status")=="RELEASE_CANDIDATE","release manifest is not marked RELEASE_CANDIDATE")
+    require(manifest.get("candidate_status")=="PRODUCTION","release manifest is not marked PRODUCTION")
     print("VERIFY_OK")
     print("python",sys.executable)
     print("m2d",m2d_repo())

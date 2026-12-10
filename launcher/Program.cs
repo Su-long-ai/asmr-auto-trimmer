@@ -55,7 +55,7 @@ namespace ASMRAutoTrimmer
             Controls.Add(title);
 
             var subtitle = new Label();
-            subtitle.Text = "RC：v0.6 Residual Guard + shrink-only Boundary Refiner；只缩短已有 V13 删除窗。";
+            subtitle.Text = "正式版：v0.6 Residual Guard + shrink-only Boundary Refiner；只缩短已有 V13 删除窗。";
             subtitle.AutoSize = true;
             subtitle.Left = 24;
             subtitle.Top = 52;
@@ -87,7 +87,7 @@ namespace ASMRAutoTrimmer
             outBtn.Click += delegate { PickOutput(); };
             Controls.Add(outBtn);
 
-            cpuCheck.Text = "v0.7.0 RC 需要 NVIDIA CUDA GPU";
+            cpuCheck.Text = "v0.7.0 需要 NVIDIA CUDA GPU";
             cpuCheck.Left = 80; cpuCheck.Top = 166; cpuCheck.AutoSize = true;
             cpuCheck.Enabled = false;
             Controls.Add(cpuCheck);

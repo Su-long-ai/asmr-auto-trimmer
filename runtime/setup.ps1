@@ -56,7 +56,7 @@ if (-not (Get-Command ffmpeg.exe -ErrorAction SilentlyContinue) -or
     }
 }
 if (-not (Get-Command nvidia-smi.exe -ErrorAction SilentlyContinue)) {
-    throw "v0.7.0 RC requires an NVIDIA CUDA-capable GPU."
+    throw "v0.7.0 requires an NVIDIA CUDA-capable GPU."
 }
 & nvidia-smi.exe -L *> $null
 if ($LASTEXITCODE -ne 0) { throw "NVIDIA GPU/driver is not available." }

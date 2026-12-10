@@ -1,10 +1,10 @@
-# v0.7.0 RC — Boundary Refiner
+# v0.7.0 — Boundary Refiner
 
 - Base: unchanged v0.6.0 Residual Guard.
 - Adds frozen V070_RAW1_SHRINK_ONLY_BOUNDARY_REFINER.
 - Scope: existing V13 residual cuts only.
 - Invariant: SHRINK_ONLY; never expands or creates deletion.
-- Default enabled in this RC runtime; explicit env=0 provides rollback.
+- Enabled by default in the production runtime; explicit env=0 provides rollback.
 - Frozen artifact SHA-256: d4fa9eac9d0409a897092846176154d177faee14f66a67358cce1a9abdca9d25.
 - RJ259152 full standard-pipeline A/B: +5.694 s correct over 60 s truth,
   accuracy +9.49 pp, KEEP survival +28.79 pp, DELETE removal unchanged.
@@ -19,8 +19,7 @@
   - full boundary shadow exact except timing; warm raw cache 100% hit.
 - Cold/warm diagnostic float drift was eliminated by quantizing newly encoded
   raw frames to the persisted float16 representation before first-use.
-- Local status: READY_FOR_PROMOTION. Public v0.6.0 remains unchanged until
-  the v0.7.0 release is explicitly published.
+- Production status: promoted and ready for the public v0.7.0 release.
 
 - Product routing fix: engine/GUI output-directory routing is now honored.
   Single-file runs write directly to the selected output directory; folder
