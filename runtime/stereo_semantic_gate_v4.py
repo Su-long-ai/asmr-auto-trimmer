@@ -2,11 +2,12 @@ from __future__ import annotations
 import inspect, sys
 from pathlib import Path
 import numpy as np, librosa, torch, joblib
+from runtime_paths import model_root
 
 ROOT=Path(__file__).resolve().parent
 HEAD=ROOT/"stereo_pair_preference_head_v4_textonly.joblib"
 MODEL_ID="laion/clap-htsat-unfused"
-LOCAL_MODEL=ROOT/"models"/"clap_htsat_unfused"
+LOCAL_MODEL=model_root()/"clap_htsat_unfused"
 
 
 def model_ref():

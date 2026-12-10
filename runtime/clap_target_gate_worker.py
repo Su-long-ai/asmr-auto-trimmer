@@ -22,7 +22,12 @@ def run_hidden(*args, **kwargs):
 
 MODEL_ID = "laion/clap-htsat-unfused"
 ROOT = Path(__file__).resolve().parent
-LOCAL_MODEL = ROOT / "models" / "clap_htsat_unfused"
+def _model_root():
+    env=os.environ.get("ASMR_MODEL_ROOT")
+    if env and Path(env).is_dir():
+        return Path(env).resolve()
+    return ROOT / "models"
+LOCAL_MODEL = _model_root() / "clap_htsat_unfused"
 MODEL_REF = str(LOCAL_MODEL) if (LOCAL_MODEL / "config.json").is_file() else MODEL_ID
 MODEL_WEIGHT = (
     LOCAL_MODEL / "pytorch_model.bin"

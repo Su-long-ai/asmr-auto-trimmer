@@ -1,10 +1,11 @@
 from __future__ import annotations
 import argparse
+import os
 from pathlib import Path
 from huggingface_hub import snapshot_download
 
 ROOT=Path(__file__).resolve().parent
-MODELS=ROOT/"models"
+MODELS=Path(os.environ.get("ASMR_MODEL_ROOT", ROOT/"models")).expanduser()
 
 CORE=[
     {

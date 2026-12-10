@@ -6,7 +6,7 @@ import numpy as np
 # faster-whisper/CTranslate2 can use the CUDA runtime DLLs already shipped
 # with the existing PyTorch environment.  The GUI uses the system Python, so
 # those DLLs are not on its PATH unless we add the directory explicitly.
-from runtime_paths import torch_lib_dirs
+from runtime_paths import model_root, torch_lib_dirs
 _CUDA_DLL_DIRS=torch_lib_dirs()
 _DLL_HANDLES=[]
 for _d in _CUDA_DLL_DIRS:
@@ -23,9 +23,10 @@ for _d in _CUDA_DLL_DIRS:
 from faster_whisper import WhisperModel
 
 _HERE=Path(__file__).resolve().parent
+_MODEL_ROOT=model_root()
 _LOCAL_WHISPER={
-    "base": _HERE/"models"/"faster_whisper_base",
-    "small": _HERE/"models"/"faster_whisper_small",
+    "base": _MODEL_ROOT/"faster_whisper_base",
+    "small": _MODEL_ROOT/"faster_whisper_small",
 }
 
 

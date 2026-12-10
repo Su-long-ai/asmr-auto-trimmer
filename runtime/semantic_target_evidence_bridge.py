@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Iterable
 
 HERE = Path(__file__).resolve().parent
-from runtime_paths import python_runtime, worker_command
+from runtime_paths import model_root, python_runtime, worker_command
 GPU_PYTHON = python_runtime("ASMR_SEMANTIC_PYTHON")
 WORKER = HERE / "semantic_target_evidence_worker.py"
 
@@ -65,9 +65,9 @@ def model_asset_paths() -> list[Path]:
         HERE / "asmr_sed_gate_bridge.py",
         HERE / "asmr_sed_gate_worker.py",
         HERE / "runtime_paths.py",
-        HERE / "models" / "vocal_burst_detector_v2" / "vocal_burst_mlp_v2.pt",
-        HERE / "models" / "voiceclap_commercial" / "config.json",
-        HERE / "models" / "voiceclap_commercial" / "model.safetensors",
+        model_root() / "vocal_burst_detector_v2" / "vocal_burst_mlp_v2.pt",
+        model_root() / "voiceclap_commercial" / "config.json",
+        model_root() / "voiceclap_commercial" / "model.safetensors",
         HERE / "third_party" / "ASMR-Sound-Event-Detection" / "last_checkpoint.pth",
         WORKER,
     ]

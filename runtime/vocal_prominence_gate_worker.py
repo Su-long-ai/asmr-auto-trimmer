@@ -26,7 +26,12 @@ VOCAL_CLASS_RANGES = tuple(list(range(0, 57)) + [76, 77])
 MOUTH_CLASS_RANGES = tuple(range(57, 76))
 LICKING_CLASS = "Licking Sound"
 HERE = Path(__file__).resolve().parent
-LOCAL_VOCAL_BURST_HEAD = HERE / "models" / "vocal_burst_detector_v2" / "vocal_burst_mlp_v2.pt"
+def _model_root():
+    env=os.environ.get("ASMR_MODEL_ROOT")
+    if env and Path(env).is_dir():
+        return Path(env).resolve()
+    return HERE / "models"
+LOCAL_VOCAL_BURST_HEAD = _model_root() / "vocal_burst_detector_v2" / "vocal_burst_mlp_v2.pt"
 
 
 def vocal_burst_checkpoint_path() -> Path:

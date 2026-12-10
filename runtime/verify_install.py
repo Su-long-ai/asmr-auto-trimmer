@@ -4,13 +4,14 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT))
+from runtime_paths import model_root
 
 def require(ok,msg):
     if not ok:
         raise SystemExit("VERIFY_FAIL: "+msg)
 
 def require_files(folder,names):
-    folder=ROOT/"models"/folder
+    folder=model_root()/folder
     require(folder.is_dir(),f"model dir missing: {folder}")
     for name in names:
         require((folder/name).is_file(),f"model file missing: {folder/name}")
@@ -69,7 +70,7 @@ def main():
     require((ROOT/"v070_boundary_raw1_head_v1.json").is_file(),"v0.7 boundary metadata missing")
     require((ROOT/"asmr_v2_shadow.py").is_file(),"v0.7 raw-frame extractor dependency missing")
     manifest=json.loads((ROOT/"release_manifest.json").read_text(encoding="utf-8-sig"))
-    require(manifest.get("version")=="0.7.1","release manifest version is not 0.7.1")
+    require(manifest.get("version")=="0.7.2","release manifest version is not 0.7.2")
     require(manifest.get("candidate_status")=="PRODUCTION","release manifest is not marked PRODUCTION")
     print("VERIFY_OK")
     print("python",sys.executable)

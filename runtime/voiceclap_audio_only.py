@@ -41,7 +41,8 @@ def _snapshot_path(model_id: str = MODEL_ID) -> Path:
     local_candidates = []
     if env_dir:
         local_candidates.append(Path(env_dir).expanduser())
-    local_candidates.append(Path(__file__).resolve().parent / "models" / "voiceclap_commercial")
+    model_root = Path(os.environ.get("ASMR_MODEL_ROOT", Path(__file__).resolve().parent / "models")).expanduser()
+    local_candidates.append(model_root / "voiceclap_commercial")
     for snap in local_candidates:
         if (snap / "config.json").is_file() and (snap / "model.safetensors").is_file():
             return snap

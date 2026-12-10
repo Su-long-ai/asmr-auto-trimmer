@@ -24,7 +24,7 @@ def run_hidden(*args, **kwargs):
 
 
 ROOT = Path(__file__).resolve().parent
-from runtime_paths import python_runtime, worker_command
+from runtime_paths import model_root, python_runtime, worker_command
 GPU_PYTHON = python_runtime("ASMR_VOCAL_PYTHON")
 WORKER = Path(__file__).with_name("vocal_prominence_gate_worker.py")
 
@@ -58,9 +58,9 @@ def model_asset_paths():
     assets = [
         WORKER,
         ROOT / "runtime_paths.py",
-        ROOT / "models" / "vocal_burst_detector_v2" / "vocal_burst_mlp_v2.pt",
-        ROOT / "models" / "voiceclap_commercial" / "config.json",
-        ROOT / "models" / "voiceclap_commercial" / "model.safetensors",
+        model_root() / "vocal_burst_detector_v2" / "vocal_burst_mlp_v2.pt",
+        model_root() / "voiceclap_commercial" / "config.json",
+        model_root() / "voiceclap_commercial" / "model.safetensors",
         ROOT / "voiceclap_audio_only.py",
         ROOT / "dual_vocal_shared_heads.py",
         ROOT / "dual_vocal_gate_worker.py",

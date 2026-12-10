@@ -7,6 +7,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 
 
+def model_root() -> Path:
+    env=os.environ.get("ASMR_MODEL_ROOT")
+    if env:
+        p=Path(env).expanduser()
+        if p.is_dir():
+            return p.resolve()
+    return ROOT / "models"
+
+
 def _existing(*candidates: Path) -> Path | None:
     for p in candidates:
         p = Path(p)
@@ -125,7 +134,7 @@ def m2d_checkpoint() -> Path:
     if env:
         candidates.append(Path(env))
     candidates += [
-        ROOT / "models" / "m2d_clap_2025" / rel,
+        model_root() / "m2d_clap_2025" / rel,
         ROOT / "external" / "m2d_clap_2025" / rel,
     ]
     p=_existing(*candidates)

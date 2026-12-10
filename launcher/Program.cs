@@ -1,10 +1,10 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.IO.Compression;
 using System.Net;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -12,22 +12,51 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyDescription("Preference-trained automatic ASMR ear-licking trimmer")]
 [assembly: System.Reflection.AssemblyCompany("Su-long-ai")]
 [assembly: System.Reflection.AssemblyProduct("ASMR Auto Trimmer")]
-[assembly: System.Reflection.AssemblyVersion("0.7.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.7.1.0")]
+[assembly: System.Reflection.AssemblyVersion("0.7.2.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.7.2.0")]
 
 namespace ASMRAutoTrimmer
 {
     sealed class InstallPausedException : Exception { }
     sealed class InstallCanceledException : Exception { }
 
+    sealed class ReuseProfile
+    {
+        public string Python = "";
+        public string ModelRoot = "";
+        public string M2dRepo = "";
+        public string M2dCheckpoint = "";
+        public string AudioSetFitSrc = "";
+        public string Source = "";
+
+        public Dictionary<string, string> EnvironmentMap()
+        {
+            var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            d["ASMR_PYTHON"] = Python;
+            d["ASMR_V9_PYTHON"] = Python;
+            d["ASMR_MODEL_ROOT"] = ModelRoot;
+            d["ASMR_M2D_REPO"] = M2dRepo;
+            d["ASMR_M2D_CHECKPOINT"] = M2dCheckpoint;
+            d["ASMR_AUDIOSETFIT_SRC"] = AudioSetFitSrc;
+            d["HF_HUB_OFFLINE"] = "1";
+            d["TRANSFORMERS_OFFLINE"] = "1";
+            d["HF_HUB_DISABLE_PROGRESS_BARS"] = "1";
+            d["TOKENIZERS_PARALLELISM"] = "false";
+            return d;
+        }
+    }
+
     public class MainForm : Form
     {
-        const string AppVersion = "0.7.1";
+        const string AppVersion = "0.7.2";
         const string LegacyRuntimeVersion = "0.7.0";
-        const string RuntimeUrl = "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.1/runtime-v0.7.1.zip";
+        const string RuntimeUrl = "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.2/runtime-v0.7.2.zip";
         const long ExpectedM2dWeightBytes = 1694677655L;
 
+        readonly string AppBase;
         readonly string RuntimeRoot;
+        readonly string ReuseProfilePath;
+
         readonly TextBox inputBox = new TextBox();
         readonly TextBox outputBox = new TextBox();
         readonly TextBox logBox = new TextBox();
@@ -48,23 +77,25 @@ namespace ASMRAutoTrimmer
 
         public MainForm()
         {
-            var appBase = Path.Combine(
+            AppBase = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "ASMR-Auto-Trimmer"
             );
-            var legacy = Path.Combine(appBase, LegacyRuntimeVersion);
-            var current = Path.Combine(appBase, AppVersion);
+            ReuseProfilePath = Path.Combine(AppBase, "reuse-profile.env");
+
+            var legacy = Path.Combine(AppBase, LegacyRuntimeVersion);
+            var current = Path.Combine(AppBase, AppVersion);
             RuntimeRoot = Directory.Exists(legacy) ? legacy : current;
 
             Text = "ASMR Auto Trimmer v" + AppVersion;
-            Width = 850;
-            Height = 630;
+            Width = 880;
+            Height = 650;
             StartPosition = FormStartPosition.CenterScreen;
-            MinimumSize = new Size(800, 560);
+            MinimumSize = new Size(820, 580);
             Font = new Font("Microsoft YaHei UI", 9F);
 
             var title = new Label();
-            title.Text = "ASMR Auto Trimmer · v0.7.1 · Boundary Refiner";
+            title.Text = "ASMR Auto Trimmer · v0.7.2 · Boundary Refiner";
             title.Font = new Font(Font.FontFamily, 15F, FontStyle.Bold);
             title.AutoSize = true;
             title.Left = 22;
@@ -72,35 +103,35 @@ namespace ASMRAutoTrimmer
             Controls.Add(title);
 
             var subtitle = new Label();
-            subtitle.Text = "检查环境不联网；安装单独进行，并支持暂停 / 继续 / 取消。";
+            subtitle.Text = "优先复用本机已验证环境；检查不联网，只有缺失项才下载。";
             subtitle.AutoSize = true;
             subtitle.Left = 24;
             subtitle.Top = 52;
             Controls.Add(subtitle);
 
             AddLabel("输入", 24, 92);
-            inputBox.Left = 80; inputBox.Top = 88; inputBox.Width = 565;
+            inputBox.Left = 80; inputBox.Top = 88; inputBox.Width = 595;
             Controls.Add(inputBox);
 
             var fileBtn = new Button();
             fileBtn.Text = "选择音频";
-            fileBtn.Left = 655; fileBtn.Top = 86; fileBtn.Width = 78;
+            fileBtn.Left = 685; fileBtn.Top = 86; fileBtn.Width = 78;
             fileBtn.Click += delegate { PickFile(); };
             Controls.Add(fileBtn);
 
             var folderBtn = new Button();
             folderBtn.Text = "选择专辑";
-            folderBtn.Left = 738; folderBtn.Top = 86; folderBtn.Width = 78;
+            folderBtn.Left = 768; folderBtn.Top = 86; folderBtn.Width = 78;
             folderBtn.Click += delegate { PickAlbum(); };
             Controls.Add(folderBtn);
 
             AddLabel("输出", 24, 132);
-            outputBox.Left = 80; outputBox.Top = 128; outputBox.Width = 653;
+            outputBox.Left = 80; outputBox.Top = 128; outputBox.Width = 683;
             Controls.Add(outputBox);
 
             var outBtn = new Button();
             outBtn.Text = "浏览";
-            outBtn.Left = 738; outBtn.Top = 126; outBtn.Width = 78;
+            outBtn.Left = 768; outBtn.Top = 126; outBtn.Width = 78;
             outBtn.Click += delegate { PickOutput(); };
             Controls.Add(outBtn);
 
@@ -114,7 +145,7 @@ namespace ASMRAutoTrimmer
             checkButton.Click += delegate { CheckEnvironmentAsync(); };
             Controls.Add(checkButton);
 
-            installButton.Text = "安装 / 更新环境";
+            installButton.Text = "安装 / 接入环境";
             installButton.Left = 195; installButton.Top = 202; installButton.Width = 135; installButton.Height = 34;
             installButton.Click += delegate { StartInstall(); };
             Controls.Add(installButton);
@@ -146,7 +177,7 @@ namespace ASMRAutoTrimmer
             status.Left = 755; status.Top = 211; status.AutoSize = true;
             Controls.Add(status);
 
-            logBox.Left = 24; logBox.Top = 254; logBox.Width = 792; logBox.Height = 325;
+            logBox.Left = 24; logBox.Top = 254; logBox.Width = 822; logBox.Height = 345;
             logBox.Multiline = true;
             logBox.ScrollBars = ScrollBars.Both;
             logBox.ReadOnly = true;
@@ -156,8 +187,9 @@ namespace ASMRAutoTrimmer
             Controls.Add(logBox);
 
             Append("Runtime: " + RuntimeRoot);
-            Append("“检查环境”只读取本机状态，不会联网、不会下载、不会安装。");
-            Append("首次安装体积较大；安装时可暂停，继续时复用已下载的 .part / uv / HuggingFace 缓存。");
+            Append("复用配置: " + ReuseProfilePath);
+            Append("“检查环境”只读取本机状态，不联网、不下载、不安装。");
+            Append("若已有兼容 Python/模型，会优先复用；只有确实缺失时才进入下载。");
             Append("处理均在本地完成，不上传源音频。");
         }
 
@@ -251,9 +283,149 @@ namespace ASMRAutoTrimmer
             checkButton.Enabled = !running;
             runButton.Enabled = !running;
             installButton.Enabled = !running;
-            installButton.Text = paused ? "继续安装" : "安装 / 更新环境";
+            installButton.Text = paused ? "继续安装" : "安装 / 接入环境";
             pauseButton.Enabled = running;
             cancelButton.Enabled = running;
+        }
+
+        Dictionary<string, string> ReadProfileValues()
+        {
+            var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (File.Exists(ReuseProfilePath))
+            {
+                foreach (var raw in File.ReadAllLines(ReuseProfilePath))
+                {
+                    var line = raw.Trim();
+                    if (line.Length == 0 || line.StartsWith("#")) continue;
+                    var i = line.IndexOf('=');
+                    if (i <= 0) continue;
+                    var key = line.Substring(0, i).Trim();
+                    var val = line.Substring(i + 1).Trim().Trim('"');
+                    if (key.Length > 0 && val.Length > 0) d[key] = val;
+                }
+            }
+
+            string[] keys = new string[] {
+                "ASMR_PYTHON", "ASMR_MODEL_ROOT", "ASMR_M2D_REPO",
+                "ASMR_M2D_CHECKPOINT", "ASMR_AUDIOSETFIT_SRC"
+            };
+            foreach (var key in keys)
+            {
+                var val = Environment.GetEnvironmentVariable(key);
+                if (!String.IsNullOrWhiteSpace(val)) d[key] = val.Trim();
+            }
+            return d;
+        }
+
+        bool HasFile(string root, string rel)
+        {
+            try { return File.Exists(Path.Combine(root, rel)); }
+            catch { return false; }
+        }
+
+        ReuseProfile LoadReusableProfile(bool validatePython, bool emitLog)
+        {
+            var d = ReadProfileValues();
+            string py, modelRoot, m2dRepo, m2dCheckpoint, audioSetFit;
+            if (!d.TryGetValue("ASMR_PYTHON", out py) ||
+                !d.TryGetValue("ASMR_MODEL_ROOT", out modelRoot) ||
+                !d.TryGetValue("ASMR_M2D_REPO", out m2dRepo) ||
+                !d.TryGetValue("ASMR_AUDIOSETFIT_SRC", out audioSetFit))
+                return null;
+
+            if (!d.TryGetValue("ASMR_M2D_CHECKPOINT", out m2dCheckpoint))
+            {
+                m2dCheckpoint = Path.Combine(
+                    modelRoot, "m2d_clap_2025",
+                    "m2d_clap_vit_base-80x1001p16x16p16kpBpTI-2025",
+                    "checkpoint-30.pth"
+                );
+            }
+
+            var p = new ReuseProfile();
+            p.Python = py;
+            p.ModelRoot = modelRoot;
+            p.M2dRepo = m2dRepo;
+            p.M2dCheckpoint = m2dCheckpoint;
+            p.AudioSetFitSrc = audioSetFit;
+            p.Source = File.Exists(ReuseProfilePath) ? ReuseProfilePath : "process environment";
+
+            if (!File.Exists(p.Python)) return null;
+            if (!Directory.Exists(p.ModelRoot)) return null;
+            if (!Directory.Exists(p.M2dRepo)) return null;
+            if (!Directory.Exists(p.AudioSetFitSrc)) return null;
+            if (!File.Exists(Path.Combine(p.M2dRepo, "examples", "portable_m2d.py"))) return null;
+            if (!Directory.Exists(Path.Combine(p.AudioSetFitSrc, "audiosetfit"))) return null;
+            var m2dMarker = Path.Combine(p.M2dRepo, ".asmr_source_revision");
+            var asfMarker = Path.Combine(Directory.GetParent(p.AudioSetFitSrc).FullName, ".asmr_source_revision");
+            if (!File.Exists(m2dMarker) ||
+                File.ReadAllText(m2dMarker).Trim() != "3d0c4de9447c404a8d3f9f37e04f53bc902e09b3") return null;
+            if (!File.Exists(asfMarker) ||
+                File.ReadAllText(asfMarker).Trim() != "85dd7e5ab2f4e912cd5a3dec8e4a510b3cf8a1f3") return null;
+            if (!File.Exists(p.M2dCheckpoint)) return null;
+            if (new FileInfo(p.M2dCheckpoint).Length != ExpectedM2dWeightBytes) return null;
+
+            string[,] required = new string[,] {
+                {"faster_whisper_base", "config.json"},
+                {"faster_whisper_base", "model.bin"},
+                {"faster_whisper_base", "tokenizer.json"},
+                {"faster_whisper_base", "vocabulary.txt"},
+                {"faster_whisper_small", "config.json"},
+                {"faster_whisper_small", "model.bin"},
+                {"faster_whisper_small", "tokenizer.json"},
+                {"faster_whisper_small", "vocabulary.txt"},
+                {"voiceclap_commercial", "config.json"},
+                {"voiceclap_commercial", "model.safetensors"},
+                {"vocal_burst_detector_v2", "vocal_burst_mlp_v2.pt"},
+                {"clap_htsat_unfused", "config.json"},
+                {"clap_htsat_unfused", "pytorch_model.bin"},
+                {"clap_htsat_unfused", "preprocessor_config.json"}
+            };
+            for (int i = 0; i < required.GetLength(0); i++)
+            {
+                if (!HasFile(p.ModelRoot, Path.Combine(required[i,0], required[i,1]))) return null;
+            }
+
+            if (validatePython)
+            {
+                var code =
+                    "import torch,torchvision,sklearn,joblib;" +
+                    "assert torch.__version__=='2.13.0+cu126',torch.__version__;" +
+                    "assert torchvision.__version__=='0.28.0+cu126',torchvision.__version__;" +
+                    "assert sklearn.__version__=='1.9.0',sklearn.__version__;" +
+                    "assert joblib.__version__=='1.5.3',joblib.__version__;" +
+                    "assert torch.cuda.is_available()";
+                var rc = RunQuick(p.Python, "-c \"" + code + "\"", 15000);
+                if (rc != 0) return null;
+            }
+
+            if (emitLog)
+            {
+                Append("[reuse] 已验证兼容现有环境。");
+                Append("[reuse] Python: " + p.Python);
+                Append("[reuse] Models: " + p.ModelRoot);
+                Append("[reuse] M2D: " + p.M2dRepo);
+                Append("[reuse] AudioSetFit: " + p.AudioSetFitSrc);
+            }
+            return p;
+        }
+
+        void ApplyProfileEnvironment(ProcessStartInfo psi, ReuseProfile profile)
+        {
+            if (profile == null) return;
+            foreach (var kv in profile.EnvironmentMap())
+                psi.EnvironmentVariables[kv.Key] = kv.Value;
+        }
+
+        bool RuntimeFilesCurrent()
+        {
+            var versionFile = Path.Combine(RuntimeRoot, "VERSION");
+            if (!File.Exists(versionFile)) return false;
+            var v = File.ReadAllText(versionFile).Trim();
+            return v == AppVersion &&
+                   File.Exists(Path.Combine(RuntimeRoot, "setup.ps1")) &&
+                   File.Exists(Path.Combine(RuntimeRoot, "engine.py")) &&
+                   File.Exists(Path.Combine(RuntimeRoot, "verify_install.py"));
         }
 
         void CheckEnvironmentAsync()
@@ -266,7 +438,7 @@ namespace ASMRAutoTrimmer
                 try
                 {
                     Append("=== 本机环境检查（不联网） ===");
-                    bool gpu = CommandAvailable("nvidia-smi.exe") && RunQuick("nvidia-smi.exe", "-L") == 0;
+                    bool gpu = CommandAvailable("nvidia-smi.exe") && RunQuick("nvidia-smi.exe", "-L", 5000) == 0;
                     SetGpu(gpu);
                     Append("[check] NVIDIA GPU/driver: " + (gpu ? "OK" : "未检测到"));
 
@@ -275,24 +447,35 @@ namespace ASMRAutoTrimmer
 
                     var versionFile = Path.Combine(RuntimeRoot, "VERSION");
                     string runtimeVersion = File.Exists(versionFile) ? File.ReadAllText(versionFile).Trim() : "";
-                    bool runtimeFiles = File.Exists(Path.Combine(RuntimeRoot, "setup.ps1")) &&
-                                        File.Exists(Path.Combine(RuntimeRoot, "engine.py"));
-                    Append("[check] Runtime 文件: " + (runtimeFiles ? ("已安装 " + runtimeVersion) : "未安装"));
+                    bool runtimeCurrent = RuntimeFilesCurrent();
+                    Append("[check] 产品 Runtime: " + (runtimeCurrent ? ("OK v" + AppVersion) :
+                        (runtimeVersion.Length > 0 ? ("已有 v" + runtimeVersion + "，需要更新小型 adapter") : "未安装")));
 
-                    bool python = File.Exists(Path.Combine(RuntimeRoot, ".venv", "Scripts", "python.exe"));
-                    Append("[check] Python venv: " + (python ? "OK" : "未安装"));
+                    bool localPython = File.Exists(Path.Combine(RuntimeRoot, ".venv", "Scripts", "python.exe"));
+                    Append("[check] 产品托管 Python: " + (localPython ? "存在" : "不存在"));
 
-                    var weight = Path.Combine(RuntimeRoot, "models", "m2d_clap_2025",
+                    var localWeight = Path.Combine(RuntimeRoot, "models", "m2d_clap_2025",
                         "m2d_clap_vit_base-80x1001p16x16p16kpBpTI-2025", "checkpoint-30.pth");
-                    bool m2d = File.Exists(weight) && new FileInfo(weight).Length == ExpectedM2dWeightBytes;
-                    Append("[check] M2D-CLAP checkpoint: " + (m2d ? "OK" : "未安装 / 不完整"));
+                    bool localM2d = File.Exists(localWeight) && new FileInfo(localWeight).Length == ExpectedM2dWeightBytes;
+                    Append("[check] 产品托管 M2D checkpoint: " + (localM2d ? "OK" : "未完成"));
 
-                    bool ready = IsEnvironmentReady();
-                    Append("[check] 总状态: " + (ready ? "READY，可以直接开始处理。" : "NOT READY；需要点击“安装 / 更新环境”。"));
-                    if (runtimeFiles && runtimeVersion != AppVersion)
-                        Append("[check] 已有旧 runtime " + runtimeVersion + "，安装更新时会复用现有模型和缓存。");
-
-                    SetStatus(ready ? "环境就绪" : "环境未安装完整");
+                    var reuse = LoadReusableProfile(true, true);
+                    if (reuse != null)
+                    {
+                        Append("[check] 可复用现有环境: READY。不会重复下载 Python / PyTorch / 大模型。");
+                        if (runtimeCurrent)
+                            Append("[check] 总状态: READY；现有环境可以直接接入。");
+                        else
+                            Append("[check] 总状态: 现有环境完整；只需更新约 1 MB runtime adapter。");
+                        SetStatus(runtimeCurrent ? "已有环境可直接复用" : "已有环境完整，仅需小更新");
+                    }
+                    else
+                    {
+                        bool ready = IsEnvironmentReady();
+                        Append("[check] 可复用现有环境: 未发现完整兼容配置。");
+                        Append("[check] 总状态: " + (ready ? "READY" : "NOT READY；需要安装缺失项。"));
+                        SetStatus(ready ? "环境就绪" : "存在缺失项");
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -319,10 +502,12 @@ namespace ASMRAutoTrimmer
         bool IsEnvironmentReady()
         {
             var ready = Path.Combine(RuntimeRoot, ".ready-v" + AppVersion);
-            var py = Path.Combine(RuntimeRoot, ".venv", "Scripts", "python.exe");
-            var setup = Path.Combine(RuntimeRoot, "setup.ps1");
-            var engine = Path.Combine(RuntimeRoot, "engine.py");
-            return File.Exists(ready) && File.Exists(py) && File.Exists(setup) && File.Exists(engine);
+            if (!RuntimeFilesCurrent() || !File.Exists(ready)) return false;
+            var marker = File.ReadAllText(ready).Trim();
+            if (marker.StartsWith("ready external", StringComparison.OrdinalIgnoreCase))
+                return LoadReusableProfile(false, false) != null;
+            var localPy = Path.Combine(RuntimeRoot, ".venv", "Scripts", "python.exe");
+            return File.Exists(localPy);
         }
 
         void StartInstall()
@@ -331,8 +516,8 @@ namespace ASMRAutoTrimmer
             pauseRequested = false;
             cancelRequested = false;
             SetInstallUi(true, false);
-            SetStatus("安装中...");
-            Append("=== 开始 / 继续安装环境 ===");
+            SetStatus("准备环境...");
+            Append("=== 开始 / 继续环境接入 ===");
 
             Task.Factory.StartNew(delegate
             {
@@ -340,7 +525,21 @@ namespace ASMRAutoTrimmer
                 {
                     EnsureRuntimeFiles();
                     CheckInterrupted();
-                    RunSetup();
+
+                    var reuse = LoadReusableProfile(true, true);
+                    if (reuse != null)
+                    {
+                        Append("[reuse] 复用环境通过预检；跳过 Python / PyTorch / 模型下载。");
+                        SetStatus("验证现有环境...");
+                        RunVerifyWithProfile(reuse);
+                    }
+                    else
+                    {
+                        Append("[setup] 未发现完整兼容复用环境，进入缺失项安装。");
+                        SetStatus("安装缺失项...");
+                        RunSetup();
+                    }
+
                     CheckInterrupted();
                     Append("[done] 运行环境已准备好。");
                     SetStatus("环境就绪");
@@ -348,34 +547,54 @@ namespace ASMRAutoTrimmer
                 }
                 catch (InstallPausedException)
                 {
-                    Append("[paused] 安装已暂停。再次点击“继续安装”会复用已有下载和缓存。");
+                    Append("[paused] 环境准备已暂停；缓存与已下载内容保留。");
                     SetStatus("已暂停");
                     SetInstallUi(false, true);
                 }
                 catch (InstallCanceledException)
                 {
-                    Append("[canceled] 安装已取消；已下载缓存保留，之后可以继续。");
+                    Append("[canceled] 环境准备已取消；缓存保留，之后可以继续。");
                     SetStatus("已取消");
                     SetInstallUi(false, false);
                 }
                 catch (Exception ex)
                 {
                     Append("[error] " + ex.Message);
-                    SetStatus("安装失败");
+                    SetStatus("环境准备失败");
                     SetInstallUi(false, false);
                     BeginInvoke(new Action(delegate
                     {
-                        MessageBox.Show(this, ex.Message, "ASMR Auto Trimmer - 安装错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show(this, ex.Message, "ASMR Auto Trimmer - 环境错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     }));
                 }
             });
+        }
+
+        void RunVerifyWithProfile(ReuseProfile reuse)
+        {
+            var verify = Path.Combine(RuntimeRoot, "verify_install.py");
+            var rc = RunProcess(
+                reuse.Python,
+                "\"" + verify + "\"",
+                RuntimeRoot,
+                true,
+                reuse
+            );
+            CheckInterrupted();
+            if (rc != 0) throw new Exception("现有环境完整性验证失败，退出码 " + rc + "。");
+
+            var ready = Path.Combine(RuntimeRoot, ".ready-v" + AppVersion);
+            File.WriteAllText(ready, "ready external " + DateTime.Now.ToString("o") + Environment.NewLine);
+            File.WriteAllText(Path.Combine(RuntimeRoot, ".active-reuse-profile"),
+                ReuseProfilePath + Environment.NewLine);
+            Append("[reuse] VERIFY_OK；已接入现有环境。");
         }
 
         void PauseInstall()
         {
             if (!installRunning) return;
             pauseRequested = true;
-            Append("[pause] 正在暂停当前安装步骤...");
+            Append("[pause] 正在暂停当前环境步骤...");
             SetStatus("正在暂停...");
             KillCurrentProcessTree();
         }
@@ -384,7 +603,7 @@ namespace ASMRAutoTrimmer
         {
             if (!installRunning) return;
             cancelRequested = true;
-            Append("[cancel] 正在取消当前安装...");
+            Append("[cancel] 正在取消当前环境步骤...");
             SetStatus("正在取消...");
             KillCurrentProcessTree();
         }
@@ -404,7 +623,11 @@ namespace ASMRAutoTrimmer
             }
             if (!IsEnvironmentReady())
             {
-                MessageBox.Show(this, "运行环境尚未安装完整。\n\n“检查环境”不会下载；请点击“安装 / 更新环境”完成安装。", "ASMR Auto Trimmer");
+                var reuse = LoadReusableProfile(true, false);
+                var msg = reuse != null
+                    ? "已发现完整兼容的现有环境，但 v0.7.2 runtime 尚未接入。\n\n请点击“安装 / 接入环境”。这只会更新小型 runtime adapter，不会重复下载大模型。"
+                    : "运行环境尚未准备完整。\n\n“检查环境”不会下载；请点击“安装 / 接入环境”完成缺失项。";
+                MessageBox.Show(this, msg, "ASMR Auto Trimmer");
                 return;
             }
 
@@ -449,19 +672,14 @@ namespace ASMRAutoTrimmer
 
         void EnsureRuntimeFiles()
         {
-            var versionFile = Path.Combine(RuntimeRoot, "VERSION");
-            var setup = Path.Combine(RuntimeRoot, "setup.ps1");
-            var engine = Path.Combine(RuntimeRoot, "engine.py");
-            var installedVersion = File.Exists(versionFile) ? File.ReadAllText(versionFile).Trim() : "";
-            if (File.Exists(setup) && File.Exists(engine) && installedVersion == AppVersion) return;
+            if (RuntimeFilesCurrent()) return;
 
-            Append("[bootstrap] 获取 runtime-v" + AppVersion + ".zip（支持断点续传）...");
+            Append("[bootstrap] 更新 runtime-v" + AppVersion + ".zip（约 1 MB，可断点续传）...");
             Directory.CreateDirectory(RuntimeRoot);
             var zip = Path.Combine(Path.GetTempPath(), "asmr-auto-trimmer-runtime-" + AppVersion + ".zip");
             DownloadFileResumable(RuntimeUrl, zip);
             CheckInterrupted();
 
-            // Preserve installed .venv/models/vendor caches, replace only files shipped by runtime ZIP.
             using (var archive = ZipFile.OpenRead(zip))
             {
                 foreach (var entry in archive.Entries)
@@ -475,8 +693,8 @@ namespace ASMRAutoTrimmer
             }
             File.Delete(zip);
 
-            if (!File.Exists(setup) || !File.Exists(engine))
-                throw new Exception("Runtime 解压后缺少 setup.ps1 或 engine.py。");
+            if (!RuntimeFilesCurrent())
+                throw new Exception("Runtime 更新后版本或关键文件不正确。");
             Append("[bootstrap] runtime 已更新到 v" + AppVersion + "。");
         }
 
@@ -499,7 +717,7 @@ namespace ASMRAutoTrimmer
                     bool partial = resp.StatusCode == HttpStatusCode.PartialContent;
                     if (existing > 0 && !partial)
                     {
-                        Append("[download] 服务器未接受断点，重新开始该文件。");
+                        Append("[download] 服务器未接受断点，重新开始该小文件。");
                         try { File.Delete(part); } catch { }
                         continue;
                     }
@@ -524,7 +742,7 @@ namespace ASMRAutoTrimmer
                                 if (pct != lastShown && (pct % 5 == 0 || pct == 100))
                                 {
                                     lastShown = pct;
-                                    SetStatus("下载 " + pct + "%");
+                                    SetStatus("下载 runtime " + pct + "%");
                                 }
                             }
                         }
@@ -545,7 +763,8 @@ namespace ASMRAutoTrimmer
                 "powershell.exe",
                 "-NoLogo -NoProfile -ExecutionPolicy Bypass -File \"" + ps + "\"",
                 RuntimeRoot,
-                true
+                true,
+                null
             );
             CheckInterrupted();
             if (rc != 0) throw new Exception("运行环境安装失败，退出码 " + rc + "，请查看日志。");
@@ -554,16 +773,22 @@ namespace ASMRAutoTrimmer
         void RunEngine()
         {
             Directory.CreateDirectory(outputBox.Text.Trim());
-            var py = Path.Combine(RuntimeRoot, ".venv", "Scripts", "python.exe");
+            var reuse = LoadReusableProfile(false, false);
+            string py;
+            if (reuse != null)
+                py = reuse.Python;
+            else
+                py = Path.Combine(RuntimeRoot, ".venv", "Scripts", "python.exe");
+
             var engine = Path.Combine(RuntimeRoot, "engine.py");
             if (!File.Exists(py)) throw new Exception("Python runtime 不存在：" + py);
 
             var args = "\"" + engine + "\" --input \"" + inputBox.Text.Trim() + "\" --output \"" + outputBox.Text.Trim() + "\"";
-            var rc = RunProcess(py, args, RuntimeRoot, false);
+            var rc = RunProcess(py, args, RuntimeRoot, false, reuse);
             if (rc != 0) throw new Exception("音频处理失败，退出码 " + rc + "，请查看日志。");
         }
 
-        int RunProcess(string exe, string args, string cwd, bool installationProcess)
+        int RunProcess(string exe, string args, string cwd, bool installationProcess, ReuseProfile reuse)
         {
             Append("> " + Path.GetFileName(exe) + " " + args);
             var p = new Process();
@@ -574,6 +799,12 @@ namespace ASMRAutoTrimmer
             p.StartInfo.CreateNoWindow = true;
             p.StartInfo.RedirectStandardOutput = true;
             p.StartInfo.RedirectStandardError = true;
+            string[] profileKeys = new string[] {
+                "ASMR_PYTHON", "ASMR_V9_PYTHON", "ASMR_MODEL_ROOT",
+                "ASMR_M2D_REPO", "ASMR_M2D_CHECKPOINT", "ASMR_AUDIOSETFIT_SRC"
+            };
+            foreach (var key in profileKeys) p.StartInfo.EnvironmentVariables.Remove(key);
+            ApplyProfileEnvironment(p.StartInfo, reuse);
             p.OutputDataReceived += delegate(object sender, DataReceivedEventArgs e) { if (e.Data != null) Append(e.Data); };
             p.ErrorDataReceived += delegate(object sender, DataReceivedEventArgs e) { if (e.Data != null) Append(e.Data); };
 
@@ -624,7 +855,7 @@ namespace ASMRAutoTrimmer
             }
             catch (Exception ex)
             {
-                Append("[pause] 停止当前安装进程时出现提示：" + ex.Message);
+                Append("[pause] 停止当前环境进程时出现提示：" + ex.Message);
             }
         }
 
@@ -644,7 +875,7 @@ namespace ASMRAutoTrimmer
             return false;
         }
 
-        int RunQuick(string exe, string args)
+        int RunQuick(string exe, string args, int timeoutMs)
         {
             try
             {
@@ -656,7 +887,7 @@ namespace ASMRAutoTrimmer
                 p.StartInfo.RedirectStandardOutput = true;
                 p.StartInfo.RedirectStandardError = true;
                 p.Start();
-                if (!p.WaitForExit(5000))
+                if (!p.WaitForExit(timeoutMs))
                 {
                     try { p.Kill(); } catch { }
                     return -1;

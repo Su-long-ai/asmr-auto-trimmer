@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Iterable
 
 ROOT=Path(__file__).resolve().parent
-from runtime_paths import python_runtime, worker_command
+from runtime_paths import model_root, python_runtime, worker_command
 PYTHON = python_runtime("ASMR_DUAL_VOCAL_PYTHON")
 WORKER=ROOT/"dual_vocal_gate_worker.py"
 
@@ -31,9 +31,9 @@ def _asset_stamp():
     paths=[
         WORKER,
         ROOT/"runtime_paths.py",
-        ROOT/"models"/"vocal_burst_detector_v2"/"vocal_burst_mlp_v2.pt",
-        ROOT/"models"/"voiceclap_commercial"/"config.json",
-        ROOT/"models"/"voiceclap_commercial"/"model.safetensors",
+        model_root()/"vocal_burst_detector_v2"/"vocal_burst_mlp_v2.pt",
+        model_root()/"voiceclap_commercial"/"config.json",
+        model_root()/"voiceclap_commercial"/"model.safetensors",
         ROOT/"external"/"yamnet"/"yamnet.onnx",
         ROOT/"external"/"yamnet"/"yamnet_class_map.csv",
         ROOT/"voiceclap_audio_only.py",
