@@ -29,6 +29,7 @@ from semantic_target_evidence import classify_semantic_target_evidence
 from vocal_prominence_gate_worker import (
     MLP, MODEL_REPO, VOICECLAP_REPO, VOCAL_CLASS_RANGES,
     MOUTH_CLASS_RANGES, LICKING_CLASS, vocal_burst_checkpoint_path,
+    decode_full as vocal_decode_full,
 )
 from voiceclap_audio_only import VoiceCLAPAudioOnly
 
@@ -168,6 +169,14 @@ def eval_aoxo(paths):
 
 
 def eval_laion(paths):
+    """LAION target evidence + exact reusable vocal-gate sample24 evidence.
+
+    This intentionally mirrors VocalProminenceGate._sample_track: decode the
+    cleaned product once at 16 kHz, then slice the same 24 linspace windows.
+    That removes 24 independent ffmpeg seeks and makes the resulting
+    VoiceCLAP+vocal-burst probabilities exactly reusable by the final vocal
+    gate whenever no independent dual-vocal escalation is required.
+    """
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     ckpt_path = vocal_burst_checkpoint_path()
     ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
@@ -180,15 +189,27 @@ def eval_laion(paths):
     lick_idx = classes.index(LICKING_CLASS)
     mouth_idx = list(MOUTH_CLASS_RANGES)
     vocal_idx = list(VOCAL_CLASS_RANGES)
+    no_burst_idx = classes.index("no_burst")
 
     out = {}
     for path in paths:
-        dur = probe_duration(path)
-        spans = distributed_spans(dur, LAION_WIN, LAION_SAMPLES)
-        clips = [
-            pad_or_trim(decode_span(path, st, en, LAION_SR), int(LAION_WIN * LAION_SR))
-            for st, en in spans
-        ]
+        path = Path(path).resolve()
+        full = vocal_decode_full(path)
+        dur = len(full) / LAION_SR
+        starts = np.linspace(
+            0.0, max(0.0, dur - LAION_WIN), LAION_SAMPLES
+        ).astype(float).tolist()
+        need = int(round(LAION_WIN * LAION_SR))
+        clips = []
+        for st in starts:
+            a = max(0, int(round(float(st) * LAION_SR)))
+            seg = full[a:a + need]
+            if len(seg) < need:
+                seg = np.pad(seg, (0, need - len(seg)))
+            elif len(seg) > need:
+                seg = seg[:need]
+            clips.append(np.ascontiguousarray(seg, dtype=np.float32))
+
         rows = []
         for b0 in range(0, len(clips), 24):
             cc = clips[b0:b0 + 24]
@@ -198,31 +219,94 @@ def eval_laion(paths):
                 if emb.dim() == 1:
                     emb = emb.unsqueeze(0)
                 probs = torch.softmax(mlp(emb.float()), dim=-1).cpu().numpy()
-            for (st, en), pr in zip(spans[b0:b0 + 24], probs):
+            for st, clip, pr in zip(starts[b0:b0 + 24], cc, probs):
+                vocal = float(pr[vocal_idx].sum())
+                mouth = float(pr[mouth_idx].sum())
+                licking = float(pr[lick_idx])
+                no_burst = float(pr[no_burst_idx])
+                rms = float(np.sqrt(np.mean(clip * clip) + 1e-12))
+                rms_dbfs = float(20.0 * np.log10(max(rms, 1e-9)))
+                strong = bool(
+                    vocal >= 0.60
+                    and (vocal - mouth) >= 0.35
+                    and rms_dbfs >= -30.0
+                )
+                top = np.argsort(pr)[::-1][:5]
                 rows.append({
-                    "start": st,
-                    "end": en,
-                    "licking": float(pr[lick_idx]),
-                    "mouth": float(pr[mouth_idx].sum()),
-                    "vocal": float(pr[vocal_idx].sum()),
+                    "path": str(path),
+                    "start": float(st),
+                    "end": float(min(dur, float(st) + LAION_WIN)),
+                    "licking": licking,
+                    "mouth": mouth,
+                    "vocal": vocal,
+                    "no_burst": no_burst,
+                    "vocal_minus_mouth": vocal - mouth,
+                    "rms_dbfs": rms_dbfs,
+                    "strong_vocal": strong,
+                    "top5": [
+                        {
+                            "class": classes[int(i)],
+                            "prob": float(pr[int(i)]),
+                        }
+                        for i in top
+                    ],
                 })
 
         licking = np.asarray([r["licking"] for r in rows], float)
         mouth = np.asarray([r["mouth"] for r in rows], float)
+        vocal = np.asarray([r["vocal"] for r in rows], float)
+        desc = np.sort(licking)[::-1]
+        licking_shadow = {
+            "licking_max": float(desc[0]) if len(desc) else 0.0,
+            "licking_top3_mean": float(desc[:min(3,len(desc))].mean()) if len(desc) else 0.0,
+            "licking_top5_mean": float(desc[:min(5,len(desc))].mean()) if len(desc) else 0.0,
+            "licking_median": float(np.median(licking)) if len(licking) else 0.0,
+            "licking_hits_ge_0_005": int(np.sum(licking >= 0.005)),
+            "licking_hits_ge_0_01": int(np.sum(licking >= 0.01)),
+            "licking_hits_ge_0_02": int(np.sum(licking >= 0.02)),
+        }
+        strong_count = int(sum(bool(r["strong_vocal"]) for r in rows))
+        vocal_reuse = {
+            "engine": "laion_voiceclap_vocalburst_sample24_v2_audioonly_shadow",
+            "duration": float(dur),
+            "sample_count": len(rows),
+            "clip_seconds": LAION_WIN,
+            "strong_vocal_ratio": (
+                float(strong_count / len(rows)) if rows else 0.0
+            ),
+            "strong_vocal_count": strong_count,
+            "vocal_mean": float(vocal.mean()) if len(vocal) else 0.0,
+            "vocal_median": float(np.median(vocal)) if len(vocal) else 0.0,
+            "vocal_p25": float(np.quantile(vocal, 0.25)) if len(vocal) else 0.0,
+            "mouth_mean": float(mouth.mean()) if len(mouth) else 0.0,
+            "mouth_median": float(np.median(mouth)) if len(mouth) else 0.0,
+            "voiceclap_backend": "audio_only_exact_weights",
+            "voiceclap_fallback_reason": "",
+            "licking_shadow_only": True,
+            "licking_shadow_decision_authority": False,
+            **licking_shadow,
+            "samples": rows,
+            "semantic_sample24_reuse": {
+                "status": "EXACT_SHARED_AUDIO_ONLY",
+                "full_track_decode_once": True,
+                "sample_grid": "linspace_24x2s",
+            },
+        }
         out[str(path)] = {
             "engine": "laion_vocal_burst_v2_specific_licking",
-            "duration": dur,
+            "duration": float(dur),
             "sample_count": len(rows),
             "window_seconds": LAION_WIN,
-            "licking_mean": float(licking.mean()),
-            "licking_max": float(licking.max()),
+            "licking_mean": float(licking.mean()) if len(licking) else 0.0,
+            "licking_max": float(licking.max()) if len(licking) else 0.0,
             "licking_top3_mean": _mean_top3(licking),
-            "mouth_mean": float(mouth.mean()),
-            "mouth_max": float(mouth.max()),
+            "mouth_mean": float(mouth.mean()) if len(mouth) else 0.0,
+            "mouth_max": float(mouth.max()) if len(mouth) else 0.0,
             "mouth_top3_mean": _mean_top3(mouth),
             "licking_hits_ge_0_005": int(np.sum(licking >= 0.005)),
             "licking_hits_ge_0_01": int(np.sum(licking >= 0.01)),
             "windows": rows,
+            "vocal_gate_reuse": vocal_reuse,
         }
 
     del mlp, vc

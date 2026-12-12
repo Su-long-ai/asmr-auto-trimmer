@@ -1,12 +1,12 @@
 {
   "schema": "asmr_auto_trimmer_release_manifest_v2",
-  "version": "0.7.3",
-  "base_git_commit": "b5be0c4",
-  "release_line": "Boundary Refiner",
-  "display_name": "ASMR Auto Trimmer v0.7.3 (Selectable Album Output)",
-  "default_mode": "standard",
+  "version": "0.7.4",
+  "base_git_commit": "6e268473ac3e4d2bc81089c5e9f7f76e81b3dbf4",
+  "release_line": "NextGen Continuous Good Segments",
+  "display_name": "ASMR Auto Trimmer v0.7.4 (NextGen Continuous Good Segments)",
+  "default_mode": "nextgen",
   "bootstrap": {
-    "runtime_release_url": "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.3/runtime-v0.7.3.zip",
+    "runtime_release_url": "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.4/runtime-v0.7.4.zip",
     "managed_runtime_root": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/0.7.2 (legacy 0.7.0 root reused in-place when present)",
     "reuse_profile": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/reuse-profile.env",
     "external_asset_env": [
@@ -152,7 +152,7 @@
       ],
       "pipeline_status": "OK"
     },
-    "production_release": "v0.7.3 Selectable Album Output",
+    "production_release": "v0.7.4 NextGen Continuous Good Segments",
     "rc1_additional_two_source_packaged_ab": {
       "truth_s": 108.0,
       "v11_duration_weighted_accuracy": 0.24797222222222542,
@@ -379,6 +379,148 @@
         "tracks_kept_in_both_mode": true
       },
       "core_audio_policy_diff_vs_v0.7.2": "ZERO"
+    },
+    "v074_long_track_fast": {
+      "scope": "standard mode products >= 1200 seconds",
+      "legacy_short_track_path_unchanged": true,
+      "primary_authority": "existing CUDA/no-VAD Base -> Small",
+      "secondary_authority": "existing CPU-int8/VAD Base -> Small",
+      "small_verification_sequential": true,
+      "single_combined_speech_render": true,
+      "post_edit_verification": "local joins only",
+      "rollback_env": [
+        "ASMR_LONG_TRACK_FAST=0",
+        "ASMR_LONG_TRACK_PARALLEL_DISCOVERY=0"
+      ],
+      "live_launcher_logs": true,
+      "timing_telemetry": true,
+      "final_cleanup_short_edit_cap": 3,
+      "final_cleanup_long_edit_cap": 4,
+      "final_cleanup_mandatory_final_verify": true,
+      "real_89min_old_v073": {
+        "status": "ERROR",
+        "elapsed_s_approx": 978,
+        "error": "standard fast speech audit exhausted adaptive full-track passes; 4 dense-speech candidates remain"
+      },
+      "real_long_first_v074_sequential_probe": {
+        "status": "ERROR_AFTER_POST_AUDIT",
+        "note": "long speech post-audit converged; legacy final cleanup stopped one confirmed discontinuity before convergence"
+      },
+      "real_final_cleanup_extension_probe": {
+        "status": "PASS",
+        "remaining_cut_s": [
+          2072.5,
+          2100.0
+        ],
+        "removed_s": 27.5,
+        "elapsed_s": 51.225,
+        "join_removed_s": 0.0,
+        "converged": true
+      },
+      "parallel_real_benchmark": "RUNNING",
+      "policy_regression": {
+        "tests": 72,
+        "fail": 0,
+        "error": 0,
+        "skip": 1
+      },
+      "long_fast_structural_tests": 4,
+      "final_cleanup_budget_tests": 3,
+      "status": "PENDING_PARALLEL_BENCHMARK"
+    },
+    "v074_long_track_final_fresh_e2e": {
+      "source_duration_s": 5352.213333,
+      "fresh_output_directory": "D:/ASMR/_V074_SPEED_FINAL_FRESH_20261211",
+      "elapsed_s": 1004.2,
+      "elapsed_human": "16m44s",
+      "status": "PASS",
+      "ok": 1,
+      "rejected": 0,
+      "failed": 0,
+      "final_duration_s": 3132.06,
+      "old_same_input_baseline": {
+        "elapsed_s": 1466.0,
+        "status": "FAILED_NEAR_FINAL_CLEANUP",
+        "wall_reduction_fraction": 0.315007
+      },
+      "v12_fulltrack": {
+        "old_s": 373.1,
+        "new_s": 116.3,
+        "decision_parity": "890/890",
+        "production_cut_geometry_equal": true
+      },
+      "post_audit": {
+        "total_s": 502.534905,
+        "base_discovery_wall_s": 220.861605,
+        "primary_verify_s": 77.190875,
+        "secondary_verify_s": 12.554094,
+        "render_s": 101.830203,
+        "join_verify_s": 67.788227,
+        "speech_removed_s": 677.62,
+        "join_removed_s": 15.52
+      },
+      "final_cleanup": {
+        "engine": "final_quiet_auditok_discontinuity_proxy_converge_v1",
+        "passes": 2,
+        "total_s": 84.823179,
+        "removed_s": 368.7,
+        "single_pass_default": false,
+        "single_pass_rejected_reason": "real baseline missed a later-pass ~60 s low-value region"
+      },
+      "final_gates": {
+        "clap_batch": 16,
+        "clap_batch8_vs16_max_numeric_delta": 0.0,
+        "semantic_vocal_sample24_reuse": "EXACT_SHARED_AUDIO_ONLY",
+        "vocal_worker_skipped_nonboundary": true
+      },
+      "cpu_residual_thread_ab": {
+        "production_threads": 6,
+        "threads_6_wall_s": 36.429537,
+        "threads_12_wall_s": 36.181055,
+        "threads_12_candidate_parity": false,
+        "threads_18_wall_s": 36.735274,
+        "threads_18_candidate_parity": true,
+        "decision": "KEEP_6_THREADS"
+      },
+      "critical_regression": {
+        "long_track_fast_tests": "9/9 PASS",
+        "v11_reuse": "1/1 PASS",
+        "final_gate_reuse": "4/4 PASS",
+        "verify_install": "VERIFY_OK"
+      }
+    },
+    "v074_nextgen_product": {
+      "labeled_segments": 422,
+      "unique_sources": 98,
+      "exact_oof_sourcewide_dp": {
+        "duration_weighted_accuracy": 0.8651230142135065,
+        "keep_recall": 0.9121382301283634,
+        "delete_recall": 0.8174032091003886,
+        "targets": "PASS_85_90_80"
+      },
+      "real_cold_75p8min_decision_s": 28.7,
+      "real_cached_89p2min_plan_s": 1.25,
+      "real_89p2min_engine_smoke": {
+        "returncode": 0,
+        "ok": 1,
+        "rejected": 0,
+        "failed": 0,
+        "wall_s": 20.56,
+        "decision_s": 4.1,
+        "flac_render_s": 13.1,
+        "keep_segments": 41
+      },
+      "m4a_geometry_abs_error_s": 0.000194,
+      "relevant_regression_tests": "48/48 PASS",
+      "fresh_extracted_runtime_verify": "VERIFY_OK",
+      "packaged_assets_present": true,
+      "default_gui_mode": "nextgen",
+      "single_track_formats": [
+        "flac",
+        "wav",
+        "m4a",
+        "mp3"
+      ]
     }
   },
   "privacy": {
@@ -570,5 +712,23 @@
   },
   "created_at_local": "2026-12-05T18:13:34+08:00",
   "candidate_status": "PRODUCTION",
-  "promotion_status": "PRODUCTION"
+  "promotion_status": "PRODUCTION",
+  "nextgen_product_policy": {
+    "authority": "PRODUCTION_DEFAULT_OOF_GATED",
+    "architecture": "M2D decision features -> frozen dual preference heads -> 2/6/12s local + 60s relative context -> exact global DP -> one source render",
+    "selector": {
+      "alpha_local": 0.15,
+      "alpha_interval": 0.85,
+      "beta_contrast60": 0.25,
+      "bias": 0.25,
+      "segment_cost": 4.0,
+      "min_keep_s": 6.0
+    },
+    "heads_npz_sha256": "b0552bf75e4628f394f2f499ad8be5ce77b51474dff55e6282d54dce1e24dba8",
+    "heads_meta_sha256": "e3e6554039766a133b6da2e8bb8e52bbbe38be3b1fe963c89e56a4667e26e005",
+    "legacy_fallback_modes": [
+      "standard",
+      "aggressive"
+    ]
+  }
 }

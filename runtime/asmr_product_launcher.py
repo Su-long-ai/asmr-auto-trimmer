@@ -13,7 +13,7 @@ AUDIO_EXTS={".wav",".flac",".mp3",".m4a",".aac",".ogg",".opus",".wma"}
 
 def main():
     root=tk.Tk()
-    root.title("ASMR Auto Trimmer v0.4.0 · V10")
+    root.title("ASMR Auto Trimmer · NextGen")
     root.geometry("900x620")
     root.minsize(760,520)
 
@@ -25,20 +25,28 @@ def main():
     tk.Label(top,text="ASMR Auto Trimmer",font=("Segoe UI",16,"bold")).pack(anchor="w")
     tk.Label(
         top,
-        text="V10 machine-only pipeline · Standard mode is recommended",
+        text="NextGen continuous-good-segment pipeline · Standard remains available as fallback",
         fg="#555",
     ).pack(anchor="w",pady=(2,0))
 
     controls=tk.Frame(root)
     controls.pack(fill="x",padx=12,pady=6)
 
-    mode_var=tk.StringVar(value="standard")
+    mode_var=tk.StringVar(value="nextgen")
     ttk.Label(controls,text="Mode").pack(side="left")
     mode_box=ttk.Combobox(
         controls,textvariable=mode_var,
-        values=["standard","aggressive"],state="readonly",width=14
+        values=["standard","aggressive","nextgen"],state="readonly",width=14
     )
     mode_box.pack(side="left",padx=(6,16))
+
+    format_var=tk.StringVar(value="flac")
+    ttk.Label(controls,text="NextGen format").pack(side="left")
+    format_box=ttk.Combobox(
+        controls,textvariable=format_var,
+        values=["flac","wav","m4a","mp3"],state="readonly",width=8
+    )
+    format_box.pack(side="left",padx=(6,16))
 
     listbox=tk.Listbox(root,selectmode=tk.EXTENDED,height=11)
     listbox.pack(fill="x",padx=12,pady=6)
@@ -114,7 +122,9 @@ def main():
 
         def worker():
             try:
-                trim.batch(selected,log=emit,mode=mode)
+                trim.batch(
+                    selected,log=emit,mode=mode,output_format=format_var.get()
+                )
             except Exception as exc:
                 emit(f"ERROR: {type(exc).__name__}: {exc}")
                 root.after(0,lambda:messagebox.showerror("Processing failed",str(exc)))

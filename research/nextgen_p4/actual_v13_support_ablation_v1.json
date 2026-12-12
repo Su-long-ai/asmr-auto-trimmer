@@ -1,0 +1,136 @@
+{
+  "schema": "asmr_nextgen_actual_v13_support_ablation_v1",
+  "authority": "RUNTIME_GEOMETRY_STRUCTURAL_SUPPORT_ABLATION",
+  "counts": {
+    "v12_fires": 14,
+    "v13_fires": 20,
+    "v13_supported_windows": 6,
+    "v13_consensus_regions": 3
+  },
+  "results": {
+    "nextgen": {
+      "accuracy": 0.8625050601328073,
+      "keep_recall": 0.9080430726075119,
+      "delete_recall": 0.8156730924872206,
+      "keep_s": 2887.3199032258076,
+      "delete_s": 2807.5439999999985,
+      "correct_keep_s": 2621.8108365259864,
+      "correct_delete_s": 2290.03809677394
+    },
+    "v12": {
+      "accuracy": 0.8630318505971589,
+      "keep_recall": 0.9080430726075119,
+      "delete_recall": 0.8167416420807444,
+      "keep_s": 2887.3199032258076,
+      "delete_s": 2807.5439999999985,
+      "correct_keep_s": 2621.8108365259864,
+      "correct_delete_s": 2293.03809677394
+    },
+    "v12_v13_all": {
+      "accuracy": 0.863641216882901,
+      "keep_recall": 0.9025886226458403,
+      "delete_recall": 0.8235871269600553,
+      "keep_s": 2887.3199032258076,
+      "delete_s": 2807.5439999999985,
+      "correct_keep_s": 2606.0620945905025,
+      "correct_delete_s": 2312.2570967739402
+    },
+    "v12_v13_supported_union": {
+      "accuracy": 0.8630318505971589,
+      "keep_recall": 0.9080430726075119,
+      "delete_recall": 0.8167416420807444,
+      "keep_s": 2887.3199032258076,
+      "delete_s": 2807.5439999999985,
+      "correct_keep_s": 2621.8108365259864,
+      "correct_delete_s": 2293.03809677394
+    },
+    "v12_v13_consensus_overlap": {
+      "accuracy": 0.8630318505971589,
+      "keep_recall": 0.9080430726075119,
+      "delete_recall": 0.8167416420807444,
+      "keep_s": 2887.3199032258076,
+      "delete_s": 2807.5439999999985,
+      "correct_keep_s": 2621.8108365259864,
+      "correct_delete_s": 2293.03809677394
+    }
+  },
+  "bootstrap_pass_rates": {
+    "nextgen": {
+      "accuracy_ge_0_85": 0.6219,
+      "keep_ge_0_90": 0.53534,
+      "delete_ge_0_80": 0.69974,
+      "all_three": 0.33972
+    },
+    "v12": {
+      "accuracy_ge_0_85": 0.62866,
+      "keep_ge_0_90": 0.53534,
+      "delete_ge_0_80": 0.71348,
+      "all_three": 0.34722
+    },
+    "v12_v13_all": {
+      "accuracy_ge_0_85": 0.63824,
+      "keep_ge_0_90": 0.48652,
+      "delete_ge_0_80": 0.80024,
+      "all_three": 0.36028
+    },
+    "v12_v13_supported_union": {
+      "accuracy_ge_0_85": 0.62866,
+      "keep_ge_0_90": 0.53534,
+      "delete_ge_0_80": 0.71348,
+      "all_three": 0.34722
+    },
+    "v12_v13_consensus_overlap": {
+      "accuracy_ge_0_85": 0.62866,
+      "keep_ge_0_90": 0.53534,
+      "delete_ge_0_80": 0.71348,
+      "all_three": 0.34722
+    }
+  },
+  "support_pairs": [
+    {
+      "source": "D:\\ASMR\\RJ250582\\01 MP3版\\05_耳奥を抉られ、もて遊ばれる.mp3",
+      "left": [
+        555.0,
+        567.0
+      ],
+      "right": [
+        561.0,
+        573.0
+      ],
+      "overlap": [
+        561.0,
+        567.0
+      ]
+    },
+    {
+      "source": "D:\\ASMR\\RJ250582\\01 MP3版\\05_耳奥を抉られ、もて遊ばれる.mp3",
+      "left": [
+        633.0,
+        645.0
+      ],
+      "right": [
+        639.0,
+        651.0
+      ],
+      "overlap": [
+        639.0,
+        645.0
+      ]
+    },
+    {
+      "source": "D:\\ASMR\\RJ352004\\mp3版\\01_ランダム舐め責め編\\11_ 両首筋舐め.mp3",
+      "left": [
+        207.0,
+        219.0
+      ],
+      "right": [
+        213.0,
+        225.0
+      ],
+      "overlap": [
+        213.0,
+        219.0
+      ]
+    }
+  ]
+}

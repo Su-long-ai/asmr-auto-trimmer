@@ -1,0 +1,32 @@
+{
+  "schema": "asmr_nextgen_runtime_heads_v1",
+  "authority": "FINAL_FIT_AFTER_ARCHITECTURE_SELECTION_NOT_EVALUATION_EVIDENCE",
+  "interval_training": {
+    "rows": 433,
+    "keep": 171,
+    "delete": 262,
+    "pca": 64,
+    "C": 1.0
+  },
+  "window_training": {
+    "rows": 5257,
+    "keep": 2720,
+    "delete": 2537,
+    "pca_each": 64,
+    "used_each": 32,
+    "C": 0.1
+  },
+  "selector": {
+    "alpha_local": 0.15,
+    "alpha_interval": 0.85,
+    "beta_contrast60": 0.25,
+    "bias": 0.25,
+    "segment_cost": 4.0,
+    "min_keep_s": 6.0
+  },
+  "training_sources": {
+    "interval_sha256": "196bda568c3f32884fc9509e345ce43ec8157341290274f83198bc68b1b201f4",
+    "window_sha256": "ecd1df1e558b6efd6c253f0ff5982aacbac80931576e84e42c9ab06eea2f5e72"
+  },
+  "elapsed_s": 3.0784285068511963
+}

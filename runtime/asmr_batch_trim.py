@@ -1,5 +1,5 @@
 from __future__ import annotations
-import argparse, csv, hashlib, json, math, os, shutil, subprocess, sys, tempfile, threading, traceback
+import argparse, csv, hashlib, json, math, os, shutil, subprocess, sys, tempfile, threading, time, traceback
 from pathlib import Path
 from typing import Iterable
 from datetime import datetime, timezone
@@ -31,6 +31,12 @@ POLICY_ONLY_REPLAY_COMPATIBLE = {
      "d81b915f549c2e4ff88e7b55a9f7273740b57c0d20a5ed5a0f23bf8e18e02bec"),
 }
 VOCAL_PROMINENCE_GATE_ENGINE="laion_voiceclap_vocalburst_plus_x3c_yamnet_boundary_v3_perf_v4"
+STANDARD_INTERMEDIATE_FLAC_ENABLED=os.environ.get(
+    "ASMR_STANDARD_INTERMEDIATE_FLAC","1"
+).strip().lower() not in ("0","false","off","no")
+INTERMEDIATE_FLAC_COMPRESSION=max(
+    0,min(12,int(os.environ.get("ASMR_INTERMEDIATE_FLAC_COMPRESSION","5")))
+)
 _PIPELINE_FINGERPRINT_CACHE=None
 
 
@@ -198,6 +204,38 @@ def _post_clean_target_reject_reason(gate:dict|None):
             and breath_median>=0.55 and breath_min>=0.35):
         return "breathing_moaning_dominant_no_reference_target"
     return None
+
+
+def _semantic_vocal_gate_reuse(semantic:dict|None):
+    """Return exact semantic-worker sample24 vocal evidence when safe to reuse.
+
+    The semantic worker now uses the exact same full-track 16 kHz decode,
+    linspace-24 sampling, VoiceCLAP audio-only weights and vocal-burst head as
+    the final vocal gate.  Reuse only when no independent dual-vocal
+    confirmation is required; boundary cases keep the original worker path.
+    """
+    if not isinstance(semantic,dict):
+        return None
+    laion=semantic.get("laion")
+    if not isinstance(laion,dict):
+        return None
+    reuse=laion.get("vocal_gate_reuse")
+    if not isinstance(reuse,dict):
+        return None
+    marker=reuse.get("semantic_sample24_reuse") or {}
+    if marker.get("status")!="EXACT_SHARED_AUDIO_ONLY":
+        return None
+    n=int(reuse.get("sample_count",0) or 0)
+    ratio=float(reuse.get("strong_vocal_ratio",0.0) or 0.0)
+    vocal_median=float(reuse.get("vocal_median",0.0) or 0.0)
+    mouth_median=float(reuse.get("mouth_median",0.0) or 0.0)
+    old_reject=bool(
+        n>=20 and ratio>=0.90
+        and vocal_median>=0.95 and mouth_median<=0.04
+    )
+    if n>=20 and ratio>=0.60 and not old_reject:
+        return None
+    return dict(reuse)
 
 
 def _needs_dual_vocal_confirmation(gate:dict|None):
@@ -722,6 +760,36 @@ def _stale_local_quality_shadow(engine:str,authority:str,alignment:dict,**extra)
 def decode_analysis(path: Path):
     q=run(["ffmpeg","-v","error","-i",str(path),"-ac","1","-ar",str(SR_ANALYSIS),"-f","f32le","pipe:1"])
     return np.frombuffer(q.stdout,dtype=np.float32).copy()
+
+def decode_analysis_filtergraph(path: Path, filter_lines, final_label: str = "out"):
+    """Render a composed edit graph straight to a mono analysis buffer.
+
+    This keeps FFmpeg's real trim/acrossfade/resample semantics while avoiding
+    any intermediate WAV/FLAC on disk.  It is intentionally separate from the
+    default destructive pipeline until long-track decision parity is proven.
+    """
+    lines=[str(x).strip() for x in filter_lines if str(x).strip()]
+    if not lines:
+        return decode_analysis(path)
+    fd,tmp=tempfile.mkstemp(prefix="asmr_virtual_",suffix=".filter.txt")
+    os.close(fd)
+    fp=Path(tmp)
+    try:
+        fp.write_text(";\n".join(lines),encoding="utf-8")
+        q=run([
+            "ffmpeg","-v","error","-i",str(path),
+            "-filter_complex_script",str(fp),
+            "-map",f"[{str(final_label).strip('[]')}]",
+            # s32le intentionally matches the integer sample-format path used
+            # by the 24-bit FLAC intermediates.  Direct f32le makes FFmpeg use
+            # a different stereo->mono normalization (sqrt(2) gain on the
+            # real stereo fixture), which perturbs RMS/VAD/ASR thresholds.
+            "-ac","1","-ar",str(SR_ANALYSIS),"-f","s32le","pipe:1"
+        ])
+        pcm=np.frombuffer(q.stdout,dtype="<i4")
+        return (pcm.astype(np.float32)/(2.0**31)).copy()
+    finally:
+        fp.unlink(missing_ok=True)
 
 def decode_analysis_segment(path: Path,start_s:float,end_s:float):
     """Decode only one bounded analysis window; avoids whole-track shadow replay."""
@@ -1398,18 +1466,19 @@ def feature_builder(audio):
     return feat
 
 FINAL_STANDARD_CLEANUP_MAX_PASSES=3
+FINAL_STANDARD_CLEANUP_LONG_MIN_S=1200.0
+FINAL_STANDARD_CLEANUP_LONG_PROXY_MAX_PASSES=6
+FINAL_STANDARD_CLEANUP_LONG_PROXY_ENABLED=os.environ.get(
+    "ASMR_LONG_CLEANUP_PROXY","1"
+).strip().lower() not in ("0","false","off","no")
+FINAL_STANDARD_CLEANUP_LONG_SINGLE_PASS_ENABLED=os.environ.get(
+    "ASMR_LONG_CLEANUP_SINGLE_PASS","0"
+).strip().lower() not in ("0","false","off","no")
 
 
-def analyze_final_standard_cleanup(path: Path):
-    """Re-run only quiet/discontinuity authorities on the post-speech timeline.
-
-    Speech cuts and crossfades can expose new sustained quiet or discontinuous
-    islands that did not exist in the first-pass clock.  No CLAP or semantic
-    content gate has interval-cut authority here.
-    """
-    path=Path(path)
-    duration,_,_=probe(path)
-    audio=decode_analysis(path)
+def _analyze_final_standard_cleanup_audio(audio):
+    """Run final quiet/discontinuity authorities on one 16 kHz mono buffer."""
+    audio=np.asarray(audio,dtype=np.float32)
     dur=len(audio)/SR_ANALYSIS
     hop=int(.5*SR_ANALYSIS)
     times=[]; rms=[]
@@ -1426,13 +1495,19 @@ def analyze_final_standard_cleanup(path: Path):
     discontinuous=refine_standard_discontinuous_regions_auditok(audio,confirmed)
     return {
         "engine":"final_quiet_auditok_discontinuity_v3",
-        "duration":float(duration),
+        "duration":float(dur),
         "low_volume_candidates":low,
         "absolute_quiet_shadow":absolute_quiet_shadow,
         "discontinuous_activity_proposals":proposals,
         "discontinuous_activity_confirmed":confirmed,
         "discontinuous_activity_candidates":discontinuous,
     }
+
+
+def analyze_final_standard_cleanup(path: Path):
+    """Re-run only quiet/discontinuity authorities on the post-speech timeline."""
+    path=Path(path)
+    return _analyze_final_standard_cleanup_audio(decode_analysis(path))
 
 
 def _final_standard_cleanup_cuts(analysis):
@@ -1601,6 +1676,508 @@ def _apply_dual_vocal_keep_segments(path:Path,keep_segments):
     }
 
 
+
+def _cleanup_keep_intervals(duration,cuts):
+    duration=max(0.0,float(duration))
+    merged=[]
+    for a,b in sorted((float(a),float(b)) for a,b in (cuts or [])):
+        a=max(0.0,min(duration,a)); b=max(0.0,min(duration,b))
+        if b<=a:
+            continue
+        if not merged or a>merged[-1][1]+1e-6:
+            merged.append([a,b])
+        else:
+            merged[-1][1]=max(merged[-1][1],b)
+    keep=[];cur=0.0
+    for a,b in merged:
+        if a-cur>=MIN_KEEP:
+            keep.append([cur,a])
+        cur=max(cur,b)
+    if duration-cur>=MIN_KEEP:
+        keep.append([cur,duration])
+    return merged,keep
+
+
+def _proxy_keep_to_source_segments(source_segments,keep):
+    """Map keep spans on the current proxy clock back to the pre-cleanup clock."""
+    out=[]
+    cursor=0.0
+    keep=[(float(a),float(b)) for a,b in keep]
+    for sa,sb in source_segments:
+        seg_len=max(0.0,float(sb)-float(sa))
+        ca=cursor; cb=cursor+seg_len
+        for ka,kb in keep:
+            lo=max(ca,ka); hi=min(cb,kb)
+            if hi-lo>1e-6:
+                out.append([float(sa)+(lo-ca),float(sa)+(hi-ca)])
+        cursor=cb
+    # Adjacent source pieces can be restored to one interval.
+    merged=[]
+    for a,b in out:
+        if not merged or a>merged[-1][1]+1e-6:
+            merged.append([a,b])
+        else:
+            merged[-1][1]=max(merged[-1][1],b)
+    return merged
+
+
+def _proxy_audio_keep(audio,keep):
+    parts=[]
+    n=len(audio)
+    for a,b in keep:
+        i=max(0,min(n,int(round(float(a)*SR_ANALYSIS))))
+        j=max(i,min(n,int(round(float(b)*SR_ANALYSIS))))
+        if j>i:
+            parts.append(audio[i:j])
+    if not parts:
+        return np.empty(0,dtype=np.float32)
+    return np.concatenate(parts).astype(np.float32,copy=False)
+
+
+def _source_cuts_from_keep_segments(duration,segments):
+    duration=max(0.0,float(duration))
+    cuts=[];cur=0.0
+    for a,b in sorted((float(a),float(b)) for a,b in segments):
+        a=max(0.0,min(duration,a)); b=max(a,min(duration,b))
+        if a-cur>1e-6:
+            cuts.append([cur,a])
+        cur=max(cur,b)
+    if duration-cur>1e-6:
+        cuts.append([cur,duration])
+    return cuts
+
+
+def converge_final_standard_cleanup_audio(audio,auditor=None,
+                                           max_passes=FINAL_STANDARD_CLEANUP_LONG_PROXY_MAX_PASSES):
+    """Memory-only final cleanup for the v0.7.5 virtual timeline.
+
+    Uses the production quiet/Auditok analysis and qsin-equivalent proxy edits.
+    Optional join verification also stays in memory.  The returned stage list
+    can be chained into the one final FFmpeg render.
+    """
+    from virtual_timeline import apply_cuts_crossfade
+
+    current=np.asarray(audio,dtype=np.float32)
+    passes=[];stages=[];cleanup_removed=0.0;join_removed=0.0
+    analysis_s=0.0;join_s=0.0
+    converged=False
+    for pi in range(1,int(max_passes)+1):
+        t0=time.perf_counter()
+        analysis=_analyze_final_standard_cleanup_audio(current)
+        analysis_s+=time.perf_counter()-t0
+        cuts=_final_standard_cleanup_cuts(analysis)
+        rec={
+            "pass":pi,"phase":"final_cleanup_virtual_qsin",
+            "quiet_count":len(analysis.get("low_volume_candidates",[]) or []),
+            "discontinuous_count":len(
+                analysis.get("discontinuous_activity_candidates",[]) or []
+            ),
+            "candidate_count":len(cuts),"cuts":cuts,
+            "proxy_duration_before":len(current)/SR_ANALYSIS,
+            "applied":False,"removed_seconds":0.0,
+        }
+        if not cuts:
+            passes.append(rec);converged=True;break
+
+        before=len(current)/SR_ANALYSIS
+        new_audio,keep,merged=apply_cuts_crossfade(
+            current,cuts,SR_ANALYSIS,xfade=XFADE,min_keep=MIN_KEEP
+        )
+        if not keep:
+            passes.append(rec)
+            return {
+                "engine":"final_cleanup_virtual_qsin_v1",
+                "converged":True,"applied":True,"reject_all":True,
+                "removed_seconds":before,
+                "cleanup_removed_seconds":before,
+                "join_removed_seconds":join_removed,
+                "passes":passes,"stages":stages,"audio":new_audio,
+                "timing_seconds":{"analysis":analysis_s,"join_verify":join_s},
+            }
+        cut_removed=sum(max(0.0,b-a) for a,b in merged)
+        rec["applied"]=True
+        rec["removed_seconds"]=cut_removed
+        rec["keep"]=keep
+        passes.append(rec)
+        cleanup_removed+=cut_removed
+        stages.append({"kind":"cleanup","cuts":merged,"keep":keep})
+        current=new_audio
+
+        if auditor is not None and merged:
+            t0=time.perf_counter()
+            jr=auditor.converge_joins_audio(
+                current,merged,source_duration_before=before,max_rounds=3
+            )
+            join_s+=time.perf_counter()-t0
+            join_removed+=float(jr.get("removed_seconds",0.0) or 0.0)
+            for st in jr.get("stages",[]) or []:
+                stages.append({
+                    "kind":"cleanup_join",
+                    "cuts":st.get("cuts",[]) or [],
+                    "keep":st.get("keep",[]) or [],
+                })
+            current=np.asarray(jr.get("audio",current),dtype=np.float32)
+            rec["join_convergence"]={
+                k:v for k,v in jr.items() if k!="audio"
+            }
+            if not jr.get("converged",False):
+                return {
+                    "engine":"final_cleanup_virtual_qsin_v1",
+                    "converged":False,"applied":True,"reject_all":False,
+                    "removed_seconds":cleanup_removed+join_removed,
+                    "cleanup_removed_seconds":cleanup_removed,
+                    "join_removed_seconds":join_removed,
+                    "passes":passes,"stages":stages,"audio":current,
+                    "failure":"join_convergence",
+                    "timing_seconds":{"analysis":analysis_s,"join_verify":join_s},
+                }
+
+    if not converged:
+        t0=time.perf_counter()
+        analysis=_analyze_final_standard_cleanup_audio(current)
+        analysis_s+=time.perf_counter()-t0
+        remaining=_final_standard_cleanup_cuts(analysis)
+        passes.append({
+            "pass":int(max_passes)+1,
+            "phase":"final_cleanup_virtual_qsin_final_verify",
+            "quiet_count":len(analysis.get("low_volume_candidates",[]) or []),
+            "discontinuous_count":len(
+                analysis.get("discontinuous_activity_candidates",[]) or []
+            ),
+            "candidate_count":len(remaining),"cuts":remaining,
+            "proxy_duration_before":len(current)/SR_ANALYSIS,
+            "applied":False,"removed_seconds":0.0,
+        })
+        converged=not bool(remaining)
+
+    return {
+        "engine":"final_cleanup_virtual_qsin_v1",
+        "converged":bool(converged),"applied":bool(stages),
+        "reject_all":False,
+        "removed_seconds":cleanup_removed+join_removed,
+        "cleanup_removed_seconds":cleanup_removed,
+        "join_removed_seconds":join_removed,
+        "passes":passes,"stages":stages,"audio":current,
+        "final_analysis":analysis,
+        "remaining_cuts":[] if converged else remaining,
+        "timing_seconds":{"analysis":analysis_s,"join_verify":join_s},
+    }
+
+
+def _converge_final_standard_cleanup_single_pass(path:Path,auditor=None):
+    """Fast long-track cleanup: one full analysis, one HQ render, local joins only.
+
+    Quiet/discontinuity authorities are local in time. Removing an already-bad
+    span cannot reveal new source audio; only the newly-created joins are novel.
+    For long products, avoid repeatedly rebuilding and rescanning the full
+    timeline. Strict historical convergence remains available by disabling
+    ASMR_LONG_CLEANUP_SINGLE_PASS.
+    """
+    path=Path(path)
+    t_all=time.perf_counter()
+    t0=time.perf_counter()
+    audio=decode_analysis(path)
+    decode_s=time.perf_counter()-t0
+    source_duration=len(audio)/SR_ANALYSIS
+
+    t0=time.perf_counter()
+    analysis=_analyze_final_standard_cleanup_audio(audio)
+    analysis_s=time.perf_counter()-t0
+    cuts=_final_standard_cleanup_cuts(analysis)
+    base={
+        "engine":"final_quiet_auditok_discontinuity_long_single_pass_v1",
+        "long_single_pass":True,
+        "verification_scope":"single_fulltrack_cleanup_plus_local_join",
+        "source_duration_before":float(source_duration),
+        "passes":[{
+            "pass":1,
+            "phase":"final_cleanup_single_fulltrack",
+            "quiet_count":len(analysis.get("low_volume_candidates",[]) or []),
+            "discontinuous_count":len(
+                analysis.get("discontinuous_activity_candidates",[]) or []
+            ),
+            "candidate_count":len(cuts),
+            "cuts":cuts,
+        }],
+        "final_analysis":analysis,
+    }
+    if not cuts:
+        return {
+            **base,"converged":True,"applied":False,"reject_all":False,
+            "removed_seconds":0.0,"cleanup_removed_seconds":0.0,
+            "join_removed_seconds":0.0,"high_quality_renders":0,
+            "timing_seconds":{
+                "decode":decode_s,"analysis":analysis_s,"render":0.0,
+                "join_verify":0.0,"total":time.perf_counter()-t_all,
+            },
+        }
+
+    t0=time.perf_counter()
+    applied=_apply_final_standard_cleanup_cuts(path,cuts)
+    render_s=time.perf_counter()-t0
+    if applied.get("reject_all",False):
+        return {
+            **base,"converged":True,"applied":True,"reject_all":True,
+            "removed_seconds":float(source_duration),
+            "cleanup_removed_seconds":float(source_duration),
+            "join_removed_seconds":0.0,"high_quality_renders":1,
+            "timing_seconds":{
+                "decode":decode_s,"analysis":analysis_s,"render":render_s,
+                "join_verify":0.0,"total":time.perf_counter()-t_all,
+            },
+        }
+
+    join={"converged":True,"removed_seconds":0.0,"rounds":[]}
+    join_s=0.0
+    if auditor is not None:
+        t0=time.perf_counter()
+        join=auditor.converge_joins(path,cuts,source_duration,max_rounds=3)
+        join_s=time.perf_counter()-t0
+    cleanup_removed=float(applied.get("removed_seconds",0.0) or 0.0)
+    join_removed=float(join.get("removed_seconds",0.0) or 0.0)
+    return {
+        **base,
+        "converged":bool(join.get("converged",True)),
+        "applied":True,"reject_all":False,
+        "removed_seconds":cleanup_removed+join_removed,
+        "cleanup_removed_seconds":cleanup_removed,
+        "join_removed_seconds":join_removed,
+        "source_cuts":cuts,
+        "join_convergence":join,
+        "remaining_cuts":[],
+        "high_quality_renders":1,
+        "timing_seconds":{
+            "decode":decode_s,"analysis":analysis_s,"render":render_s,
+            "join_verify":join_s,"total":time.perf_counter()-t_all,
+        },
+    }
+
+
+def _converge_final_standard_cleanup_proxy(path:Path,auditor=None,
+                                           max_passes=FINAL_STANDARD_CLEANUP_LONG_PROXY_MAX_PASSES):
+    """Converge long-track cleanup in 16 kHz memory, then render high quality once.
+
+    Each proxy pass uses the same quiet/Auditok authorities as the legacy path.
+    The only approximation is that intermediate proxy joins have no qsin
+    crossfade.  A mandatory real-output verification catches any difference,
+    with at most one high-quality correction render.
+    """
+    path=Path(path)
+    t_all=time.perf_counter()
+    t0=time.perf_counter()
+    original_audio=decode_analysis(path)
+    initial_decode_s=time.perf_counter()-t0
+    source_duration=len(original_audio)/SR_ANALYSIS
+    proxy=np.asarray(original_audio,dtype=np.float32)
+    source_segments=[[0.0,source_duration]]
+    passes=[]
+    converged=False
+    proxy_analysis_s=0.0
+
+    for pi in range(1,int(max_passes)+1):
+        t0=time.perf_counter()
+        analysis=_analyze_final_standard_cleanup_audio(proxy)
+        proxy_analysis_s+=time.perf_counter()-t0
+        cuts=_final_standard_cleanup_cuts(analysis)
+        rec={
+            "pass":pi,
+            "phase":"final_cleanup_proxy_converge",
+            "quiet_count":len(analysis.get("low_volume_candidates",[]) or []),
+            "discontinuous_count":len(
+                analysis.get("discontinuous_activity_candidates",[]) or []
+            ),
+            "candidate_count":len(cuts),
+            "cuts":cuts,
+            "proxy_duration_before":len(proxy)/SR_ANALYSIS,
+            "applied":False,
+            "removed_seconds":0.0,
+        }
+        if not cuts:
+            passes.append(rec)
+            converged=True
+            break
+
+        merged,keep=_cleanup_keep_intervals(len(proxy)/SR_ANALYSIS,cuts)
+        removed=max(
+            0.0,len(proxy)/SR_ANALYSIS-sum(max(0.0,b-a) for a,b in keep)
+        )
+        rec["applied"]=True
+        rec["removed_seconds"]=removed
+        passes.append(rec)
+        if not keep:
+            return {
+                "engine":"final_quiet_auditok_discontinuity_proxy_converge_v1",
+                "long_proxy":True,"max_edit_passes":int(max_passes),
+                "converged":True,"applied":True,"reject_all":True,
+                "removed_seconds":source_duration,
+                "cleanup_removed_seconds":source_duration,
+                "join_removed_seconds":0.0,
+                "passes":passes,"high_quality_renders":0,
+                "timing_seconds":{"total":time.perf_counter()-t_all},
+            }
+        source_segments=_proxy_keep_to_source_segments(source_segments,keep)
+        proxy=_proxy_audio_keep(proxy,keep)
+
+    if not converged:
+        # One read-only proxy verification beyond the edit budget.
+        t0=time.perf_counter()
+        analysis=_analyze_final_standard_cleanup_audio(proxy)
+        proxy_analysis_s+=time.perf_counter()-t0
+        cuts=_final_standard_cleanup_cuts(analysis)
+        passes.append({
+            "pass":int(max_passes)+1,
+            "phase":"final_cleanup_proxy_final_verification",
+            "quiet_count":len(analysis.get("low_volume_candidates",[]) or []),
+            "discontinuous_count":len(
+                analysis.get("discontinuous_activity_candidates",[]) or []
+            ),
+            "candidate_count":len(cuts),"cuts":cuts,
+            "proxy_duration_before":len(proxy)/SR_ANALYSIS,
+            "applied":False,"removed_seconds":0.0,
+        })
+        if cuts:
+            return {
+                "engine":"final_quiet_auditok_discontinuity_proxy_converge_v1",
+                "long_proxy":True,"max_edit_passes":int(max_passes),
+                "converged":False,"applied":bool(source_segments),
+                "reject_all":False,
+                "removed_seconds":source_duration-len(proxy)/SR_ANALYSIS,
+                "cleanup_removed_seconds":source_duration-len(proxy)/SR_ANALYSIS,
+                "join_removed_seconds":0.0,"passes":passes,
+                "remaining_cuts":cuts,"high_quality_renders":0,
+                "timing_seconds":{"total":time.perf_counter()-t_all},
+            }
+        converged=True
+
+    source_cuts=_source_cuts_from_keep_segments(source_duration,source_segments)
+    if not source_cuts:
+        return {
+            "engine":"final_quiet_auditok_discontinuity_proxy_converge_v1",
+            "long_proxy":True,"max_edit_passes":int(max_passes),
+            "converged":True,"applied":False,"reject_all":False,
+            "removed_seconds":0.0,"cleanup_removed_seconds":0.0,
+            "join_removed_seconds":0.0,"passes":passes,
+            "high_quality_renders":0,
+            "timing_seconds":{"total":time.perf_counter()-t_all},
+        }
+
+    t0=time.perf_counter()
+    applied=_apply_final_standard_cleanup_cuts(path,source_cuts)
+    render_s=time.perf_counter()-t0
+    if applied.get("reject_all",False):
+        return {
+            "engine":"final_quiet_auditok_discontinuity_proxy_converge_v1",
+            "long_proxy":True,"max_edit_passes":int(max_passes),
+            "converged":True,"applied":True,"reject_all":True,
+            "removed_seconds":source_duration,
+            "cleanup_removed_seconds":source_duration,
+            "join_removed_seconds":0.0,"passes":passes,
+            "high_quality_renders":1,
+            "timing_seconds":{"render":render_s,"total":time.perf_counter()-t_all},
+        }
+
+    join_removed=0.0
+    join_verify_s=0.0
+    join_result={"converged":True,"removed_seconds":0.0,"rounds":[]}
+    if auditor is not None and source_cuts:
+        t0=time.perf_counter()
+        join_result=auditor.converge_joins(
+            path,source_cuts,source_duration,max_rounds=3
+        )
+        join_verify_s=time.perf_counter()-t0
+        join_removed=float(join_result.get("removed_seconds",0.0) or 0.0)
+        if not join_result.get("converged",False):
+            return {
+                "engine":"final_quiet_auditok_discontinuity_proxy_converge_v1",
+                "long_proxy":True,"max_edit_passes":int(max_passes),
+                "converged":False,"applied":True,"reject_all":False,
+                "removed_seconds":float(applied.get("removed_seconds",0.0))+join_removed,
+                "cleanup_removed_seconds":float(applied.get("removed_seconds",0.0)),
+                "join_removed_seconds":join_removed,"passes":passes,
+                "failure":"join_convergence","join_convergence":join_result,
+                "high_quality_renders":1,
+                "timing_seconds":{"render":render_s,"total":time.perf_counter()-t_all},
+            }
+
+    # Mandatory verification on the real, crossfaded output.
+    t0=time.perf_counter()
+    real_analysis=analyze_final_standard_cleanup(path)
+    real_verify_s=time.perf_counter()-t0
+    remaining=_final_standard_cleanup_cuts(real_analysis)
+    correction=None
+    correction_removed=0.0
+    correction_join_s=0.0
+    high_quality_renders=1
+    correction_join={"converged":True,"removed_seconds":0.0,"rounds":[]}
+    if remaining:
+        before=float(probe(path)[0])
+        t1=time.perf_counter()
+        correction=_apply_final_standard_cleanup_cuts(path,remaining)
+        render_s+=time.perf_counter()-t1
+        correction_removed=float(correction.get("removed_seconds",0.0) or 0.0)
+        high_quality_renders+=1
+        if correction.get("reject_all",False):
+            return {
+                "engine":"final_quiet_auditok_discontinuity_proxy_converge_v1",
+                "long_proxy":True,"max_edit_passes":int(max_passes),
+                "converged":True,"applied":True,"reject_all":True,
+                "removed_seconds":source_duration,
+                "cleanup_removed_seconds":source_duration,
+                "join_removed_seconds":join_removed,"passes":passes,
+                "real_output_correction":correction,
+                "high_quality_renders":high_quality_renders,
+                "timing_seconds":{"render":render_s,"total":time.perf_counter()-t_all},
+            }
+        if auditor is not None:
+            t0=time.perf_counter()
+            correction_join=auditor.converge_joins(
+                path,remaining,before,max_rounds=3
+            )
+            correction_join_s=time.perf_counter()-t0
+            join_removed+=float(correction_join.get("removed_seconds",0.0) or 0.0)
+
+    final_verify_s=0.0
+    if correction is None:
+        # real_analysis already verified the exact crossfaded output.
+        final_analysis=real_analysis
+        final_cuts=[]
+    else:
+        t0=time.perf_counter()
+        final_analysis=analyze_final_standard_cleanup(path)
+        final_verify_s=time.perf_counter()-t0
+        final_cuts=_final_standard_cleanup_cuts(final_analysis)
+    final_converged=(not final_cuts
+                     and bool(correction_join.get("converged",True)))
+    cleanup_removed=float(applied.get("removed_seconds",0.0) or 0.0)+correction_removed
+    return {
+        "engine":"final_quiet_auditok_discontinuity_proxy_converge_v1",
+        "long_proxy":True,"max_edit_passes":int(max_passes),
+        "converged":bool(final_converged),
+        "applied":True,"reject_all":False,
+        "removed_seconds":cleanup_removed+join_removed,
+        "cleanup_removed_seconds":cleanup_removed,
+        "join_removed_seconds":join_removed,
+        "passes":passes,
+        "source_cuts":source_cuts,
+        "join_convergence":join_result,
+        "real_output_correction":correction,
+        "real_output_correction_join":correction_join,
+        "final_analysis":final_analysis,
+        "remaining_cuts":final_cuts,
+        "high_quality_renders":high_quality_renders,
+        "timing_seconds":{
+            "initial_decode":initial_decode_s,
+            "proxy_analysis":proxy_analysis_s,
+            "render":render_s,
+            "join_verify":join_verify_s,
+            "real_verify":real_verify_s,
+            "correction_join":correction_join_s,
+            "final_verify":final_verify_s,
+            "total":time.perf_counter()-t_all,
+        },
+    }
+
+
 def converge_final_standard_cleanup(path: Path,auditor=None,
                                     max_passes=FINAL_STANDARD_CLEANUP_MAX_PASSES):
     """Converge post-speech quiet/discontinuity cleanup to a zero-candidate pass."""
@@ -1608,7 +2185,22 @@ def converge_final_standard_cleanup(path: Path,auditor=None,
     passes=[]
     cleanup_removed=0.0
     join_removed=0.0
-    for pi in range(1,int(max_passes)+1):
+    try:
+        initial_duration=float(probe(path)[0])
+    except Exception:
+        initial_duration=0.0
+    if initial_duration>=FINAL_STANDARD_CLEANUP_LONG_MIN_S:
+        if FINAL_STANDARD_CLEANUP_LONG_SINGLE_PASS_ENABLED:
+            return _converge_final_standard_cleanup_single_pass(
+                path,auditor=auditor
+            )
+        if FINAL_STANDARD_CLEANUP_LONG_PROXY_ENABLED:
+            return _converge_final_standard_cleanup_proxy(
+                path,auditor=auditor,
+                max_passes=FINAL_STANDARD_CLEANUP_LONG_PROXY_MAX_PASSES
+            )
+    effective_max_passes=int(max_passes)
+    for pi in range(1,effective_max_passes+1):
         analysis=analyze_final_standard_cleanup(path)
         cuts=_final_standard_cleanup_cuts(analysis)
         rec={
@@ -1626,6 +2218,7 @@ def converge_final_standard_cleanup(path: Path,auditor=None,
             passes.append(rec)
             return {
                 "engine":"final_quiet_auditok_discontinuity_converge_v2",
+                "max_edit_passes":int(FINAL_STANDARD_CLEANUP_MAX_PASSES),
                 "converged":True,"applied":bool(cleanup_removed or join_removed),
                 "reject_all":False,
                 "removed_seconds":cleanup_removed+join_removed,
@@ -1641,12 +2234,14 @@ def converge_final_standard_cleanup(path: Path,auditor=None,
             "removed_seconds":float(applied.get("removed_seconds",0.0)),
             "source_duration_before":applied.get("source_duration_before"),
             "output_duration":applied.get("output_duration"),
+            "applied_cuts":applied.get("cuts",[]),
         })
         passes.append(rec)
         cleanup_removed+=float(applied.get("removed_seconds",0.0))
         if applied.get("reject_all",False):
             return {
                 "engine":"final_quiet_auditok_discontinuity_converge_v2",
+                "max_edit_passes":int(effective_max_passes),
                 "converged":True,"applied":True,"reject_all":True,
                 "removed_seconds":float(applied.get("source_duration_before",0.0)),
                 "cleanup_removed_seconds":float(applied.get("source_duration_before",0.0)),
@@ -1675,6 +2270,7 @@ def converge_final_standard_cleanup(path: Path,auditor=None,
             if not jc.get("converged",False):
                 return {
                     "engine":"final_quiet_auditok_discontinuity_converge_v2",
+                    "max_edit_passes":int(effective_max_passes),
                     "converged":False,"applied":True,"reject_all":False,
                     "removed_seconds":cleanup_removed+join_removed,
                     "cleanup_removed_seconds":cleanup_removed,
@@ -1687,7 +2283,7 @@ def converge_final_standard_cleanup(path: Path,auditor=None,
     analysis=analyze_final_standard_cleanup(path)
     cuts=_final_standard_cleanup_cuts(analysis)
     passes.append({
-        "pass":int(max_passes)+1,
+        "pass":int(effective_max_passes)+1,
         "phase":"final_quiet_discontinuity_final_verification",
         "quiet_count":len(analysis.get("low_volume_candidates",[]) or []),
         "discontinuous_count":len(
@@ -1698,6 +2294,7 @@ def converge_final_standard_cleanup(path: Path,auditor=None,
     })
     return {
         "engine":"final_quiet_auditok_discontinuity_converge_v2",
+        "max_edit_passes":int(effective_max_passes),
         "converged":not bool(cuts),
         "applied":bool(cleanup_removed or join_removed),
         "reject_all":False,
@@ -1708,6 +2305,7 @@ def converge_final_standard_cleanup(path: Path,auditor=None,
         "final_analysis":analysis,
         "remaining_cuts":cuts,
     }
+
 
 
 class Processor:
@@ -1730,7 +2328,7 @@ class Processor:
         return [{"start":float(z["start"]),"end":float(z["end"])} for z in st]
 
     def process(self, src: Path, out_dir: Path, extra_semantic=None, artifact_base=None,
-                mode="standard", protected_target_windows=None):
+                mode="standard", protected_target_windows=None, virtual_mode=False):
         src=src.resolve()
         out_dir.mkdir(parents=True,exist_ok=True)
         artifact_base=artifact_base or src.stem
@@ -2266,15 +2864,31 @@ class Processor:
             filt.append(f"[{prev}]anull[out]")
 
         stem=src.stem
-        out=out_dir/f"{artifact_base}_trimmed.wav"
+        use_work_flac=bool(
+            mode=="standard" and STANDARD_INTERMEDIATE_FLAC_ENABLED
+        )
+        out=out_dir/f"{artifact_base}_trimmed{'.flac' if use_work_flac else '.wav'}"
+        work_codec=(
+            ["-c:a","flac","-compression_level",str(INTERMEDIATE_FLAC_COMPRESSION)]
+            if use_work_flac else ["-c:a","pcm_s24le"]
+        )
         fp=out_dir/f"{artifact_base}_filter.txt"
-        fp.write_text(";\n".join(filt),encoding="utf-8")
-        run_hidden(["ffmpeg","-y","-v","error","-i",str(src),
-                        "-filter_complex_script",str(fp),"-map","[out]",
-                        "-c:a","pcm_s24le","-ar",str(sample_rate),"-ac",str(channels),str(out)],
-                       check=True)
+        virtual_audio=None
+        if virtual_mode:
+            if mode!="standard":
+                raise ValueError("virtual_mode is currently supported only in standard mode")
+            from virtual_timeline import apply_keep_crossfade
+            virtual_audio=apply_keep_crossfade(
+                audio,keep,SR_ANALYSIS,xfade=XFADE
+            )
+        else:
+            fp.write_text(";\n".join(filt),encoding="utf-8")
+            run_hidden(["ffmpeg","-y","-v","error","-i",str(src),
+                            "-filter_complex_script",str(fp),"-map","[out]",
+                            *work_codec,"-ar",str(sample_rate),"-ac",str(channels),str(out)],
+                           check=True)
         rep={
-            "source":str(src),"output":str(out),
+            "source":str(src),"output":("" if virtual_mode else str(out)),
             "source_duration":duration,
             "output_duration_estimate":sum(b-a for a,b in keep)-XFADE*max(0,len(keep)-1),
             "speech_candidates":len(segs),
@@ -2285,6 +2899,7 @@ class Processor:
                 discontinuous_proposals if mode=="standard" else []
             ),
             "cuts":merged,"keep":keep,"decisions":decisions,
+            "virtual_mode":bool(virtual_mode),
             "policy":{
                 "short_speech":"keep_when_surrounded_by_content",
                 "long_single_s":LONG_SINGLE,
@@ -2342,6 +2957,11 @@ class Processor:
         rp=out_dir/f"{artifact_base}_report.json"
         rp.write_text(json.dumps(rep,ensure_ascii=False,indent=2),encoding="utf-8")
         removed=sum(b-a for a,b in merged)
+        if virtual_mode:
+            rep["_virtual_audio"]=virtual_audio
+            rep["_virtual_stages"]=[{
+                "kind":"first_pass","cuts":merged,"keep":keep,
+            }]
         self.log(f"完成: {src.name} -> {out.name}  删除约 {removed:.1f}s")
         return rep
 
@@ -2431,7 +3051,12 @@ def _freeze_first_seen_inputs(pairs,mode="standard"):
         src=Path(src).resolve()
         root=Path(root)
         out=output_dir_for(src,root)
-        artifact=src.stem if mode=="standard" else f"{src.stem}_aggressive"
+        if mode=="standard":
+            artifact=src.stem
+        elif mode=="aggressive":
+            artifact=f"{src.stem}_aggressive"
+        else:
+            artifact=f"{src.stem}_nextgen"
         # A source may previously have been processed by selecting its local
         # album/subfolder, while today the user scans a higher root such as
         # a broad media root. Check both canonical layouts so changing scan root does
@@ -2599,14 +3224,81 @@ def apply_short_gap_sed_confirmation(pairs, clap_targets, clap_gaps, log=print):
                 log(f"轨内短无目标区间: SED 确认 {confirmed}/{len(checks)} 个候选可删")
 
 
-def batch(paths, log=print, mode="standard"):
+def batch(paths, log=print, mode="standard", output_format="flac"):
     log=make_unicode_safe_log(log)
     mode=str(mode).strip().lower()
-    if mode not in ("standard","aggressive"):
+    if mode not in ("standard","aggressive","nextgen"):
         raise ValueError(f"未知处理模式: {mode}")
     pairs=collect_inputs(paths)
     if not pairs:
         raise RuntimeError("没有找到支持的音频文件")
+
+    if mode=="nextgen":
+        from nextgen_product import run as run_nextgen_product
+        fmt=str(output_format or "flac").strip().lower()
+        if fmt not in ("flac","wav","m4a","mp3"):
+            raise ValueError(f"未知输出格式: {fmt}")
+        ok=rejected=fail=0
+        rows=[]
+        log(
+            "NextGen 连续好段模式: M2D 偏好特征 -> 双头时序评分 -> "
+            "全局 DP -> 原源文件单次渲染"
+        )
+        for src,root in pairs:
+            try:
+                out_dir=output_dir_for(src,root)
+                result=run_nextgen_product(
+                    src,out_dir,output_format=fmt,xfade_s=.08,plan_only=False
+                )
+                plan=result.get("plan") or {}
+                render=result.get("render")
+                if not plan.get("keep") or not render:
+                    rejected+=1
+                    rows.append({
+                        "source":str(src),"output":"","status":"REJECT_NO_KEEP",
+                        "mode":"nextgen","output_format":fmt,
+                    })
+                    log(f"NextGen 无可保留连续好段: {src.name}")
+                    continue
+                ok+=1
+                rows.append({
+                    "source":str(src),"output":str(render.get("output") or ""),
+                    "status":"OK","mode":"nextgen","output_format":fmt,
+                    "keep_segments":len(plan.get("keep") or []),
+                    "keep_ratio":float(plan.get("keep_ratio",0.0)),
+                    "decision_wall_s":float(result.get("decision_wall_s",0.0)),
+                    "render_s":float(render.get("render_s",0.0)),
+                })
+                log(
+                    f"NextGen 完成: {src.name} | "
+                    f"KEEP {len(plan.get('keep') or [])} 段 / "
+                    f"{float(plan.get('keep_ratio',0.0))*100:.1f}% | "
+                    f"决策 {float(result.get('decision_wall_s',0.0)):.1f}s + "
+                    f"渲染 {float(render.get('render_s',0.0)):.1f}s"
+                )
+            except Exception as e:
+                fail+=1
+                rows.append({
+                    "source":str(src),"output":"","status":"ERROR",
+                    "mode":"nextgen","output_format":fmt,"error":str(e),
+                })
+                log(f"NextGen 失败: {src.name}: {e}")
+                log(traceback.format_exc())
+        base=output_dir_for(pairs[0][0],pairs[0][1])
+        base.mkdir(parents=True,exist_ok=True)
+        summary=base/"batch_summary_nextgen.csv"
+        existing_rows=[]
+        if summary.exists():
+            try:
+                with summary.open("r",newline="",encoding="utf-8-sig") as f:
+                    existing_rows=list(csv.DictReader(f))
+            except Exception as e:
+                log(f"读取已有 NextGen batch_summary 失败，改为仅写本轮结果: {type(e).__name__}: {e}")
+        summary_rows=merge_summary_rows(existing_rows,rows)
+        cols=sorted({k for r in summary_rows for k in r})
+        with summary.open("w",newline="",encoding="utf-8-sig") as f:
+            w=csv.DictWriter(f,fieldnames=cols);w.writeheader();w.writerows(summary_rows)
+        return ok,rejected,fail
 
     # Human blind-validation collection is disabled by default.  The current
     # production workflow is machine-only; development builds may opt in
@@ -3101,6 +3793,7 @@ def batch(paths, log=print, mode="standard"):
 
             final_cleanup={
                 "engine":"final_quiet_auditok_discontinuity_converge_v2",
+                "max_edit_passes":int(FINAL_STANDARD_CLEANUP_MAX_PASSES),
                 "converged":True,"applied":False,"reject_all":False,
                 "removed_seconds":0.0,"cleanup_removed_seconds":0.0,
                 "join_removed_seconds":0.0,"passes":[],
@@ -3257,7 +3950,9 @@ def batch(paths, log=print, mode="standard"):
                     "verification_checks":post.get("verification_checks",[]),
                     "decisions":post.get("decisions",[]),
                     "rounds":post.get("rounds",[]),
-                    "join_convergence":join_conv
+                    "join_convergence":join_conv,
+                    "long_track_fast":bool(post.get("long_track_fast",False)),
+                    "timing_seconds":post.get("timing_seconds",{}),
                 }
                 rp.write_text(json.dumps(rd,ensure_ascii=False,indent=2),encoding="utf-8")
             first_removed=sum(b-a for a,b in rep["cuts"])
@@ -3322,6 +4017,34 @@ def batch(paths, log=print, mode="standard"):
                          ),
                          "post_audit_secondary_vad_removed_s":round(float(
                              (post.get("secondary_vad_residual") or {}).get("removed_seconds",0.0)
+                         ),3),
+                         "post_audit_long_track_fast":bool(post.get("long_track_fast",False)),
+                         "post_audit_total_s":round(float(
+                             (post.get("timing_seconds") or {}).get("total",0.0)
+                         ),3),
+                         "post_audit_primary_fulltrack_s":round(float(
+                             (post.get("timing_seconds") or {}).get("primary_fulltrack",0.0)
+                         ),3),
+                         "post_audit_secondary_fulltrack_s":round(float(
+                             (post.get("timing_seconds") or {}).get("secondary_fulltrack",0.0)
+                         ),3),
+                         "post_audit_base_discovery_wall_s":round(float(
+                             (post.get("timing_seconds") or {}).get("base_discovery_wall",0.0)
+                         ),3),
+                         "post_audit_primary_verify_s":round(float(
+                             (post.get("timing_seconds") or {}).get("primary_verify",0.0)
+                         ),3),
+                         "post_audit_secondary_verify_s":round(float(
+                             (post.get("timing_seconds") or {}).get("secondary_verify",0.0)
+                         ),3),
+                         "post_audit_parallel_discovery":bool(
+                             (post.get("timing_seconds") or {}).get("parallel_discovery",False)
+                         ),
+                         "post_audit_render_s":round(float(
+                             (post.get("timing_seconds") or {}).get("render",0.0)
+                         ),3),
+                         "post_audit_join_verify_s":round(float(
+                             (post.get("timing_seconds") or {}).get("join_verify",0.0)
                          ),3),
                          "final_cleanup_applied":bool(final_cleanup.get("applied",False)),
                          "final_cleanup_converged":bool(final_cleanup.get("converged",True)),
@@ -3572,9 +4295,29 @@ def batch(paths, log=print, mode="standard"):
                 from vocal_prominence_gate_bridge import (
                     evaluate_batch_cached as evaluate_vocal_prominence_batch_cached,
                 )
-                vocal_results=evaluate_vocal_prominence_batch_cached(
-                    [x["final_path"] for x in vocal_pending],log
-                )
+                vocal_results={}
+                vocal_scan_paths=[]
+                semantic_reuse_count=0
+                for _item in vocal_pending:
+                    _path=Path(_item["final_path"]).resolve()
+                    _semantic=semantic_results.get(str(_path))
+                    _reused=_semantic_vocal_gate_reuse(_semantic)
+                    if isinstance(_reused,dict):
+                        vocal_results[str(_path)]=_reused
+                        semantic_reuse_count+=1
+                    else:
+                        vocal_scan_paths.append(_path)
+                if semantic_reuse_count:
+                    log(
+                        f"人声突出度 gate: 复用语义 LAION sample24 "
+                        f"{semantic_reuse_count}/{len(vocal_pending)}"
+                    )
+                if vocal_scan_paths:
+                    vocal_results.update(
+                        evaluate_vocal_prominence_batch_cached(
+                            vocal_scan_paths,log
+                        )
+                    )
 
                 # Independent expensive confirmation is conditional.  The old
                 # gate remains the cheap broad screener; only its broad positives
@@ -4156,7 +4899,7 @@ def gui(initial_paths=None):
 
     mode_frame=tk.LabelFrame(root,text="处理模式")
     mode_frame.pack(fill="x",padx=10,pady=(0,8))
-    mode_var=tk.StringVar(value="standard")
+    mode_var=tk.StringVar(value="nextgen")
     tk.Radiobutton(
         mode_frame,text="标准 v3/v4（推荐）：目标二审 + 安静/不连续/密集语言 + 大人声边界",
         variable=mode_var,value="standard"
@@ -4164,10 +4907,26 @@ def gui(initial_paths=None):
     tk.Radiobutton(
         mode_frame,text="激进目标净化（宽目标族）：目标 gate + 尽量删说话/安静/长非目标段",
         variable=mode_var,value="aggressive"
+    ).pack(anchor="w",padx=8,pady=(1,1))
+    tk.Radiobutton(
+        mode_frame,text="NextGen 连续好段：个人偏好时序评分 + 全局 DP + 单次渲染（新架构）",
+        variable=mode_var,value="nextgen"
     ).pack(anchor="w",padx=8,pady=(1,5))
 
+    format_frame=tk.Frame(mode_frame)
+    format_frame.pack(anchor="w",padx=8,pady=(0,5))
+    tk.Label(format_frame,text="NextGen 输出格式:").pack(side="left")
+    format_var=tk.StringVar(value="flac")
+    tk.OptionMenu(format_frame,format_var,"flac","wav","m4a","mp3").pack(side="left",padx=(6,0))
+
     def update_mode_info(*_):
-        if mode_var.get()=="aggressive":
+        if mode_var.get()=="nextgen":
+            info_var.set(
+                "NextGen：不再从‘哪些该删’出发，而是一次提取预训练 M2D 音频特征，按你的历史裁决做个人偏好评分，"
+                "结合 2/6/12 秒局部时序与 60 秒上下文，再用全局 DP 主动寻找值得保留的连续好段。"
+                "最终直接从原始音频一次渲染，避免旧版多轮 ASR→剪辑→再 ASR 的重复工作；不会覆盖源文件。"
+            )
+        elif mode_var.get()=="aggressive":
             info_var.set(
                 "激进目标净化（宽目标族）：先用 CLAP + 必要时 ASMR-SED 做整轨目标 gate。它能拒绝炭酸/耳搔等部分 hard-negative，"
                 "但目标族仍包含部分油声、湿口腔声等，并不等于“只保留舔耳”。通过 gate 后尽量删掉所有可靠真实说话，包括短句/短词；"
@@ -4384,8 +5143,10 @@ def gui(initial_paths=None):
         def worker():
             try:
                 selected_mode=mode_var.get()
-                ok,rejected,fail=batch(list(paths),log,mode=selected_mode)
-                label="激进" if selected_mode=="aggressive" else "标准"
+                ok,rejected,fail=batch(
+                    list(paths),log,mode=selected_mode,output_format=format_var.get()
+                )
+                label={"standard":"标准","aggressive":"激进","nextgen":"NextGen"}.get(selected_mode,selected_mode)
                 root.after(0,lambda: messagebox.showinfo(
                     "完成",
                     f"{label}模式处理完成：成功 {ok}，整轨拒绝/跳过 {rejected}，失败 {fail}。\n"
@@ -4404,12 +5165,13 @@ def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("paths",nargs="*")
     ap.add_argument("--gui",action="store_true")
-    ap.add_argument("--mode",choices=("standard","aggressive"),default="standard")
+    ap.add_argument("--mode",choices=("standard","aggressive","nextgen"),default="nextgen")
+    ap.add_argument("--format",choices=("flac","wav","m4a","mp3"),default="flac")
     args=ap.parse_args()
     if args.gui or not args.paths:
         gui(args.paths)
     else:
-        batch(args.paths,mode=args.mode)
+        batch(args.paths,mode=args.mode,output_format=args.format)
 
 if __name__=="__main__":
     main()

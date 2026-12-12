@@ -1,0 +1,50 @@
+{
+  "schema": "asmr_nextgen_p4_deployable_candidate_status_v1",
+  "authority": "CURRENT_STRICT_DEPLOYABLE_RESEARCH_STATUS",
+  "champion": {
+    "name": "FIXED_NEXTGEN_DUALHEAD_DP",
+    "evidence": "research/nextgen_p4/dense_v7_fusion_fixed_v1.json",
+    "metrics": {
+      "accuracy": 0.8625050601328073,
+      "keep_recall": 0.9080430726075119,
+      "delete_recall": 0.8156730924872206
+    },
+    "bootstrap_all_three": 0.33972,
+    "runtime_assets": [
+      "runtime/nextgen_runtime_heads_v1.npz",
+      "runtime/nextgen_runtime_heads_v1.json",
+      "runtime/nextgen_selector.py"
+    ],
+    "production_authority": false,
+    "note": "Meets 85/90/80 point targets; remains research/shadow candidate until product-level promotion."
+  },
+  "rejected": [
+    {
+      "name": "V7_DENSE_FUSION",
+      "reason": "All runtime-realistic 2/6/12/24s dense V7 fusion variants underperformed fixed nextgen.",
+      "evidence": "research/nextgen_p4/dense_v7_fusion_fixed_v1.json"
+    },
+    {
+      "name": "V13_ACTUAL_RESIDUAL",
+      "reason": "Small net gain but loses KEEP and worsens KEEP>=90 bootstrap stability.",
+      "evidence": "research/nextgen_p4/actual_residual_guard_eval_v1.json"
+    },
+    {
+      "name": "V13_STRUCTURAL_SUPPORT",
+      "reason": "Adjacent/consensus support adds no supervised gain beyond V12.",
+      "evidence": "research/nextgen_p4/actual_v13_support_ablation_v1.json"
+    },
+    {
+      "name": "V12_ACTUAL_RESIDUAL",
+      "reason": "No observed KEEP loss but only +0.0527pp accuracy; extra stereo scan is poor global cost/benefit under hard 10x speed target.",
+      "evidence": "research/nextgen_p4/actual_residual_guard_eval_v1.json"
+    },
+    {
+      "name": "RAW1_BOUNDARY_OOF",
+      "reason": "Strict album-OOF boundary rescue decreases accuracy: KEEP +0.0642pp, DELETE -0.1559pp, net accuracy -0.0443pp.",
+      "evidence": "research/nextgen_p4/boundary_group_oof_v1.json"
+    }
+  ],
+  "quarantined_upper_bounds": "research/nextgen_p4/ORACLE_BOUNDARY_QUARANTINE.json",
+  "next_priority": "Resume hard 10x E2E speed work: virtual in-memory timeline, one final render, safe parallelization; do not add more quality-side residual layers without genuinely new evidence."
+}

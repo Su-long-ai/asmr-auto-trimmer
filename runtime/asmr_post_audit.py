@@ -1,6 +1,8 @@
 from __future__ import annotations
-import json, os, subprocess, tempfile, unicodedata, wave
+import json, os, subprocess, tempfile, time, unicodedata, wave
+from dataclasses import replace
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
 # faster-whisper/CTranslate2 can use the CUDA runtime DLLs already shipped
@@ -20,7 +22,7 @@ for _d in _CUDA_DLL_DIRS:
 
 # Import CTranslate2/faster-whisper only after CUDA DLL directories are
 # registered. This makes a clean repo-local CUDA venv self-contained on Windows.
-from faster_whisper import WhisperModel
+from faster_whisper import WhisperModel, BatchedInferencePipeline
 
 _HERE=Path(__file__).resolve().parent
 _MODEL_ROOT=model_root()
@@ -53,9 +55,34 @@ def run_hidden(*args, **kwargs):
             kwargs["startupinfo"] = si
     return subprocess.run(*args, **kwargs)
 
+INTERMEDIATE_FLAC_COMPRESSION=max(
+    0,min(12,int(os.environ.get("ASMR_INTERMEDIATE_FLAC_COMPRESSION","5")))
+)
+
+def _render_temp_and_codec(path:Path,tag:str):
+    """Keep destructive audit renders lossless in the input container.
+
+    Standard mode can use FLAC as its internal working container.  FLAC is
+    lossless, so this changes storage/I/O only; decoded PCM stays identical.
+    Legacy/aggressive WAV paths remain pcm_s24le.
+    """
+    path=Path(path)
+    if path.suffix.lower()==".flac":
+        return (
+            path.with_name(path.stem+f".{tag}.tmp.flac"),
+            ["-c:a","flac","-compression_level",
+             str(INTERMEDIATE_FLAC_COMPRESSION)],
+        )
+    return (
+        path.with_name(path.stem+f".{tag}.tmp.wav"),
+        ["-c:a","pcm_s24le"],
+    )
+
 SR=16000
 WORD_GAP=1.0
 PHRASE_GAP=6.0
+JOIN_VERIFY_CONTEXT_S=float(os.environ.get("ASMR_JOIN_VERIFY_CONTEXT_S","8.0"))
+JOIN_VERIFY_MAX_WINDOW_S=float(os.environ.get("ASMR_JOIN_VERIFY_MAX_WINDOW_S","32.0"))
 LONG_SPAN=3.0  # aggressive / legacy threshold
 # Standard mode now removes only dense speech. Short isolated speech can stay.
 STD_DENSE_CONTIG_SPAN=6.0
@@ -102,6 +129,19 @@ SECONDARY_SHORT_VOCAL_EDGE_CAP=0.55
 SECONDARY_SHORT_NATURAL_PRE_CAP=0.10
 SECONDARY_SHORT_NATURAL_POST_CAP=0.75
 SECONDARY_RESIDUAL_MAX_PASSES=6
+# Long tracks used to repeat whole-track ASR + full WAV renders after each edit.
+# For >=20 min products, collect both authoritative discovery views on the same
+# pre-edit timeline, render all confirmed cuts once, then verify only new joins.
+LONG_TRACK_FAST_MIN_S=float(os.environ.get("ASMR_LONG_TRACK_FAST_MIN_S","1200"))
+LONG_TRACK_FAST_ENABLED=os.environ.get("ASMR_LONG_TRACK_FAST","1").strip().lower() not in ("0","false","off","no")
+LONG_TRACK_PARALLEL_DISCOVERY=os.environ.get("ASMR_LONG_TRACK_PARALLEL_DISCOVERY","1").strip().lower() not in ("0","false","off","no")
+LONG_TRACK_RESIDUAL_BACKEND=os.environ.get(
+    "ASMR_LONG_TRACK_RESIDUAL_BACKEND","cpu_int8"
+).strip().lower()
+VERIFY_BATCH_SIZE=max(1,int(os.environ.get("ASMR_VERIFY_BATCH_SIZE","8")))
+VERIFY_BATCH_ENABLED=os.environ.get(
+    "ASMR_VERIFY_BATCH","1"
+).strip().lower() not in ("0","false","off","no")
 MIN_WORDS=3
 MIN_PROB=0.45
 # A short, high-confidence Small-model phrase can be a real continuation of a
@@ -145,6 +185,18 @@ def probe(path:Path):
 
 def decode16(path:Path):
     q=run(["ffmpeg","-v","error","-i",str(path),"-ac","1","-ar",str(SR),"-f","f32le","pipe:1"])
+    return np.frombuffer(q.stdout,dtype=np.float32).copy()
+
+def decode16_segment(path:Path,start_s:float,end_s:float):
+    """Decode one bounded 16 kHz mono window without materializing the track."""
+    start_s=max(0.0,float(start_s)); end_s=max(start_s,float(end_s))
+    if end_s<=start_s:
+        return np.empty(0,dtype=np.float32)
+    q=run([
+        "ffmpeg","-v","error","-ss",f"{start_s:.6f}",
+        "-t",f"{end_s-start_s:.6f}","-i",str(path),
+        "-ac","1","-ar",str(SR),"-f","f32le","pipe:1"
+    ])
     return np.frombuffer(q.stdout,dtype=np.float32).copy()
 
 def has_jp(s):
@@ -495,6 +547,7 @@ class PostAuditor:
             )
         self.verify_model=None
         self.verify_backend=None
+        self.verify_batched=None
         self.residual_cpu_model=None
         self._fallback_vad=None
         self._decoded_audio_cache_key=None
@@ -536,6 +589,11 @@ class PostAuditor:
                 )
                 self.verify_backend="cpu_int8"
         return self.verify_model
+
+    def _get_verify_batched(self):
+        if self.verify_batched is None:
+            self.verify_batched=BatchedInferencePipeline(self._get_verify_model())
+        return self.verify_batched
 
     def _get_residual_cpu_model(self):
         """Lazy independent CPU-int8 Base view used only for final residual discovery."""
@@ -583,7 +641,7 @@ class PostAuditor:
                         for z in segs],
         }
 
-    def _verify_candidates(self,path:Path,candidates,allow_short=False):
+    def _verify_candidates(self,path:Path,candidates,allow_short=False,audio_override=None):
         """Use the stronger Small model only on Base-model candidates.
 
         Normal standard candidates still require dense/long language.  The
@@ -593,8 +651,70 @@ class PostAuditor:
         """
         if not candidates:
             return [],[]
-        audio=self._decode16_cached(Path(path))
+        audio=(np.asarray(audio_override,dtype=np.float32)
+               if audio_override is not None else self._decode16_cached(Path(path)))
         model=self._get_verify_model()
+
+        # Batch the common short-candidate case. Each clip is exactly the same
+        # context window the legacy verifier would transcribe; only scheduling
+        # changes. Longer candidates keep the historical core-by-core path.
+        batched_segments={}
+        if (VERIFY_BATCH_ENABLED and self.verify_backend=="cuda_float16"
+                and len(candidates)>=2):
+            records=[]
+            context=1.5
+            max_clip=29.5
+            for ci0,c0 in enumerate(candidates):
+                cs=max(0.0,float(c0["start"]))
+                ce=min(len(audio)/SR,float(c0["end"]))
+                # Legacy verifier uses one core for <=35 s. Batch only clips
+                # that stay under faster-whisper's 30 s clip limit.
+                a0=max(0.0,cs-context)
+                b0=min(len(audio)/SR,ce+context)
+                if ce-cs<=35.0 and b0-a0<=max_clip:
+                    records.append((ci0,a0,b0))
+            if len(records)>=2:
+                bp=self._get_verify_batched()
+                gen_b,_=bp.transcribe(
+                    audio,language="ja",beam_size=1,vad_filter=False,
+                    condition_on_previous_text=False,word_timestamps=True,
+                    without_timestamps=False,temperature=0.0,
+                    clip_timestamps=[
+                        {"start":a0,"end":b0} for _,a0,b0 in records
+                    ],
+                    batch_size=VERIFY_BATCH_SIZE,
+                )
+                tmp={ci0:[] for ci0,_,_ in records}
+                for sg in gen_b:
+                    mid=(float(sg.start)+float(sg.end))/2.0
+                    for ci0,a0,b0 in records:
+                        if a0-1e-6<=mid<=b0+1e-6:
+                            words=None
+                            if sg.words is not None:
+                                words=[
+                                    replace(
+                                        w,
+                                        start=float(w.start)-a0,
+                                        end=float(w.end)-a0,
+                                    )
+                                    for w in sg.words
+                                ]
+                            tmp[ci0].append(replace(
+                                sg,
+                                start=float(sg.start)-a0,
+                                end=float(sg.end)-a0,
+                                words=words,
+                            ))
+                for ci0,rows in tmp.items():
+                    seen=set(); uniq=[]
+                    for sg in rows:
+                        key=(round(float(sg.start),2),round(float(sg.end),2),
+                             sg.text.strip())
+                        if key in seen:
+                            continue
+                        seen.add(key); uniq.append(sg)
+                    batched_segments[ci0]=uniq
+
         accepted=[]; checks=[]
         for ci,c in enumerate(candidates):
             cand_start=max(0.0,float(c["start"]))
@@ -620,9 +740,15 @@ class PostAuditor:
                 a=max(0.0,core_start-context)
                 b=min(len(audio)/SR,core_end+context)
                 clip=audio[int(a*SR):int(b*SR)]
-                gen,info=model.transcribe(clip,language="ja",beam_size=1,vad_filter=False,
-                                          condition_on_previous_text=False,word_timestamps=True,
-                                          temperature=0.0)
+                if ci in batched_segments and len(cores)==1:
+                    gen=iter(batched_segments[ci])
+                    info=None
+                else:
+                    gen,info=model.transcribe(
+                        clip,language="ja",beam_size=1,vad_filter=False,
+                        condition_on_previous_text=False,word_timestamps=True,
+                        temperature=0.0
+                    )
                 for sg in gen:
                     sg_lp=float(sg.avg_logprob)
                     sg_ns=float(sg.no_speech_prob)
@@ -859,13 +985,15 @@ class PostAuditor:
                 merged[-1].setdefault("merged_verifications",[]).append(c["verification"])
         return merged,checks
 
-    def analyze(self,path:Path):
+    def analyze(self,path:Path,verify_candidates=True,audio_override=None):
         path=Path(path)
         # Do not pre-gate Whisper with Silero here. Quiet/close-mic ASMR speech can
         # be clearly linguistic to Whisper while Silero marks almost all of it as
         # non-speech. Candidate confidence + Small-model verification remain the
         # safety gates against mouth-sound hallucinations.
-        gen,info=self.model.transcribe(str(path),language="ja",beam_size=1,vad_filter=False,
+        transcribe_source=(np.asarray(audio_override,dtype=np.float32)
+                           if audio_override is not None else str(path))
+        gen,info=self.model.transcribe(transcribe_source,language="ja",beam_size=1,vad_filter=False,
             condition_on_previous_text=False,word_timestamps=True,temperature=0.0)
         words=[]
         coarse_segments=[]
@@ -956,25 +1084,35 @@ class PostAuditor:
                 merged.append({"start":c["start"],"end":c["end"],"reasons":[c]})
             else:
                 merged[-1]["end"]=max(merged[-1]["end"],c["end"]);merged[-1]["reasons"].append(c)
-        verified,verification_checks=self._verify_candidates(path,merged)
+        if verify_candidates:
+            verified,verification_checks=self._verify_candidates(
+                path,merged,audio_override=audio_override
+            )
+        else:
+            verified=[]; verification_checks=[]
         return {"words":words,"word_groups":gi,
                 "coarse_segments":coarse_segments,
                 "base_candidates":merged,
                 "verification_checks":verification_checks,
-                "candidates":verified}
+                "candidates":verified,
+                "verification_deferred":bool(not verify_candidates)}
 
-    def analyze_secondary_vad_residual(self,path:Path):
-        """Independent CPU-int8 VAD discovery, with GPU/Small deletion authority.
-
-        The final-FLAC blind review showed that the CUDA-FP16 Base view can miss
-        short real language that the CPU-int8 VAD view finds.  Mirror the
-        validated CPU scanner exactly at the proposal layer, then require Small
-        to confirm every proposed cluster before it can be cut.
-        """
+    def analyze_secondary_vad_residual(self,path:Path,verify_candidates=True,
+                                       discovery_backend="cpu_int8",
+                                       audio_override=None):
+        """VAD-filtered residual discovery with Small retaining deletion authority."""
         path=Path(path)
-        model=self._get_residual_cpu_model()
+        backend=str(discovery_backend or "cpu_int8").strip().lower()
+        if backend=="cuda_vad" and self.asr_backend=="cuda_float16":
+            model=self.model
+            backend_name="cuda_float16_vad"
+        else:
+            model=self._get_residual_cpu_model()
+            backend_name="cpu_int8"
+        transcribe_source=(np.asarray(audio_override,dtype=np.float32)
+                           if audio_override is not None else str(path))
         gen,info=model.transcribe(
-            str(path),language="ja",beam_size=1,vad_filter=True,
+            transcribe_source,language="ja",beam_size=1,vad_filter=True,
             vad_parameters=dict(min_silence_duration_ms=300),
             condition_on_previous_text=False,word_timestamps=True,temperature=0.0
         )
@@ -1019,14 +1157,24 @@ class PostAuditor:
                 "text":text,"reject_text":repetitive_or_vocal(text),
             })
         base=_secondary_vad_lexical_candidates_from_groups(gi)
-        verified,checks=self._verify_candidates(path,base,allow_short=True)
+        if verify_candidates:
+            verified,checks=self._verify_candidates(
+                path,base,allow_short=True,audio_override=audio_override
+            )
+        else:
+            verified=[]; checks=[]
         return {
-            "engine":"base_cpu_int8_vad_fulltrack_small_local_residual_v2",
-            "discovery_backend":"cpu_int8",
+            "engine":(
+                "base_cuda_vad_fulltrack_small_local_residual_v3"
+                if backend_name=="cuda_float16_vad"
+                else "base_cpu_int8_vad_fulltrack_small_local_residual_v2"
+            ),
+            "discovery_backend":backend_name,
             "segments":segments,"words":words,"word_groups":gi,
             "base_candidates":base,
             "verification_checks":checks,
             "candidates":verified,
+            "verification_deferred":bool(not verify_candidates),
         }
 
     def audit_secondary_vad_residual(self,path:Path,apply=True):
@@ -1110,11 +1258,11 @@ class PostAuditor:
 
         fp=path.with_suffix(".secondaryvad.filter.txt")
         fp.write_text(";\n".join(filt),encoding="utf-8")
-        tmp=path.with_name(path.stem+".secondaryvad.tmp.wav")
+        tmp,codec_args=_render_temp_and_codec(path,"secondaryvad")
         run_hidden([
             "ffmpeg","-y","-v","error","-i",str(path),
             "-filter_complex_script",str(fp),"-map","[out]",
-            "-c:a","pcm_s24le","-ar",str(sr),"-ac",str(ch),str(tmp)
+            *codec_args,"-ar",str(sr),"-ac",str(ch),str(tmp)
         ],check=True)
         tmp.replace(path)
         removed=sum(b-a for a,b in merged)
@@ -1242,6 +1390,182 @@ class PostAuditor:
             "last_pass":verify,
         }
 
+    def converge_joins_audio(self,audio,initial_cuts,source_duration_before=None,max_rounds=3):
+        """Memory-only equivalent of converge_joins for the v0.7.5 virtual path.
+
+        The same batched Small verifier keeps deletion authority.  Corrections
+        update only the 16 kHz mono analysis proxy; the caller records each
+        stage and renders high quality once at the end.
+        """
+        from virtual_timeline import apply_cuts_crossfade
+
+        audio=np.asarray(audio,dtype=np.float32)
+        if not initial_cuts:
+            return {
+                "converged":True,"removed_seconds":0.0,"rounds":[],
+                "stages":[],"audio":audio,
+            }
+
+        def join_positions(duration_before,cuts):
+            cuts=sorted([list(map(float,c)) for c in cuts])
+            keep=[];cur=0.0
+            for a,b in cuts:
+                if a-cur>=.05:
+                    keep.append([cur,a])
+                cur=max(cur,b)
+            if duration_before-cur>=.05:
+                keep.append([cur,duration_before])
+            joins=[];cum=0.0
+            for i,(a,b) in enumerate(keep):
+                L=b-a
+                if i==0:
+                    cum=L
+                else:
+                    joins.append(max(0.0,cum-XFADE/2))
+                    cum=cum+L-XFADE
+            return joins
+
+        def verify(current,joins):
+            model=self._get_verify_batched()
+            joins=sorted(float(j) for j in joins)
+            details_map={j:[] for j in joins}
+            bad=[]
+            duration=len(current)/SR
+            windows=[]
+            max_batch_window=min(float(JOIN_VERIFY_MAX_WINDOW_S),29.5)
+            for j in joins:
+                a=max(0.0,j-JOIN_VERIFY_CONTEXT_S)
+                b=min(duration,j+JOIN_VERIFY_CONTEXT_S)
+                if (windows and a<=windows[-1][1]
+                        and max(windows[-1][1],b)-windows[-1][0]
+                            <=max_batch_window):
+                    windows[-1][1]=max(windows[-1][1],b)
+                    windows[-1][2].append(j)
+                else:
+                    windows.append([a,b,[j]])
+            if not windows:
+                return [],[]
+            clips=[{"start":float(a),"end":float(b)} for a,b,_ in windows]
+            gen,_=model.transcribe(
+                current,language="ja",beam_size=1,vad_filter=False,
+                condition_on_previous_text=False,word_timestamps=True,
+                without_timestamps=False,temperature=0.0,
+                clip_timestamps=clips,batch_size=VERIFY_BATCH_SIZE,
+            )
+            by_window=[[] for _ in windows]
+            for sg in gen:
+                mid=(float(sg.start)+float(sg.end))/2.0
+                wi=None
+                for k,(a,b,_) in enumerate(windows):
+                    if a-1e-6<=mid<=b+1e-6:
+                        wi=k;break
+                if wi is None:
+                    continue
+                lp=float(sg.avg_logprob);ns=float(sg.no_speech_prob)
+                if lp<=-1.20 or ns>=.45:
+                    continue
+                for w in (sg.words or []):
+                    tx=w.word.strip()
+                    if tx and has_jp(tx) and (w.probability or 0)>=.30:
+                        by_window[wi].append({
+                            "start":float(w.start),"end":float(w.end),
+                            "word":tx,"p":float(w.probability or 0),
+                        })
+            for wi,(a,b,wjoins) in enumerate(windows):
+                words=sorted(by_window[wi],key=lambda x:x["start"])
+                groups=[];cur=[]
+                for w in words:
+                    if not cur or w["start"]-cur[-1]["end"]<=WORD_GAP:
+                        cur.append(w)
+                    else:
+                        groups.append(cur);cur=[w]
+                if cur:
+                    groups.append(cur)
+                for g in groups:
+                    text="".join(w["word"] for w in g)
+                    rec={
+                        "start":g[0]["start"],"end":g[-1]["end"],
+                        "span":g[-1]["end"]-g[0]["start"],
+                        "n":len(g),
+                        "mean_p":sum(w["p"] for w in g)/len(g),
+                        "text":text,"reject_text":repetitive_or_vocal(text),
+                    }
+                    if not (
+                        rec["span"]>=STD_DENSE_CONTIG_SPAN
+                        and rec["n"]>=MIN_WORDS
+                        and rec["mean_p"]>=MIN_PROB
+                        and not rec["reject_text"]
+                    ):
+                        continue
+                    hits=[j for j in wjoins
+                          if rec["start"]<=j+3.0 and rec["end"]>=j-3.0]
+                    for j in hits:
+                        details_map[j].append(rec)
+                    if hits:
+                        bad.append({
+                            "start":rec["start"],"end":rec["end"],
+                            "joins":hits,"join":hits[0],"group":rec,
+                        })
+            details=[{"join":j,"bad":details_map[j]} for j in joins]
+            bad.sort(key=lambda x:x["start"])
+            merged=[]
+            for x in bad:
+                if not merged or x["start"]>merged[-1]["end"]+.25:
+                    merged.append({
+                        "start":x["start"],"end":x["end"],"members":[x],
+                    })
+                else:
+                    merged[-1]["end"]=max(merged[-1]["end"],x["end"])
+                    merged[-1]["members"].append(x)
+            return merged,details
+
+        duration_now=len(audio)/SR
+        if source_duration_before is None:
+            removed=sum(float(b)-float(a) for a,b in initial_cuts)
+            source_duration_before=duration_now+removed+XFADE*len(initial_cuts)
+        joins=join_positions(float(source_duration_before),initial_cuts)
+        rounds=[];stages=[];removed_total=0.0
+        current=audio
+        for ri in range(1,int(max_rounds)+1):
+            bad,details=verify(current,joins)
+            rec={"round":ri,"joins":joins,"checks":details,"bad":bad}
+            rounds.append(rec)
+            if not bad:
+                return {
+                    "converged":True,"removed_seconds":removed_total,
+                    "rounds":rounds,"stages":stages,"audio":current,
+                }
+            duration_before=len(current)/SR
+            cuts=[]
+            for c in bad:
+                a,b,_=natural_cut(current,c["start"],c["end"])
+                cuts.append([a,b])
+            cuts.sort();merged=[]
+            for a,b in cuts:
+                if not merged or a>merged[-1][1]+.2:
+                    merged.append([a,b])
+                else:
+                    merged[-1][1]=max(merged[-1][1],b)
+            new_audio,keep,merged=apply_cuts_crossfade(
+                current,merged,SR,xfade=XFADE,min_keep=.5
+            )
+            rec["applied_cuts"]=merged
+            rec["keep"]=keep
+            removed_total+=sum(b-a for a,b in merged)
+            stages.append({"cuts":merged,"keep":keep})
+            current=new_audio
+            joins=join_positions(duration_before,merged)
+
+        bad,details=verify(current,joins)
+        rounds.append({
+            "round":int(max_rounds)+1,"joins":joins,"checks":details,
+            "bad":bad,"verification_only":True,
+        })
+        return {
+            "converged":not bool(bad),"removed_seconds":removed_total,
+            "rounds":rounds,"stages":stages,"audio":current,
+        }
+
     def converge_joins(self,path:Path,initial_cuts,source_duration_before=None,max_rounds=3):
         """Verify only newly-created edit joins after a full-track audit.
 
@@ -1270,47 +1594,69 @@ class PostAuditor:
             return joins
 
         def verify(path,joins):
-            audio=self._decode16_cached(path)
-            model=self._get_verify_model()
+            model=self._get_verify_batched()
             joins=sorted(float(j) for j in joins)
             details_map={j:[] for j in joins}
             bad=[]
 
-            # Merge overlapping +/-15 s join neighborhoods.  A speech-heavy file
-            # can have many nearby cuts; transcribing each 30 s window separately
-            # repeats most of the same audio. Keep merged windows <=60 s.
             windows=[]
-            duration=len(audio)/SR
+            duration=float(probe(path)[0])
+            max_batch_window=min(float(JOIN_VERIFY_MAX_WINDOW_S),29.5)
             for j in joins:
-                a=max(0.0,j-15.0); b=min(duration,j+15.0)
-                if windows and a<=windows[-1][1] and max(windows[-1][1],b)-windows[-1][0]<=60.0:
+                a=max(0.0,j-JOIN_VERIFY_CONTEXT_S)
+                b=min(duration,j+JOIN_VERIFY_CONTEXT_S)
+                if (windows and a<=windows[-1][1]
+                        and max(windows[-1][1],b)-windows[-1][0]
+                            <=max_batch_window):
                     windows[-1][1]=max(windows[-1][1],b)
                     windows[-1][2].append(j)
                 else:
                     windows.append([a,b,[j]])
 
-            for a,b,wjoins in windows:
-                clip=audio[int(a*SR):int(b*SR)]
-                gen,info=model.transcribe(clip,language="ja",beam_size=1,vad_filter=False,
-                                          condition_on_previous_text=False,
-                                          word_timestamps=True,temperature=0.0)
-                words=[]
-                for sg in gen:
-                    lp=float(sg.avg_logprob);ns=float(sg.no_speech_prob)
-                    if lp<=-1.20 or ns>=.45: continue
-                    for w in (sg.words or []):
-                        tx=w.word.strip()
-                        if tx and has_jp(tx) and (w.probability or 0)>=.30:
-                            words.append({"start":a+float(w.start),"end":a+float(w.end),
-                                          "word":tx,"p":float(w.probability or 0)})
-                words.sort(key=lambda x:x["start"])
+            if not windows:
+                return [],[]
+
+            # Decode once, then verify all join windows in one batched Small call.
+            # The previous implementation launched one transcribe per window,
+            # which dominated long-track wall time when dozens of cuts existed.
+            audio=self._decode16_cached(path)
+            clips=[{"start":float(a),"end":float(b)} for a,b,_ in windows]
+            gen,info=model.transcribe(
+                audio,language="ja",beam_size=1,vad_filter=False,
+                condition_on_previous_text=False,word_timestamps=True,
+                without_timestamps=False,temperature=0.0,
+                clip_timestamps=clips,batch_size=VERIFY_BATCH_SIZE,
+            )
+            by_window=[[] for _ in windows]
+            for sg in gen:
+                mid=(float(sg.start)+float(sg.end))/2.0
+                wi=None
+                for k,(a,b,_) in enumerate(windows):
+                    if a-1e-6<=mid<=b+1e-6:
+                        wi=k
+                        break
+                if wi is None:
+                    continue
+                lp=float(sg.avg_logprob); ns=float(sg.no_speech_prob)
+                if lp<=-1.20 or ns>=.45:
+                    continue
+                for w in (sg.words or []):
+                    tx=w.word.strip()
+                    if tx and has_jp(tx) and (w.probability or 0)>=.30:
+                        by_window[wi].append({
+                            "start":float(w.start),"end":float(w.end),
+                            "word":tx,"p":float(w.probability or 0),
+                        })
+
+            for wi,(a,b,wjoins) in enumerate(windows):
+                words=sorted(by_window[wi],key=lambda x:x["start"])
                 groups=[];cur=[]
                 for w in words:
                     if not cur or w["start"]-cur[-1]["end"]<=WORD_GAP:
                         cur.append(w)
                     else:
                         groups.append(cur);cur=[w]
-                if cur:groups.append(cur)
+                if cur: groups.append(cur)
                 for g in groups:
                     text="".join(w["word"] for w in g)
                     rec={"start":g[0]["start"],"end":g[-1]["end"],
@@ -1328,7 +1674,6 @@ class PostAuditor:
                         bad.append({"start":rec["start"],"end":rec["end"],
                                     "joins":hits,"join":hits[0],"group":rec})
             details=[{"join":j,"bad":details_map[j]} for j in joins]
-            # merge duplicate/overlapping bad regions
             bad.sort(key=lambda x:x["start"])
             merged=[]
             for x in bad:
@@ -1367,10 +1712,10 @@ class PostAuditor:
                 filt.append(f"[{prev}]anull[out]")
             fp=path.with_suffix(".joinaudit.filter.txt")
             fp.write_text(";\n".join(filt),encoding="utf-8")
-            tmp=path.with_name(path.stem+".joinaudit.tmp.wav")
+            tmp,codec_args=_render_temp_and_codec(path,"joinaudit")
             run_hidden(["ffmpeg","-y","-v","error","-i",str(path),
                             "-filter_complex_script",str(fp),"-map","[out]",
-                            "-c:a","pcm_s24le","-ar",str(sr),"-ac",str(ch),str(tmp)],check=True)
+                            *codec_args,"-ar",str(sr),"-ac",str(ch),str(tmp)],check=True)
             tmp.replace(path)
             return duration,merged,sum(b-a for a,b in merged)
 
@@ -1809,10 +2154,10 @@ class PostAuditor:
             filt.append(f"[{prev}]anull[out]")
         fp=path.with_suffix(".aggressive.filter.txt")
         fp.write_text(";\n".join(filt),encoding="utf-8")
-        tmp=path.with_name(path.stem+".aggressive.tmp.wav")
+        tmp,codec_args=_render_temp_and_codec(path,"aggressive")
         run_hidden(["ffmpeg","-y","-v","error","-i",str(path),
                         "-filter_complex_script",str(fp),"-map","[out]",
-                        "-c:a","pcm_s24le","-ar",str(sr),"-ac",str(ch),str(tmp)],check=True)
+                        *codec_args,"-ar",str(sr),"-ac",str(ch),str(tmp)],check=True)
         tmp.replace(path)
         removed=sum(b-a for a,b in merged)
         return {"removed_seconds":removed,"cuts":merged,
@@ -1904,10 +2249,10 @@ class PostAuditor:
             filt.append(f"[{prev}]anull[out]")
         fp=path.with_suffix(".postaudit3s.filter.txt")
         fp.write_text(";\n".join(filt),encoding="utf-8")
-        tmp=path.with_name(path.stem+".postaudit3s.tmp.wav")
+        tmp,codec_args=_render_temp_and_codec(path,"postaudit3s")
         run_hidden(["ffmpeg","-y","-v","error","-i",str(path),
                         "-filter_complex_script",str(fp),"-map","[out]",
-                        "-c:a","pcm_s24le","-ar",str(sr),"-ac",str(ch),str(tmp)],check=True)
+                        *codec_args,"-ar",str(sr),"-ac",str(ch),str(tmp)],check=True)
         tmp.replace(path)
         removed=sum(b-a for a,b in merged)
         self.log(f"Small 3s 自检修正: {path.name}，再删除约 {removed:.1f}s，{len(merged)} 个自然剪区")
@@ -2221,16 +2566,624 @@ class PostAuditor:
                 lab=f"x{i}";filt.append(f"[{prev}][k{i}]acrossfade=d={d:.6f}:c1=qsin:c2=qsin[{lab}]");prev=lab
             filt.append(f"[{prev}]anull[out]")
         fp=path.with_suffix(".postaudit.filter.txt");fp.write_text(";\n".join(filt),encoding="utf-8")
-        tmp=path.with_name(path.stem+".postaudit.tmp.wav")
+        tmp,codec_args=_render_temp_and_codec(path,"postaudit")
         run_hidden(["ffmpeg","-y","-v","error","-i",str(path),
                         "-filter_complex_script",str(fp),"-map","[out]",
-                        "-c:a","pcm_s24le","-ar",str(sr),"-ac",str(ch),str(tmp)],check=True)
+                        *codec_args,"-ar",str(sr),"-ac",str(ch),str(tmp)],check=True)
         tmp.replace(path)
         removed=sum(b-a for a,b in merged)
         self.log(f"ASR 自检修正: {path.name}，再删除约 {removed:.1f}s")
         return {"applied":True,"removed_seconds":removed,"cuts":merged,
                 "source_duration_before":duration,
                 "decisions":decisions,**analysis}
+
+    def _audit_long_standard_single_render(self,path:Path):
+        """Two authoritative discoveries on one timeline, one full-track render.
+
+        Long products are expensive mainly because legacy convergence repeatedly
+        transcribed and re-rendered the entire edited WAV.  Deletions cannot
+        expose previously-hidden source audio; only newly-created joins need
+        fresh local inspection.  Run the normal CUDA/no-VAD Base view and the
+        independent CPU-int8/VAD residual view against the same pre-edit file,
+        union their Small-confirmed candidates, render once, then use the
+        existing Small join verifier locally.
+        """
+        path=Path(path)
+        t_all=time.perf_counter()
+        duration,sr,ch=probe(path)
+        self.log(
+            f"长音频极速路径: {duration/60.0:.1f} 分钟；"
+            "双视角各整轨发现一次，随后单次剪辑 + 局部接缝复核"
+        )
+
+        t_discovery=time.perf_counter()
+        if LONG_TRACK_PARALLEL_DISCOVERY:
+            self.log("长音频阶段 1/4: GPU Base 与 CPU-VAD Base 并行发现")
+            t0=time.perf_counter()
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                fp=pool.submit(self.analyze,path,False)
+                if LONG_TRACK_RESIDUAL_BACKEND=="cpu_int8":
+                    fs=pool.submit(
+                        self.analyze_secondary_vad_residual,path,False,"cpu_int8"
+                    )
+                else:
+                    fs=None
+                primary=fp.result()
+                if fs is not None:
+                    secondary=fs.result()
+                else:
+                    secondary=None
+            t_base_discovery=time.perf_counter()-t0
+            if secondary is None:
+                t1=time.perf_counter()
+                secondary=self.analyze_secondary_vad_residual(
+                    path,False,"cuda_vad"
+                )
+                t_secondary_discovery=time.perf_counter()-t1
+            else:
+                t_secondary_discovery=t_base_discovery
+
+            # Deletion authority remains the same Small verifier and is kept
+            # sequential to avoid concurrent use of the shared GPU verifier.
+            t0=time.perf_counter()
+            p_verified,p_checks=self._verify_candidates(
+                path,primary.get("base_candidates",[]) or [],allow_short=False
+            )
+            primary["candidates"]=p_verified
+            primary["verification_checks"]=p_checks
+            t_primary_verify=time.perf_counter()-t0
+
+            t0=time.perf_counter()
+            s_verified,s_checks=self._verify_candidates(
+                path,secondary.get("base_candidates",[]) or [],allow_short=True
+            )
+            secondary["candidates"]=s_verified
+            secondary["verification_checks"]=s_checks
+            t_secondary_verify=time.perf_counter()-t0
+            t_primary=t_base_discovery+t_primary_verify
+            t_secondary=t_secondary_discovery+t_secondary_verify
+            if LONG_TRACK_RESIDUAL_BACKEND=="cpu_int8":
+                self.log(
+                    f"长音频阶段 1/4: GPU Base + CPU-VAD Base 并行 "
+                    f"{t_base_discovery:.1f}s；主候选 Small 复核 "
+                    f"{t_primary_verify:.1f}s，残留候选 Small 复核 "
+                    f"{t_secondary_verify:.1f}s"
+                )
+            else:
+                self.log(
+                    f"长音频阶段 1/4: GPU Base {t_base_discovery:.1f}s + "
+                    f"GPU-VAD residual {t_secondary_discovery:.1f}s；"
+                    f"Small 复核 {t_primary_verify+t_secondary_verify:.1f}s"
+                )
+        else:
+            t0=time.perf_counter()
+            primary=self.analyze(path)
+            t_primary=time.perf_counter()-t0
+            t0=time.perf_counter()
+            secondary=self.analyze_secondary_vad_residual(
+                path,discovery_backend=LONG_TRACK_RESIDUAL_BACKEND
+            )
+            t_secondary=time.perf_counter()-t0
+            t_base_discovery=t_primary+t_secondary
+            t_primary_verify=0.0
+            t_secondary_verify=0.0
+
+        self.log(
+            f"长音频阶段 2/4: 发现完成；主确认 "
+            f"{len(primary.get('candidates',[]) or [])}，残留确认 "
+            f"{len(secondary.get('candidates',[]) or [])}"
+        )
+
+        audio=self._decode16_cached(path)
+        cuts=[];decisions=[]
+        for c in primary.get("candidates",[]) or []:
+            ca=float(c["start"]); cb=float(c["end"])
+            a,b,meta=natural_cut(audio,ca,cb)
+            cuts.append([a,b])
+            decisions.append({
+                "source":"primary_cuda_base_small",
+                "candidate":c,"cut":[a,b],**meta,
+            })
+
+        for c in secondary.get("candidates",[]) or []:
+            ca=float(c["start"]); cb=float(c["end"])
+            a,b,meta=natural_cut(audio,ca,cb)
+            raw_a,raw_b=a,b
+            a=max(a,ca-SECONDARY_SHORT_NATURAL_PRE_CAP)
+            b=min(b,cb+SECONDARY_SHORT_NATURAL_POST_CAP)
+            meta=dict(meta)
+            meta.update({
+                "raw_natural_cut":[raw_a,raw_b],
+                "residual_pre_cap_s":SECONDARY_SHORT_NATURAL_PRE_CAP,
+                "residual_post_cap_s":SECONDARY_SHORT_NATURAL_POST_CAP,
+                "boundary_capped":bool(a!=raw_a or b!=raw_b),
+            })
+            cuts.append([a,b])
+            decisions.append({
+                "source":"secondary_cpu_vad_small",
+                "candidate":c,"cut":[a,b],**meta,
+            })
+
+        cuts.sort()
+        merged=[]
+        for a,b in cuts:
+            a=max(0.0,float(a)); b=min(duration,float(b))
+            if b<=a:
+                continue
+            if not merged or a>merged[-1][1]+2.0:
+                merged.append([a,b])
+            else:
+                merged[-1][1]=max(merged[-1][1],b)
+
+        verification_checks=(
+            list(primary.get("verification_checks",[]) or [])
+            + list(secondary.get("verification_checks",[]) or [])
+        )
+        all_candidates=(
+            list(primary.get("candidates",[]) or [])
+            + list(secondary.get("candidates",[]) or [])
+        )
+        base_candidates=(
+            list(primary.get("base_candidates",[]) or [])
+            + list(secondary.get("base_candidates",[]) or [])
+        )
+
+        if not merged:
+            total=time.perf_counter()-t_all
+            self.log(f"长音频极速路径通过: 无需讲话剪辑，总耗时 {total:.1f}s")
+            return {
+                "engine":"long_dualview_single_render_v1",
+                "verification_scope":"dual_fulltrack_discovery_no_edits",
+                "long_track_fast":True,
+                "applied":False,"converged":True,
+                "removed_seconds":0.0,"speech_removed_seconds":0.0,
+                "join_removed_seconds":0.0,"joint_removed_seconds":0.0,
+                "source_duration_before":duration,
+                "rounds":[{
+                    "round":1,"phase":"dual_discovery_same_timeline",
+                    "primary_candidate_count":len(primary.get("candidates",[]) or []),
+                    "secondary_candidate_count":len(secondary.get("candidates",[]) or []),
+                }],
+                "cuts":[],"candidates":all_candidates,
+                "base_candidates":base_candidates,
+                "verification_checks":verification_checks,
+                "decisions":decisions,
+                "secondary_vad_residual":secondary,
+                "timing_seconds":{
+                    "primary_fulltrack":t_primary,
+                    "secondary_fulltrack":t_secondary,
+                    "base_discovery_wall":t_base_discovery,
+                    "primary_verify":t_primary_verify,
+                    "secondary_verify":t_secondary_verify,
+                    "parallel_discovery":bool(LONG_TRACK_PARALLEL_DISCOVERY),
+                    "render":0.0,"join_verify":0.0,"total":total,
+                },
+                "extra_fulltrack_triggered":False,
+                "extra_fulltrack_passes":0,
+                "extra_fulltrack_pass_budget":0,
+            }
+
+        speech_removed=sum(b-a for a,b in merged)
+        if should_reject_near_all_dense_speech(speech_removed,duration):
+            total=time.perf_counter()-t_all
+            self.log(
+                f"长音频极速路径整轨拒绝: 确认讲话区间占 "
+                f"{speech_removed/max(duration,1e-9):.1%}"
+            )
+            return {
+                "engine":"long_dualview_single_render_v1",
+                "verification_scope":"dual_fulltrack_discovery_near_all_reject",
+                "long_track_fast":True,
+                "applied":True,"converged":True,
+                "reject_all_dense_speech":True,
+                "near_all_dense_speech_reject":True,
+                "removed_seconds":duration,
+                "speech_removed_seconds":speech_removed,
+                "join_removed_seconds":0.0,"joint_removed_seconds":0.0,
+                "source_duration_before":duration,
+                "rounds":[],"cuts":[[0.0,duration]],
+                "candidates":all_candidates,"base_candidates":base_candidates,
+                "verification_checks":verification_checks,"decisions":decisions,
+                "secondary_vad_residual":secondary,
+                "timing_seconds":{
+                    "primary_fulltrack":t_primary,
+                    "secondary_fulltrack":t_secondary,
+                    "base_discovery_wall":t_base_discovery,
+                    "primary_verify":t_primary_verify,
+                    "secondary_verify":t_secondary_verify,
+                    "parallel_discovery":bool(LONG_TRACK_PARALLEL_DISCOVERY),
+                    "render":0.0,"join_verify":0.0,"total":total,
+                },
+                "extra_fulltrack_triggered":False,
+                "extra_fulltrack_passes":0,
+                "extra_fulltrack_pass_budget":0,
+            }
+
+        keep=[];cur=0.0
+        for a,b in merged:
+            if a-cur>=.5:
+                keep.append([cur,a])
+            cur=max(cur,b)
+        if duration-cur>=.5:
+            keep.append([cur,duration])
+        if not keep:
+            total=time.perf_counter()-t_all
+            return {
+                "engine":"long_dualview_single_render_v1",
+                "verification_scope":"dual_fulltrack_discovery_all_reject",
+                "long_track_fast":True,
+                "applied":True,"converged":True,
+                "reject_all_dense_speech":True,
+                "removed_seconds":duration,"speech_removed_seconds":duration,
+                "join_removed_seconds":0.0,"joint_removed_seconds":0.0,
+                "source_duration_before":duration,
+                "rounds":[],"cuts":[[0.0,duration]],
+                "candidates":all_candidates,"base_candidates":base_candidates,
+                "verification_checks":verification_checks,"decisions":decisions,
+                "secondary_vad_residual":secondary,
+                "timing_seconds":{
+                    "primary_fulltrack":t_primary,
+                    "secondary_fulltrack":t_secondary,
+                    "base_discovery_wall":t_base_discovery,
+                    "primary_verify":t_primary_verify,
+                    "secondary_verify":t_secondary_verify,
+                    "parallel_discovery":bool(LONG_TRACK_PARALLEL_DISCOVERY),
+                    "render":0.0,"join_verify":0.0,"total":total,
+                },
+                "extra_fulltrack_triggered":False,
+                "extra_fulltrack_passes":0,
+                "extra_fulltrack_pass_budget":0,
+            }
+
+        self.log(
+            f"长音频阶段 3/4: 合并 {len(merged)} 个讲话区间，"
+            f"一次性重编码（预计删除 {speech_removed:.1f}s）"
+        )
+        filt=[]
+        for i,(a,b) in enumerate(keep):
+            filt.append(
+                f"[0:a]atrim=start={a:.6f}:end={b:.6f},asetpts=PTS-STARTPTS[k{i}]"
+            )
+        if len(keep)==1:
+            filt.append("[k0]anull[out]")
+        else:
+            prev="k0"
+            for i in range(1,len(keep)):
+                d=min(XFADE,(keep[i-1][1]-keep[i-1][0])/3,
+                      (keep[i][1]-keep[i][0])/3)
+                d=max(.08,d)
+                lab=f"x{i}"
+                filt.append(
+                    f"[{prev}][k{i}]acrossfade=d={d:.6f}:c1=qsin:c2=qsin[{lab}]"
+                )
+                prev=lab
+            filt.append(f"[{prev}]anull[out]")
+
+        fp=path.with_suffix(".postaudit-long-fast.filter.txt")
+        fp.write_text(";\n".join(filt),encoding="utf-8")
+        tmp,codec_args=_render_temp_and_codec(path,"postaudit-long-fast")
+        t0=time.perf_counter()
+        run_hidden([
+            "ffmpeg","-y","-v","error","-i",str(path),
+            "-filter_complex_script",str(fp),"-map","[out]",
+            *codec_args,"-ar",str(sr),"-ac",str(ch),str(tmp)
+        ],check=True)
+        tmp.replace(path)
+        t_render=time.perf_counter()-t0
+
+        self.log("长音频阶段 4/4: 只复核新接缝附近，不再整轨 ASR")
+        t0=time.perf_counter()
+        join=self.converge_joins(
+            path,merged,duration,max_rounds=3
+        )
+        t_join=time.perf_counter()-t0
+        join_removed=float(join.get("removed_seconds",0.0))
+        converged=bool(join.get("converged",False))
+        total=time.perf_counter()-t_all
+        self.log(
+            f"长音频极速路径完成: 主发现 {t_primary:.1f}s + "
+            f"残留发现 {t_secondary:.1f}s + 单次重编码 {t_render:.1f}s + "
+            f"局部接缝 {t_join:.1f}s = {total:.1f}s"
+        )
+        return {
+            "engine":"long_dualview_single_render_v1",
+            "verification_scope":"dual_fulltrack_discovery_single_render_local_join",
+            "long_track_fast":True,
+            "applied":True,"converged":converged,
+            "removed_seconds":speech_removed+join_removed,
+            "speech_removed_seconds":speech_removed,
+            "join_removed_seconds":join_removed,
+            "joint_removed_seconds":0.0,
+            "source_duration_before":duration,
+            "rounds":[{
+                "round":1,"phase":"dual_discovery_same_timeline",
+                "primary_candidate_count":len(primary.get("candidates",[]) or []),
+                "secondary_candidate_count":len(secondary.get("candidates",[]) or []),
+                "cuts":merged,
+                "join_convergence":join,
+            }],
+            "cuts":merged,"candidates":all_candidates,
+            "base_candidates":base_candidates,
+            "verification_checks":verification_checks,
+            "decisions":decisions,
+            "secondary_vad_residual":secondary,
+            "timing_seconds":{
+                "primary_fulltrack":t_primary,
+                "secondary_fulltrack":t_secondary,
+                "base_discovery_wall":t_base_discovery,
+                "primary_verify":t_primary_verify,
+                "secondary_verify":t_secondary_verify,
+                "parallel_discovery":bool(LONG_TRACK_PARALLEL_DISCOVERY),
+                "render":t_render,"join_verify":t_join,"total":total,
+            },
+            "extra_fulltrack_triggered":False,
+            "extra_fulltrack_passes":0,
+            "extra_fulltrack_pass_budget":0,
+        }
+
+
+    def audit_long_standard_audio(self,path:Path,audio):
+        """Memory-only equivalent of the long-track fast standard path.
+
+        Discovery and deletion authority are unchanged: CUDA/no-VAD Base plus
+        the independent residual Base view, both confirmed by the same Small
+        verifier.  Only rendering/data flow changes.
+        """
+        from virtual_timeline import apply_cuts_crossfade
+
+        path=Path(path)
+        current=np.asarray(audio,dtype=np.float32)
+        duration=len(current)/float(SR)
+        t_all=time.perf_counter()
+        self.log(
+            f"Long-track virtual audit: {duration/60.0:.1f} min; "
+            "dual discovery + Small verification, no file render"
+        )
+
+        if LONG_TRACK_PARALLEL_DISCOVERY:
+            t0=time.perf_counter()
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                fp=pool.submit(
+                    self.analyze,path,False,current
+                )
+                if LONG_TRACK_RESIDUAL_BACKEND=="cpu_int8":
+                    fs=pool.submit(
+                        self.analyze_secondary_vad_residual,
+                        path,False,"cpu_int8",current
+                    )
+                else:
+                    fs=None
+                primary=fp.result()
+                secondary=fs.result() if fs is not None else None
+            t_base_discovery=time.perf_counter()-t0
+            if secondary is None:
+                t1=time.perf_counter()
+                secondary=self.analyze_secondary_vad_residual(
+                    path,False,"cuda_vad",current
+                )
+                t_secondary_discovery=time.perf_counter()-t1
+            else:
+                t_secondary_discovery=t_base_discovery
+
+            t0=time.perf_counter()
+            p_verified,p_checks=self._verify_candidates(
+                path,primary.get("base_candidates",[]) or [],
+                allow_short=False,audio_override=current
+            )
+            primary["candidates"]=p_verified
+            primary["verification_checks"]=p_checks
+            t_primary_verify=time.perf_counter()-t0
+
+            t0=time.perf_counter()
+            s_verified,s_checks=self._verify_candidates(
+                path,secondary.get("base_candidates",[]) or [],
+                allow_short=True,audio_override=current
+            )
+            secondary["candidates"]=s_verified
+            secondary["verification_checks"]=s_checks
+            t_secondary_verify=time.perf_counter()-t0
+            t_primary=t_base_discovery+t_primary_verify
+            t_secondary=t_secondary_discovery+t_secondary_verify
+        else:
+            t0=time.perf_counter()
+            primary=self.analyze(path,audio_override=current)
+            t_primary=time.perf_counter()-t0
+            t0=time.perf_counter()
+            secondary=self.analyze_secondary_vad_residual(
+                path,discovery_backend=LONG_TRACK_RESIDUAL_BACKEND,
+                audio_override=current
+            )
+            t_secondary=time.perf_counter()-t0
+            t_base_discovery=t_primary+t_secondary
+            t_primary_verify=0.0
+            t_secondary_verify=0.0
+
+        cuts=[];decisions=[]
+        for c in primary.get("candidates",[]) or []:
+            ca=float(c["start"]);cb=float(c["end"])
+            a,b,meta=natural_cut(current,ca,cb)
+            cuts.append([a,b])
+            decisions.append({
+                "source":"primary_cuda_base_small",
+                "candidate":c,"cut":[a,b],**meta,
+            })
+        for c in secondary.get("candidates",[]) or []:
+            ca=float(c["start"]);cb=float(c["end"])
+            a,b,meta=natural_cut(current,ca,cb)
+            raw_a,raw_b=a,b
+            a=max(a,ca-SECONDARY_SHORT_NATURAL_PRE_CAP)
+            b=min(b,cb+SECONDARY_SHORT_NATURAL_POST_CAP)
+            meta=dict(meta)
+            meta.update({
+                "raw_natural_cut":[raw_a,raw_b],
+                "residual_pre_cap_s":SECONDARY_SHORT_NATURAL_PRE_CAP,
+                "residual_post_cap_s":SECONDARY_SHORT_NATURAL_POST_CAP,
+                "boundary_capped":bool(a!=raw_a or b!=raw_b),
+            })
+            cuts.append([a,b])
+            decisions.append({
+                "source":"secondary_cpu_vad_small",
+                "candidate":c,"cut":[a,b],**meta,
+            })
+
+        cuts.sort()
+        merged=[]
+        for a,b in cuts:
+            a=max(0.0,float(a));b=min(duration,float(b))
+            if b<=a:
+                continue
+            if not merged or a>merged[-1][1]+2.0:
+                merged.append([a,b])
+            else:
+                merged[-1][1]=max(merged[-1][1],b)
+
+        verification_checks=(
+            list(primary.get("verification_checks",[]) or [])
+            + list(secondary.get("verification_checks",[]) or [])
+        )
+        all_candidates=(
+            list(primary.get("candidates",[]) or [])
+            + list(secondary.get("candidates",[]) or [])
+        )
+        base_candidates=(
+            list(primary.get("base_candidates",[]) or [])
+            + list(secondary.get("base_candidates",[]) or [])
+        )
+        speech_removed=sum(b-a for a,b in merged)
+
+        common={
+            "engine":"long_dualview_virtual_v1",
+            "long_track_fast":True,
+            "source_duration_before":duration,
+            "candidates":all_candidates,
+            "base_candidates":base_candidates,
+            "verification_checks":verification_checks,
+            "decisions":decisions,
+            "secondary_vad_residual":secondary,
+            "extra_fulltrack_triggered":False,
+            "extra_fulltrack_passes":0,
+            "extra_fulltrack_pass_budget":0,
+        }
+
+        if not merged:
+            total=time.perf_counter()-t_all
+            return {
+                **common,
+                "verification_scope":"dual_fulltrack_discovery_virtual_no_edits",
+                "applied":False,"converged":True,
+                "removed_seconds":0.0,"speech_removed_seconds":0.0,
+                "join_removed_seconds":0.0,"joint_removed_seconds":0.0,
+                "rounds":[{"round":1,"phase":"dual_discovery_same_timeline",
+                           "primary_candidate_count":len(primary.get("candidates",[]) or []),
+                           "secondary_candidate_count":len(secondary.get("candidates",[]) or [])}],
+                "cuts":[],"stages":[],"audio":current,
+                "timing_seconds":{
+                    "primary_fulltrack":t_primary,
+                    "secondary_fulltrack":t_secondary,
+                    "base_discovery_wall":t_base_discovery,
+                    "primary_verify":t_primary_verify,
+                    "secondary_verify":t_secondary_verify,
+                    "parallel_discovery":bool(LONG_TRACK_PARALLEL_DISCOVERY),
+                    "render":0.0,"join_verify":0.0,"total":total,
+                },
+            }
+
+        if should_reject_near_all_dense_speech(speech_removed,duration):
+            total=time.perf_counter()-t_all
+            return {
+                **common,
+                "verification_scope":"dual_fulltrack_discovery_virtual_near_all_reject",
+                "applied":True,"converged":True,
+                "reject_all_dense_speech":True,
+                "near_all_dense_speech_reject":True,
+                "removed_seconds":duration,
+                "speech_removed_seconds":speech_removed,
+                "join_removed_seconds":0.0,"joint_removed_seconds":0.0,
+                "rounds":[],"cuts":[[0.0,duration]],"stages":[],
+                "audio":np.empty(0,dtype=np.float32),
+                "timing_seconds":{
+                    "primary_fulltrack":t_primary,
+                    "secondary_fulltrack":t_secondary,
+                    "base_discovery_wall":t_base_discovery,
+                    "primary_verify":t_primary_verify,
+                    "secondary_verify":t_secondary_verify,
+                    "parallel_discovery":bool(LONG_TRACK_PARALLEL_DISCOVERY),
+                    "render":0.0,"join_verify":0.0,"total":total,
+                },
+            }
+
+        new_audio,keep,merged2=apply_cuts_crossfade(
+            current,merged,SR,xfade=XFADE,min_keep=.5
+        )
+        if not keep:
+            total=time.perf_counter()-t_all
+            return {
+                **common,
+                "verification_scope":"dual_fulltrack_discovery_virtual_all_reject",
+                "applied":True,"converged":True,
+                "reject_all_dense_speech":True,
+                "removed_seconds":duration,"speech_removed_seconds":duration,
+                "join_removed_seconds":0.0,"joint_removed_seconds":0.0,
+                "rounds":[],"cuts":[[0.0,duration]],"stages":[],
+                "audio":np.empty(0,dtype=np.float32),
+                "timing_seconds":{
+                    "primary_fulltrack":t_primary,
+                    "secondary_fulltrack":t_secondary,
+                    "base_discovery_wall":t_base_discovery,
+                    "primary_verify":t_primary_verify,
+                    "secondary_verify":t_secondary_verify,
+                    "parallel_discovery":bool(LONG_TRACK_PARALLEL_DISCOVERY),
+                    "render":0.0,"join_verify":0.0,"total":total,
+                },
+            }
+
+        stage={
+            "kind":"speech",
+            "cuts":merged2,
+            "keep":keep,
+        }
+        t0=time.perf_counter()
+        join=self.converge_joins_audio(
+            new_audio,merged2,source_duration_before=duration,max_rounds=3
+        )
+        t_join=time.perf_counter()-t0
+        join_removed=float(join.get("removed_seconds",0.0) or 0.0)
+        stages=[stage]
+        for st in join.get("stages",[]) or []:
+            stages.append({
+                "kind":"speech_join",
+                "cuts":st.get("cuts",[]) or [],
+                "keep":st.get("keep",[]) or [],
+            })
+        final_audio=np.asarray(join.get("audio",new_audio),dtype=np.float32)
+        total=time.perf_counter()-t_all
+        return {
+            **common,
+            "verification_scope":"dual_fulltrack_discovery_virtual_local_join",
+            "applied":True,
+            "converged":bool(join.get("converged",False)),
+            "removed_seconds":speech_removed+join_removed,
+            "speech_removed_seconds":speech_removed,
+            "join_removed_seconds":join_removed,
+            "joint_removed_seconds":0.0,
+            "rounds":[{
+                "round":1,"phase":"dual_discovery_same_timeline",
+                "primary_candidate_count":len(primary.get("candidates",[]) or []),
+                "secondary_candidate_count":len(secondary.get("candidates",[]) or []),
+                "cuts":merged2,
+                "join_convergence":{k:v for k,v in join.items() if k!="audio"},
+            }],
+            "cuts":merged2,"stages":stages,"audio":final_audio,
+            "timing_seconds":{
+                "primary_fulltrack":t_primary,
+                "secondary_fulltrack":t_secondary,
+                "base_discovery_wall":t_base_discovery,
+                "primary_verify":t_primary_verify,
+                "secondary_verify":t_secondary_verify,
+                "parallel_discovery":bool(LONG_TRACK_PARALLEL_DISCOVERY),
+                "render":0.0,"join_verify":t_join,"total":total,
+            },
+        }
 
     def audit_fast_standard_converge(self,path:Path,max_rounds=6):
         """Single full-track standard pass + local join convergence.
@@ -2239,6 +3192,13 @@ class PostAuditor:
         all accepted cuts together, then rechecks only newly-created joins.
         """
         path=Path(path)
+        if LONG_TRACK_FAST_ENABLED:
+            try:
+                duration=float(probe(path)[0])
+            except Exception:
+                duration=0.0
+            if duration>=LONG_TRACK_FAST_MIN_S:
+                return self._audit_long_standard_single_render(path)
 
         def reject_result(post,round_no=1):
             removed=float(post.get("removed_seconds",0.0))

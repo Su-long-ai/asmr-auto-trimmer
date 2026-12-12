@@ -49,9 +49,9 @@ def _merge_rescues(rows:list[dict]):
             out[-1]["detail"]["support_count"]+=1
     return out
 
-def score_path(path:Path, explicit_spans=None, device="cuda"):
+def score_path(path:Path, explicit_spans=None, device="cuda", keep_internal=False):
     path=Path(path).resolve()
-    out=v9w.score_path(path,explicit_spans=explicit_spans,device=device)
+    out=v9w.score_path(path,explicit_spans=explicit_spans,device=device,keep_internal=keep_internal)
     rows=out.get("windows",[]) or []
     eligible=[i for i,x in enumerate(rows) if float(x.get("v7_p_keep",1.0))<0.5]
     th=float(load_rescue()["q_threshold"])

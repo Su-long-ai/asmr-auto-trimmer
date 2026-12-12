@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyDescription("Preference-trained automatic ASMR ear-licking trimmer")]
 [assembly: System.Reflection.AssemblyCompany("Su-long-ai")]
 [assembly: System.Reflection.AssemblyProduct("ASMR Auto Trimmer")]
-[assembly: System.Reflection.AssemblyVersion("0.7.3.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.7.3.0")]
+[assembly: System.Reflection.AssemblyVersion("0.7.4.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.7.4.0")]
 
 namespace ASMRAutoTrimmer
 {
@@ -48,9 +48,9 @@ namespace ASMRAutoTrimmer
 
     public class MainForm : Form
     {
-        const string AppVersion = "0.7.3";
+        const string AppVersion = "0.7.4";
         const string LegacyRuntimeVersion = "0.7.0";
-        const string RuntimeUrl = "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.3/runtime-v0.7.3.zip";
+        const string RuntimeUrl = "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.4/runtime-v0.7.4.zip";
         const long ExpectedM2dWeightBytes = 1694677655L;
 
         readonly string AppBase;
@@ -61,6 +61,8 @@ namespace ASMRAutoTrimmer
         readonly TextBox outputBox = new TextBox();
         readonly TextBox logBox = new TextBox();
         readonly ComboBox outputModeBox = new ComboBox();
+        readonly ComboBox processingModeBox = new ComboBox();
+        readonly ComboBox outputFormatBox = new ComboBox();
         readonly CheckBox gpuCheck = new CheckBox();
         readonly Button checkButton = new Button();
         readonly Button installButton = new Button();
@@ -96,7 +98,7 @@ namespace ASMRAutoTrimmer
             Font = new Font("Microsoft YaHei UI", 9F);
 
             var title = new Label();
-            title.Text = "ASMR Auto Trimmer · v0.7.3 · Boundary Refiner";
+            title.Text = "ASMR Auto Trimmer · v0.7.4 · NextGen";
             title.Font = new Font(Font.FontFamily, 15F, FontStyle.Bold);
             title.AutoSize = true;
             title.Left = 22;
@@ -139,7 +141,7 @@ namespace ASMRAutoTrimmer
             AddLabel("输出方式", 24, 171);
             outputModeBox.Left = 80; outputModeBox.Top = 166; outputModeBox.Width = 290;
             outputModeBox.DropDownStyle = ComboBoxStyle.DropDownList;
-            outputModeBox.Items.Add("单轨 FLAC（默认）");
+            outputModeBox.Items.Add("单轨（默认）");
             outputModeBox.Items.Add("合并专辑 FLAC");
             outputModeBox.Items.Add("单轨 + 合并专辑");
             outputModeBox.SelectedIndex = 0;
@@ -149,6 +151,25 @@ namespace ASMRAutoTrimmer
             gpuCheck.Left = 390; gpuCheck.Top = 169; gpuCheck.AutoSize = true;
             gpuCheck.Enabled = false;
             Controls.Add(gpuCheck);
+
+            AddLabel("处理模式", 24, 207);
+            processingModeBox.Left = 80; processingModeBox.Top = 202; processingModeBox.Width = 290;
+            processingModeBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            processingModeBox.Items.Add("NextGen 连续好段（推荐）");
+            processingModeBox.Items.Add("Standard 旧流水线");
+            processingModeBox.Items.Add("Aggressive 旧激进");
+            processingModeBox.SelectedIndex = 0;
+            Controls.Add(processingModeBox);
+
+            AddLabel("NextGen 格式", 390, 207);
+            outputFormatBox.Left = 480; outputFormatBox.Top = 202; outputFormatBox.Width = 105;
+            outputFormatBox.DropDownStyle = ComboBoxStyle.DropDownList;
+            outputFormatBox.Items.Add("FLAC");
+            outputFormatBox.Items.Add("WAV");
+            outputFormatBox.Items.Add("M4A");
+            outputFormatBox.Items.Add("MP3");
+            outputFormatBox.SelectedIndex = 0;
+            Controls.Add(outputFormatBox);
 
             checkButton.Text = "检查环境";
             checkButton.Left = 80; checkButton.Top = 238; checkButton.Width = 105; checkButton.Height = 34;
@@ -200,7 +221,8 @@ namespace ASMRAutoTrimmer
             Append("复用配置: " + ReuseProfilePath);
             Append("“检查环境”只读取本机状态，不联网、不下载、不安装。");
             Append("若已有兼容 Python/模型，会优先复用；只有确实缺失时才进入下载。");
-            Append("输出方式可选：单轨 FLAC / 合并专辑 FLAC / 两者都输出。");
+            Append("处理模式默认 NextGen：主动寻找连续好段；Standard / Aggressive 保留作回退。");
+            Append("NextGen 单轨格式可选：FLAC / WAV / M4A / MP3；合并专辑仍输出 FLAC。");
             Append("处理均在本地完成，不上传源音频。");
         }
 
@@ -636,7 +658,7 @@ namespace ASMRAutoTrimmer
             {
                 var reuse = LoadReusableProfile(true, false);
                 var msg = reuse != null
-                    ? "已发现完整兼容的现有环境，但 v0.7.3 runtime 尚未接入。\n\n请点击“安装 / 接入环境”。这只会更新小型 runtime adapter，不会重复下载大模型。"
+                    ? "已发现完整兼容的现有环境，但 v0.7.4 runtime 尚未接入。\n\n请点击“安装 / 接入环境”。这只会更新小型 runtime adapter，不会重复下载大模型。"
                     : "运行环境尚未准备完整。\n\n“检查环境”不会下载；请点击“安装 / 接入环境”完成缺失项。";
                 MessageBox.Show(this, msg, "ASMR Auto Trimmer");
                 return;
@@ -797,9 +819,21 @@ namespace ASMRAutoTrimmer
             string outputLayout = "tracks";
             if (outputModeBox.SelectedIndex == 1) outputLayout = "album";
             else if (outputModeBox.SelectedIndex == 2) outputLayout = "both";
+
+            string mode = "nextgen";
+            if (processingModeBox.SelectedIndex == 1) mode = "standard";
+            else if (processingModeBox.SelectedIndex == 2) mode = "aggressive";
+
+            string format = "flac";
+            if (outputFormatBox.SelectedIndex == 1) format = "wav";
+            else if (outputFormatBox.SelectedIndex == 2) format = "m4a";
+            else if (outputFormatBox.SelectedIndex == 3) format = "mp3";
+
             var args = "\"" + engine + "\" --input \"" + inputBox.Text.Trim() +
                 "\" --output \"" + outputBox.Text.Trim() +
-                "\" --output-layout " + outputLayout;
+                "\" --mode " + mode + " --format " + format +
+                " --output-layout " + outputLayout;
+            Append("[processing] mode=" + mode + " format=" + format);
             Append("[output] layout=" + outputLayout);
             var rc = RunProcess(py, args, RuntimeRoot, false, reuse);
             if (rc != 0) throw new Exception("音频处理失败，退出码 " + rc + "，请查看日志。");

@@ -152,7 +152,12 @@ def _collect_successful_tracks(inp: Path, out: Path, mode: str):
             ),
         )
 
-    summary=out/("batch_summary_aggressive.csv" if mode=="aggressive" else "batch_summary.csv")
+    summary_name={
+        "standard":"batch_summary.csv",
+        "aggressive":"batch_summary_aggressive.csv",
+        "nextgen":"batch_summary_nextgen.csv",
+    }.get(mode,"batch_summary.csv")
+    summary=out/summary_name
     if not summary.is_file():
         return []
     with summary.open("r",newline="",encoding="utf-8-sig") as f:
@@ -187,7 +192,10 @@ def _export_album(inp: Path, out: Path, mode: str, layout: str):
         print("[album] no successful tracks to merge.",flush=True)
         return None
 
-    suffix="_aggressive_merged.flac" if mode=="aggressive" else "_merged.flac"
+    suffix={
+        "aggressive":"_aggressive_merged.flac",
+        "nextgen":"_nextgen_merged.flac",
+    }.get(mode,"_merged.flac")
     album_path=out/f"{_safe_album_name(inp.name)}{suffix}"
     print(f"[album] merging {len(pairs)} successful track(s) -> {album_path.name}",flush=True)
     meta=_concat_flac([p for _src,p in pairs],album_path)
@@ -200,7 +208,11 @@ def _export_album(inp: Path, out: Path, mode: str, layout: str):
             for src,product in pairs
         ],
     })
-    report=out/("album_merge_aggressive.json" if mode=="aggressive" else "album_merge.json")
+    report_name={
+        "aggressive":"album_merge_aggressive.json",
+        "nextgen":"album_merge_nextgen.json",
+    }.get(mode,"album_merge.json")
+    report=out/report_name
     report.write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
     print(
         f"[album] done: {album_path.name}; "
@@ -222,10 +234,11 @@ def _export_album(inp: Path, out: Path, mode: str, layout: str):
 
 
 def main():
-    ap=argparse.ArgumentParser(description="ASMR Auto Trimmer v0.7.3 Boundary Refiner adapter")
+    ap=argparse.ArgumentParser(description="ASMR Auto Trimmer v0.7.4 Boundary Refiner adapter")
     ap.add_argument("--input",required=True)
     ap.add_argument("--output",required=True)
-    ap.add_argument("--mode",choices=("standard","aggressive"),default="standard")
+    ap.add_argument("--mode",choices=("standard","aggressive","nextgen"),default="nextgen")
+    ap.add_argument("--format",choices=("flac","wav","m4a","mp3"),default="flac")
     ap.add_argument(
         "--output-layout",
         choices=("tracks","album","both"),
@@ -244,7 +257,11 @@ def main():
     os.environ["ASMR_OUTPUT_ROOT"]=str(out)
 
     from asmr_batch_trim import batch
-    ok,rejected,failed=batch([str(inp)],mode=args.mode)
+    def live_log(message):
+        print(message,flush=True)
+    ok,rejected,failed=batch(
+        [str(inp)],log=live_log,mode=args.mode,output_format=args.format
+    )
     print(f"[summary] ok={ok} rejected={rejected} failed={failed}",flush=True)
     if failed:
         raise SystemExit(2)

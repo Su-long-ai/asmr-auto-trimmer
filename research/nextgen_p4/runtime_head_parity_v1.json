@@ -1,0 +1,42 @@
+{
+  "schema": "asmr_nextgen_p4_runtime_head_parity_v1",
+  "passed": true,
+  "max_interval_abs": 4.913082136681624e-07,
+  "max_local_abs": 1.7661621888875878e-06,
+  "sources": [
+    {
+      "source": "D:\\ASMR\\RJ300651\\mp3\\s51_03_丁寧にお掃除していきますね…….mp3",
+      "windows": 2161,
+      "cache_hit": true,
+      "interval_max_abs": 4.282168966640576e-07,
+      "interval_mean_abs": 4.283176729195021e-08,
+      "local_max_abs": 4.1817373631902743e-07,
+      "local_mean_abs": 2.309772446352049e-08,
+      "segments": 0,
+      "keep_s": 0.0
+    },
+    {
+      "source": "D:\\ASMR\\RJ300651\\mp3\\s51_04_ぐっぽり、ねっとり……お耳を舐めていきますね♪.mp3",
+      "windows": 1314,
+      "cache_hit": true,
+      "interval_max_abs": 4.913082136681624e-07,
+      "interval_mean_abs": 6.900942932415877e-08,
+      "local_max_abs": 1.7661621888875878e-06,
+      "local_mean_abs": 2.996336712813789e-07,
+      "segments": 10,
+      "keep_s": 534.193548387113
+    },
+    {
+      "source": "D:\\ASMR\\RJ300651\\mp3\\s51_05_素敵な射精を見せてください.mp3",
+      "windows": 2566,
+      "cache_hit": true,
+      "interval_max_abs": 3.9433830789636914e-07,
+      "interval_mean_abs": 2.9282284943665425e-08,
+      "local_max_abs": 1.3800269521579978e-06,
+      "local_mean_abs": 5.5600172421026974e-08,
+      "segments": 4,
+      "keep_s": 292.2580645161379
+    }
+  ],
+  "elapsed_s": 25.251984119415283
+}

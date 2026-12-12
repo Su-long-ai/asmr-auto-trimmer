@@ -1,19 +1,50 @@
-# ASMR Auto Trimmer v0.7.3 — Selectable Album Output
+# ASMR Auto Trimmer v0.7.4 — NextGen Continuous Good Segments
 
-v0.7.3 keeps the v0.7.0 Boundary Refiner audio decision policy unchanged.
+v0.7.4 changes the default product architecture. Instead of repeatedly asking
+which windows should be deleted, NextGen scores the whole track for the user's
+learned preference and globally selects continuous regions worth keeping.
 
-New output choices in the GUI:
-- 单轨 FLAC（默认）: keep one trimmed FLAC per successful source track.
-- 合并专辑 FLAC: merge successful tracks into one album FLAC; individual product FLACs are removed only after a successful merge.
-- 单轨 + 合并专辑: keep individual trimmed FLACs and also export the merged album FLAC.
+## Default NextGen pipeline
 
-Album merge behavior:
-- applies when a folder/album is selected;
-- only status=OK products are included;
-- order follows natural relative-path ordering (1, 2, 10 rather than 1, 10, 2);
-- same-format tracks concatenate without normalization;
-- incompatible sample-rate/channel combinations are normalized to a common maximum rate/channel count before FLAC merge;
-- merge failure preserves individual products;
-- writes album_merge.json with exact ordered inputs and output metadata.
+1. Decode the source once for analysis.
+2. Extract M2D-CLAP-2025 decision features once.
+3. Apply the frozen dual preference heads plus 2/6/12 s local context and 60 s track-relative contrast.
+4. Run an exact global dynamic program to select continuous KEEP intervals (minimum 6 s, with a fragmentation cost).
+5. Render those intervals directly from the original source in one FFmpeg graph.
 
-Environment reuse, offline checking, pause/continue/cancel and resumable installation from v0.7.2 remain unchanged.
+There is no iterative Whisper -> cut -> Whisper loop in the NextGen path.
+Standard and Aggressive remain available as explicit legacy fallbacks.
+
+## Frozen product gate
+
+Exact source-wide DP geometry was evaluated out-of-fold on 422 labeled segments from 98 source files:
+
+- duration-weighted accuracy: **86.51%**
+- KEEP recall: **91.21%**
+- DELETE recall: **81.74%**
+
+The packaged runtime verifies the frozen NextGen heads and selector parameters so the evaluated policy cannot silently drift.
+
+## Speed
+
+Representative local measurements on the project RTX 4060 Laptop environment:
+
+- 75.8-minute cold NextGen decision: about **28.7 s**.
+- 89.2-minute cached decision: about **1.25 s** after the lightweight cache path.
+- 89.2-minute product engine smoke: **20.56 s total**, including a **13.1 s** one-pass FLAC render of 41 KEEP segments.
+
+Exact times depend on hardware and codec. M4A/AAC is much slower than FLAC on the current FFmpeg build, so FLAC remains the default.
+
+## Output
+
+The Windows launcher defaults to **NextGen 连续好段（推荐）** and exposes:
+
+- processing modes: NextGen / Standard / Aggressive;
+- NextGen single-track formats: FLAC / WAV / M4A / MP3;
+- output layouts: tracks / merged album FLAC / both.
+
+Source files are never overwritten. Album-only deletion of individual products still occurs only after the merged FLAC is created successfully.
+
+## Environment and packaging
+
+The EXE remains a small Windows bootstrapper. It downloads the matching `runtime-v0.7.4.zip` and reuses an already validated CUDA/Python/model environment when available. Large third-party model weights are not bundled in the release.

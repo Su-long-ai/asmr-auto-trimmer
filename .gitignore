@@ -17,3 +17,12 @@ runtime/.vocal_prominence_cache/
 runtime/.v10_preference_policy_cache/
 runtime/.dual_vocal_gate_cache/
 runtime/.pytest_cache/
+runtime/.v12_preference_stereoasym_dualphase_cache/
+runtime/.v2_shadow_cache/
+runtime/*.bak
+
+# Next-generation research outputs are reproducible local artifacts.
+research/**/generated/
+research/**/__pycache__/
+
+tests/**/__pycache__/

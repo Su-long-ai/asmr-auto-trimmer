@@ -163,7 +163,7 @@ def evaluate_batch_cached(paths, log=None):
                         candidate.append(c)
                     result["v070_boundary_candidate_cuts"] = candidate
                 if log:
-                    log("v0.7 boundary candidate APPLY enabled; default production pointer remains v0.6")
+                    log("v0.7 boundary refiner APPLY enabled; base cut policy remains frozen")
             if log:
                 log(
                     "v0.7 boundary shadow: "

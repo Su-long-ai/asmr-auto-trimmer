@@ -1,0 +1,31 @@
+{
+  "schema": "asmr_nextgen_hybrid_shadow_v1",
+  "authority": "SHADOW_ONLY_NO_PRODUCTION_CHANGE",
+  "geometry": "NEXTGEN_BASE__V7_SUPPORTED_HIGH_KEEP__V7_LOW_DELETE_WINS__V12_V13_FINAL_DELETE",
+  "parameters": {
+    "v7_low_delete_le": 0.3,
+    "v7_high_keep_ge": 0.6,
+    "nextgen_support_for_v7_high_ge": 0.05
+  },
+  "selector_asset": "nextgen_runtime_heads_v1.npz",
+  "selector_meta": "nextgen_runtime_heads_v1.json",
+  "legacy_bridge": "v13_second_family_dualphase_bridge.evaluate_batch_cached",
+  "residual_guards": {
+    "v12": "frozen production stereo-asym veto",
+    "v13": "frozen production temporal-pair residual veto"
+  },
+  "evidence": {
+    "strict_current_group_loo": {
+      "source": "research/nextgen_p2/generated/final_consensus_group_loo_v1.json",
+      "accuracy": 0.8789530788356111,
+      "keep_recall": 0.903050509493003,
+      "delete_recall": 0.8541709236303172
+    },
+    "modal_fixed_current": {
+      "source": "research/nextgen_p2/generated/modal_fixed_hybrid_v1.json",
+      "accuracy": 0.8898417301099045,
+      "keep_recall": 0.9007713560282773,
+      "delete_recall": 0.8786015406600044
+    }
+  }
+}

@@ -50,23 +50,37 @@ def _subtract_protected_cuts(cuts,protected):
         for a,b in merged
     ]
 
-def score_path(path:Path,explicit_spans=None,device="cuda"):
+def score_path(path:Path,explicit_spans=None,device="cuda",keep_internal=False):
     path=Path(path).resolve()
-    out=v10w.score_path(path,explicit_spans=explicit_spans,device=device)
+    out=v10w.score_path(path,explicit_spans=explicit_spans,device=device,keep_internal=True)
     rows=out.get("windows",[]) or []
     ids=[i for i,x in enumerate(rows) if bool(x.get("v7_keep")) and bool(x.get("incremental_veto"))]
-    spans=[tuple(map(float,rows[i]["span"])) for i in ids]
-    gs=guard.score_spans(path,spans,device=device) if spans else []
     for x in rows:
         x["v11_guard_eligible"]=False
         x["v11_guard_score"]=None
         x["v11_guard_threshold"]=guard.THRESHOLD
         x["v11_guard_keep"]=False
-    for i,r in zip(ids,gs):
+
+    missing=[]
+    for i in ids:
         x=rows[i]
-        x["v11_guard_eligible"]=True
-        x["v11_guard_score"]=float(r["min_over_windows"])
-        x["v11_guard_keep"]=bool(r["guard_keep"])
+        vals=x.get("_internal_v11_breath_values")
+        if vals:
+            score=float(min(float(v) for v in vals))
+            x["v11_guard_eligible"]=True
+            x["v11_guard_score"]=score
+            x["v11_guard_keep"]=bool(score>=guard.THRESHOLD)
+        else:
+            missing.append(i)
+
+    if missing:
+        spans=[tuple(map(float,rows[i]["span"])) for i in missing]
+        gs=guard.score_spans(path,spans,device=device)
+        for i,r in zip(missing,gs):
+            x=rows[i]
+            x["v11_guard_eligible"]=True
+            x["v11_guard_score"]=float(r["min_over_windows"])
+            x["v11_guard_keep"]=bool(r["guard_keep"])
 
     guard_regions=[
         {"start":float(x["span"][0]),"end":float(x["span"][1]),"score":float(x["v11_guard_score"])}
@@ -101,6 +115,9 @@ def score_path(path:Path,explicit_spans=None,device="cuda"):
     out["cuts"]=production_cuts  # production V10/V9 cuts unchanged in shadow
     out["v11_window_drop_remerge_cuts"]=window_drop_remerge
     out["v11_proposed_preference_veto_cuts"]=proposed
+    if not keep_internal:
+        for x in rows:
+            x.pop("_internal_v11_breath_values",None)
     return out
 
 def main():

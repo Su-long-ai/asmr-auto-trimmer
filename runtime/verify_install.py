@@ -58,6 +58,17 @@ def main():
     import v13_second_family_dualphase_bridge
     import asmr_v2_shadow
     import v070_boundary_raw1_shadow
+    import nextgen_product
+    import nextgen_selector
+    require((ROOT/"nextgen_runtime_heads_v1.npz").is_file(),"NextGen runtime heads missing")
+    require((ROOT/"nextgen_runtime_heads_v1.json").is_file(),"NextGen runtime metadata missing")
+    ng=nextgen_selector.get_selector()
+    require(ng.meta.get("schema")=="asmr_nextgen_runtime_heads_v1","unexpected NextGen head schema")
+    expected_ng={
+        "alpha_local":0.15,"alpha_interval":0.85,"beta_contrast60":0.25,
+        "bias":0.25,"segment_cost":4.0,"min_keep_s":6.0,
+    }
+    require(ng.selector==expected_ng,"NextGen runtime selector parameters drifted")
     require((ROOT/"fresh_preference_rescue_v10_machine.joblib").is_file(),"V10 machine rescue model missing")
     require(abs(float(v11_breath_guard.THRESHOLD)-0.21)<1e-12,"unexpected V11 guard threshold")
     require(abs(float(v12_stereo_asym_veto.QFLUX_THRESHOLD)-1.75)<1e-12,"unexpected V12 qflux threshold")
@@ -70,7 +81,7 @@ def main():
     require((ROOT/"v070_boundary_raw1_head_v1.json").is_file(),"v0.7 boundary metadata missing")
     require((ROOT/"asmr_v2_shadow.py").is_file(),"v0.7 raw-frame extractor dependency missing")
     manifest=json.loads((ROOT/"release_manifest.json").read_text(encoding="utf-8-sig"))
-    require(manifest.get("version")=="0.7.3","release manifest version is not 0.7.3")
+    require(manifest.get("version")=="0.7.4","release manifest version is not 0.7.4")
     require(manifest.get("candidate_status")=="PRODUCTION","release manifest is not marked PRODUCTION")
     print("VERIFY_OK")
     print("python",sys.executable)

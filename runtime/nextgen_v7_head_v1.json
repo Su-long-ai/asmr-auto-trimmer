@@ -1,0 +1,53 @@
+{
+  "schema": "asmr_nextgen_v7_runtime_head_v1",
+  "authority": "FROZEN_RESEARCH_HEAD_NO_PRODUCTION_CHANGE",
+  "recipe": "M2D interval overlap-weighted unit embedding -> StandardScaler -> balanced LogisticRegression(C=0.05)",
+  "truth_sha256": "e10c6323b93e3273a5095282c883788551e74fa0ac7ab18c43e3dd4107766666",
+  "truth_rows": 353,
+  "segments": 437,
+  "groups": [
+    "RJ01013900",
+    "RJ01060532",
+    "RJ01562477",
+    "RJ185287",
+    "RJ250582",
+    "RJ256636",
+    "RJ259152",
+    "RJ273657",
+    "RJ277473",
+    "RJ278165",
+    "RJ285228",
+    "RJ293049",
+    "RJ297281",
+    "RJ300651",
+    "RJ307073",
+    "RJ343489",
+    "RJ352004",
+    "RJ375969",
+    "RJ377583",
+    "RJ389425",
+    "RJ426098",
+    "幽灵妹"
+  ],
+  "feature_dim": 3840,
+  "pool_s": 2.0,
+  "stride_s": 1.0,
+  "oof_weighted_seconds": {
+    "accuracy": 0.8737836556868975,
+    "keep_recall": 0.8978454369062896,
+    "delete_recall": 0.8490381628925495,
+    "keep_s": 2887.319903225807,
+    "delete_s": 2807.5439999999994,
+    "correct_keep_s": 2592.3670000000006,
+    "correct_delete_s": 2383.7119999999995
+  },
+  "oof_row_metrics": {
+    "n": 437,
+    "keep": 175,
+    "delete": 262,
+    "auc": 0.9045583424209379,
+    "average_precision": 0.866617829446795,
+    "balanced_accuracy": 0.835103598691385
+  },
+  "npz": "nextgen_v7_head_v1.npz"
+}

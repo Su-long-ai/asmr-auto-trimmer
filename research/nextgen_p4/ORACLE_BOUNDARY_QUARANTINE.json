@@ -1,0 +1,35 @@
+{
+  "schema": "asmr_nextgen_oracle_boundary_quarantine_v1",
+  "authority": "RESEARCH_QUARANTINE_NOT_DEPLOYABLE",
+  "reason": "These evaluations inject human-truth interval boundaries into V7 scoring and/or residual-guard spans. They are upper bounds only and must never be used as runtime promotion evidence.",
+  "rejected_runtime_claims": {
+    "oracle_fixed_old422": {
+      "accuracy": 0.8935523373795843,
+      "keep_recall": 0.9211284763212401,
+      "delete_recall": 0.8655629311743428
+    },
+    "oracle_all_current437": {
+      "accuracy": 0.8875325069072661,
+      "keep_recall": 0.9182653887218678,
+      "delete_recall": 0.85592635528621
+    }
+  },
+  "deployable_champion": {
+    "source": "research/nextgen_p4/dense_v7_fusion_fixed_v1.json",
+    "name": "nextgen",
+    "accuracy": 0.8625050601328073,
+    "keep_recall": 0.9080430726075119,
+    "delete_recall": 0.8156730924872206,
+    "note": "All tested dense runtime-realistic V7 fusion variants were worse."
+  },
+  "quarantined_files": [
+    "research/nextgen_p2/generated/v7_nextgen_hybrid_group_loo_v1.json",
+    "research/nextgen_p2/generated/v7_nextgen_hybrid_keep90_v1.json",
+    "research/nextgen_p2/generated/v7_nextgen_hybrid_keep92_v1.json",
+    "research/nextgen_p2/generated/v7_nextgen_hybrid_keep94_v1.json",
+    "research/nextgen_p2/generated/hybrid_plus_v13_v1.json",
+    "research/nextgen_p2/generated/hybrid_plus_v12_v13_v1.json",
+    "research/nextgen_p4/fixed_deploy_policy_oof_v1.json",
+    "research/nextgen_p4/fixed_deploy_policy_all_current_v1.json"
+  ]
+}

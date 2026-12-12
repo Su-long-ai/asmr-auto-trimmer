@@ -21,7 +21,7 @@ def _worker_command():
         env_python="ASMR_SEMANTIC_PYTHON",
     )
 CACHE_DIR = HERE / ".semantic_target_evidence_cache"
-CACHE_VERSION = "asmr_semantic_target_evidence_v7_optional_laion"
+CACHE_VERSION = "asmr_semantic_target_evidence_v8_shared_vocal_sample24"
 
 
 def run_hidden(*args, **kwargs):
