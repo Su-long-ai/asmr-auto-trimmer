@@ -1,12 +1,12 @@
 {
   "schema": "asmr_auto_trimmer_release_manifest_v2",
-  "version": "0.7.4",
-  "base_git_commit": "6e268473ac3e4d2bc81089c5e9f7f76e81b3dbf4",
+  "version": "0.7.5",
+  "base_git_commit": "01f126b",
   "release_line": "NextGen Continuous Good Segments",
-  "display_name": "ASMR Auto Trimmer v0.7.4 (NextGen Continuous Good Segments)",
+  "display_name": "ASMR Auto Trimmer v0.7.5 (NextGen Performance)",
   "default_mode": "nextgen",
   "bootstrap": {
-    "runtime_release_url": "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.4/runtime-v0.7.4.zip",
+    "runtime_release_url": "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.5/runtime-v0.7.5.zip",
     "managed_runtime_root": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/0.7.2 (legacy 0.7.0 root reused in-place when present)",
     "reuse_profile": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/reuse-profile.env",
     "external_asset_env": [
@@ -152,7 +152,7 @@
       ],
       "pipeline_status": "OK"
     },
-    "production_release": "v0.7.4 NextGen Continuous Good Segments",
+    "production_release": "v0.7.5 NextGen Performance",
     "rc1_additional_two_source_packaged_ab": {
       "truth_s": 108.0,
       "v11_duration_weighted_accuracy": 0.24797222222222542,

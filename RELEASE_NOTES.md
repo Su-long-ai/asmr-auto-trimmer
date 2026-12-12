@@ -1,3 +1,14 @@
+# v0.7.5 — NextGen Performance
+
+v0.7.5 freezes the v0.7.4 KEEP-first decision geometry and changes only the execution path. On the 90-minute cold benchmark, the NextGen decision path improved from 65.26 s to 34.09 s (1.91×) while preserving all 41 KEEP intervals and the exact 0.1949148409341625 keep ratio.
+
+- Bit-identical M2D TorchScript runtime; falls back safely when unavailable.
+- Exact f32 streaming from FFmpeg into the existing batch-6 M2D path.
+- Shared rolling prefix sums for the frozen 6 s / 12 s temporal views.
+- Single background planner overlaps the next file with the current file's render; a long-track overlap test improved 26.79 s → 15.26 s with identical next-file KEEP geometry.
+- New installs generate only the 357 MB traced runtime artifact instead of also keeping the redundant ~356 MB slim checkpoint.
+- No new classifier, veto rule, threshold, boundary rule, or DP policy was promoted.
+
 # v0.7.4 — NextGen Continuous Good Segments
 
 v0.7.4 promotes the KEEP-first architecture to the default GUI mode while retaining the v0.7.3 Standard/Aggressive pipelines as fallbacks.

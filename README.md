@@ -1,4 +1,6 @@
-# ASMR Auto Trimmer v0.7.4 — NextGen Continuous Good Segments
+# ASMR Auto Trimmer v0.7.5 — NextGen Performance
+
+v0.7.5 keeps the v0.7.4 KEEP geometry frozen and makes the same NextGen decisions substantially faster: bit-identical traced M2D loading, exact f32 streaming decode/encode, shared temporal prefix sums, and one-file-ahead batch planning during render.
 
 v0.7.4 changes the default product architecture. Instead of repeatedly asking
 which windows should be deleted, NextGen scores the whole track for the user's
@@ -47,4 +49,4 @@ Source files are never overwritten. Album-only deletion of individual products s
 
 ## Environment and packaging
 
-The EXE remains a small Windows bootstrapper. It downloads the matching `runtime-v0.7.4.zip` and reuses an already validated CUDA/Python/model environment when available. Large third-party model weights are not bundled in the release.
+The EXE remains a small Windows bootstrapper. It downloads the matching `runtime-v0.7.5.zip` and reuses an already validated CUDA/Python/model environment when available. Large third-party model weights are not bundled in the release.

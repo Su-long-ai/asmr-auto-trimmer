@@ -1,4 +1,4 @@
-# ASMR Auto Trimmer Runtime v0.7.4 — NextGen
+# ASMR Auto Trimmer Runtime v0.7.5 — NextGen Performance
 
 Default product mode: `nextgen`.
 

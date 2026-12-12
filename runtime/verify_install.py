@@ -81,7 +81,7 @@ def main():
     require((ROOT/"v070_boundary_raw1_head_v1.json").is_file(),"v0.7 boundary metadata missing")
     require((ROOT/"asmr_v2_shadow.py").is_file(),"v0.7 raw-frame extractor dependency missing")
     manifest=json.loads((ROOT/"release_manifest.json").read_text(encoding="utf-8-sig"))
-    require(manifest.get("version")=="0.7.4","release manifest version is not 0.7.4")
+    require(manifest.get("version")=="0.7.5","release manifest version is not 0.7.5")
     require(manifest.get("candidate_status")=="PRODUCTION","release manifest is not marked PRODUCTION")
     print("VERIFY_OK")
     print("python",sys.executable)
