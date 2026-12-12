@@ -145,6 +145,26 @@ def m2d_checkpoint() -> Path:
         )
     return p
 
+def m2d_runtime_checkpoint() -> Path:
+    """Prefer the slim, inference-only M2D checkpoint when available.
+
+    The runtime snapshot is a bit-identical ``backbone.state_dict()`` extracted
+    from the pinned full checkpoint. Falling back to the full checkpoint keeps
+    older installs functional and does not change model outputs.
+    """
+    env=os.environ.get("ASMR_M2D_RUNTIME_CHECKPOINT")
+    candidates=[]
+    if env:
+        candidates.append(Path(env))
+    full=m2d_checkpoint()
+    if full.name.endswith(".runtime-backbone.pth"):
+        candidates.append(full)
+    else:
+        candidates.append(full.with_name(full.stem+".runtime-backbone"+full.suffix))
+    p=_existing(*candidates)
+    return p if p is not None else full
+
+
 def torch_lib_dirs() -> list[Path]:
     dirs=[]
     env=os.environ.get("ASMR_TORCH_LIB")

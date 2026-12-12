@@ -19,7 +19,7 @@ def require_files(folder,names):
 def main():
     require(shutil.which("ffmpeg") is not None,"ffmpeg not on PATH")
     require(shutil.which("ffprobe") is not None,"ffprobe not on PATH")
-    from runtime_paths import m2d_repo,m2d_checkpoint,audiosetfit_src
+    from runtime_paths import m2d_repo,m2d_checkpoint,m2d_runtime_checkpoint,audiosetfit_src
     require(m2d_repo().is_dir(),"M2D source missing")
     require(m2d_checkpoint().is_file(),"M2D checkpoint missing")
     require(audiosetfit_src().is_dir(),"AudioSetFit source missing")
@@ -87,6 +87,7 @@ def main():
     print("python",sys.executable)
     print("m2d",m2d_repo())
     print("checkpoint",m2d_checkpoint())
+    print("runtime_checkpoint",m2d_runtime_checkpoint())
     print("audiosetfit",audiosetfit_src())
     print("whisper_base",asmr_post_audit._whisper_ref("base"))
     print("whisper_small",asmr_post_audit._whisper_ref("small"))
