@@ -39,13 +39,21 @@
       "name": "atst_frame_strong",
       "verdict": "REJECT_AS_REPLACEMENT_AND_DIRECT_RESCUE",
       "evidence": "251 exact-12 rows, nested album-group OOF: ATST 80.88/88.04/76.73 vs frozen NextGen 84.86/92.39/80.50; album-equal KEEP 76.64% vs 91.15%, worst-quartile KEEP 13.0% vs 64.6%. Rescue threshold scan had no Pareto point."
+    },
+    {
+      "name": "m2d_strong",
+      "verdict": "REJECT_AS_REPLACEMENT_AND_DIRECT_RESCUE",
+      "evidence": "251 exact-12 nested album-group OOF: M2D Strong 80.88/90.22/75.47 vs frozen NextGen 84.86/92.39/80.50; album-equal KEEP 83.05% vs 91.15%, worst-quartile KEEP 33.0% vs 64.6%. Direct rescue had no positive-net threshold."
+    },
+    {
+      "name": "native_stereo_event_relation",
+      "verdict": "REJECT_AS_REPLACEMENT_AND_DIRECT_RESCUE",
+      "evidence": "Independent L/R M2D-Strong AudioSet event timelines with symmetric min/max/absdiff relations: 78.88/94.57/69.81 vs NextGen 84.86/92.39/80.50 on same 251 exact-12 rows. Album-equal KEEP 90.5%, worst-quartile KEEP 62.0%. Rescue scan had strongly negative net error tradeoff."
     }
   ],
   "next_experiment": {
-    "name": "strong_frame_representation_bakeoff",
-    "candidate": "M2D Strong (PretrainedSED AudioSet-Strong checkpoint)",
-    "control": "frozen M2D-CLAP NextGen",
-    "protocol": "same 251 exact-12 rows; album-group-held-out; frozen backbone; lightweight linear head; no production changes",
-    "human_labels": "0"
+    "name": "inventory_preference_temporal_retrieval_frontier",
+    "goal": "identify genuinely untried route after backbone/stereo event screens failed",
+    "human_labels": "0 unless a route decision is blocked"
   }
 }
