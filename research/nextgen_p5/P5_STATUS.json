@@ -1,0 +1,174 @@
+{
+  "schema": "asmr_nextgen_p5_status_v1",
+  "decision": "FREEZE_NO_PROMOTION",
+  "production_baseline": "v0.7.4 NextGen Continuous Good Segments",
+  "baseline": {
+    "index": 0,
+    "rule": "baseline",
+    "accuracy": 0.865141084143019,
+    "keep_recall": 0.9122145405663825,
+    "delete_recall": 0.8171963630439398,
+    "segments": 425,
+    "moved_boundaries": 0,
+    "mean_abs_move_s": 0.0,
+    "max_abs_move_s": 0.0
+  },
+  "dense_boundary": {
+    "global_top": {
+      "index": 179,
+      "rule": "change",
+      "radius_s": 3.0,
+      "smooth_s": 0.0,
+      "window_s": 3.0,
+      "min_strength": 0.0,
+      "fallback": "coarse",
+      "accuracy": 0.8666955253911229,
+      "keep_recall": 0.9102198224047681,
+      "delete_recall": 0.822365653741481,
+      "segments": 425,
+      "moved_boundaries": 421,
+      "mean_abs_move_s": 1.1106428626216276,
+      "max_abs_move_s": 4.35483870967812
+    },
+    "nested_group_loo": {
+      "accuracy": 0.8638504618354191,
+      "keep_recall": 0.9054955076566102,
+      "delete_recall": 0.8214346237227877,
+      "segments": 425
+    },
+    "paired_bootstrap": {
+      "accuracy": {
+        "p2_5": -0.0011999522740419044,
+        "p50": 0.0015925609046423261,
+        "p97_5": 0.003931312042876123,
+        "p_gt_0": 0.885105,
+        "p_lt_0": 0.114895
+      },
+      "keep_recall": {
+        "p2_5": -0.009509892013637666,
+        "p50": -0.0020008834429041666,
+        "p97_5": 0.0026959238866571113,
+        "p_gt_0": 0.18971,
+        "p_lt_0": 0.81029
+      },
+      "delete_recall": {
+        "p2_5": 0.0011993890038290433,
+        "p50": 0.005164865732551482,
+        "p97_5": 0.009106013526766517,
+        "p_gt_0": 0.99391,
+        "p_lt_0": 0.00609
+      },
+      "candidate_keep_ge_90": 0.554735,
+      "candidate_delete_ge_80": 0.76173,
+      "accuracy_gt0_and_keep_ge90": 0.50979
+    },
+    "reason": "No Pareto rule in 310-rule grid; global top trades KEEP for DELETE and nested LOO regresses overall accuracy."
+  },
+  "fine_dp": {
+    "candidate": {
+      "accuracy": 0.8663959635476036,
+      "keep_recall": 0.9143634543924053,
+      "delete_recall": 0.8175406606844972,
+      "segments": 396,
+      "keep_s": 2839.3199032258076,
+      "delete_s": 2787.7229999999986,
+      "correct_keep_s": 2596.1703548386595,
+      "correct_delete_s": 2279.0769032253675
+    },
+    "nested_group_loo": {
+      "accuracy": 0.8590233293335742,
+      "keep_recall": 0.9078718385049015,
+      "delete_recall": 0.8092707017112966,
+      "segments": 407,
+      "keep_s": 2839.3199032258076,
+      "delete_s": 2787.7229999999986,
+      "correct_keep_s": 2577.738580645173,
+      "correct_delete_s": 2256.02254838672
+    },
+    "paired_bootstrap": {
+      "accuracy": {
+        "p2_5": -0.003913839326036708,
+        "p50": 0.0011048379269512631,
+        "p97_5": 0.0074219548713397995,
+        "p_gt_0": 0.665,
+        "p_lt_0": 0.335
+      },
+      "keep_recall": {
+        "p2_5": -0.009267635739004115,
+        "p50": 0.001984561121145534,
+        "p97_5": 0.014799211376082115,
+        "p_gt_0": 0.66577,
+        "p_lt_0": 0.3342
+      },
+      "delete_recall": {
+        "p2_5": -0.0057639136186130565,
+        "p50": 0.0004522432206974236,
+        "p97_5": 0.005835047194815005,
+        "p_gt_0": 0.565385,
+        "p_lt_0": 0.434615
+      },
+      "segments": {
+        "p2_5": -47.0,
+        "p50": -29.0,
+        "p97_5": -12.0,
+        "p_gt_0": 0.00015,
+        "p_lt_0": 0.99975
+      },
+      "all_three_quality_gt_0": 0.361965
+    },
+    "reason": "Tiny full-data gain is not stable under group-held-out selection/bootstrap."
+  },
+  "unsupervised_boundary": {
+    "candidate": {
+      "radius_s": 3.0,
+      "window_s": 4.0,
+      "min_contrast": 0.0
+    },
+    "candidate_metrics": {
+      "accuracy": 0.8657596760281197,
+      "keep_recall": 0.9080200225594862,
+      "delete_recall": 0.8227171488388224,
+      "segments": 425,
+      "keep_s": 2839.3199032258076,
+      "delete_s": 2787.7229999999986,
+      "correct_keep_s": 2578.159322580696,
+      "correct_delete_s": 2293.5075183124072
+    },
+    "nested_group_loo": {
+      "accuracy": 0.8645558121754903,
+      "keep_recall": 0.9080200225594862,
+      "delete_recall": 0.8202871392760404,
+      "segments": 425,
+      "keep_s": 2839.3199032258076,
+      "delete_s": 2787.7229999999986,
+      "correct_keep_s": 2578.159322580696,
+      "correct_delete_s": 2286.73332476402
+    },
+    "paired_bootstrap": {
+      "accuracy": {
+        "p2_5": -0.003013880688828069,
+        "p50": 0.0005872355994396283,
+        "p97_5": 0.00395576537752919,
+        "p_gt_0": 0.63614,
+        "p_lt_0": 0.36386
+      },
+      "keep_recall": {
+        "p2_5": -0.012858751920109279,
+        "p50": -0.004193490608521588,
+        "p97_5": -0.0003116964881751122,
+        "p_gt_0": 0.014155,
+        "p_lt_0": 0.985795
+      },
+      "delete_recall": {
+        "p2_5": 0.00022726290277024777,
+        "p50": 0.005586344129649867,
+        "p97_5": 0.010393936506174758,
+        "p_gt_0": 0.979315,
+        "p_lt_0": 0.020685
+      },
+      "global_benefit_keep_target": 0.346645
+    },
+    "reason": "Robust DELETE gain comes with robust KEEP loss."
+  },
+  "next_priority": "cold-start and batch throughput optimizations that preserve exact v0.7.4 decision geometry"
+}

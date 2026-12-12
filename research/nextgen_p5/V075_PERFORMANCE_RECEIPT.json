@@ -1,0 +1,67 @@
+{
+  "schema": "asmr_nextgen_p5_v075_performance_receipt_v1",
+  "quality_geometry": {
+    "status": "FROZEN",
+    "source": "v0.7.4 NextGen Continuous Good Segments",
+    "policy": "No new classifier/veto/threshold/boundary/DP policy promoted",
+    "keep_count_reference": 41,
+    "keep_ratio_reference": 0.1949148409341625
+  },
+  "cold_decision_benchmark": {
+    "baseline_v074_s": 65.2610414999981,
+    "v075_s": 34.0903432,
+    "speedup_x": 1.914355661282932,
+    "saved_s": 31.1706982999981,
+    "keep_exact": true,
+    "keep_count": 41,
+    "keep_ratio_exact": true
+  },
+  "batch_overlap_benchmark": {
+    "sequential_s": 26.78884580000158,
+    "pipelined_s": 15.26075,
+    "speedup_x": 1.7554082073293633,
+    "saved_s": 11.528095800001582,
+    "next_keep_exact": true,
+    "next_keep_count": 4,
+    "next_keep_ratio": 0.11767927354376688
+  },
+  "promoted_execution_changes": [
+    "bit-identical traced M2D runtime with fallback",
+    "model load overlapped with exact f32 decode",
+    "exact f32 streaming decode into fixed batch-6 M2D encoding",
+    "shared float32 rolling prefix sum for 6s/12s temporal views",
+    "single one-file-ahead planner during current-file render",
+    "new installs omit redundant slim checkpoint artifact"
+  ],
+  "rejected_speed_candidates": [
+    "s16 decode: faster decode but changed KEEP geometry (41 -> 47)",
+    "batch-size change: no stable global speed win",
+    "whole-track GPU-resident transfer: slower and numerically different",
+    "CUDA warmup during decode: resource contention made end-to-end slower",
+    "np.fromfile/readinto Windows pipe alternatives: blocked or slower"
+  ],
+  "validation": {
+    "unit_regression": "54/54 PASS",
+    "packed_runtime_verify": "VERIFY_OK",
+    "launcher_file_version": "0.7.5.0",
+    "github_latest": "v0.7.5",
+    "remote_asset_roundtrip_sha256_match": true
+  },
+  "release": {
+    "version": "0.7.5",
+    "git_commit": "7ce4bfab427e1fe45ff1ab2503ceb051d615abc3",
+    "tag": "v0.7.5",
+    "url": "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/tag/v0.7.5",
+    "assets": {
+      "ASMR-Auto-Trimmer-v0.7.5.exe": {
+        "bytes": 31744,
+        "sha256": "f5165e31f8815484675bf7fd133c73a4b0657035a782c4ec8543a398da0b1377"
+      },
+      "runtime-v0.7.5.zip": {
+        "bytes": 3479956,
+        "sha256": "e5a376a0a2e1d67ba7f4d44b4295c89340a49b8d48e4942c9b962508a941a266"
+      }
+    }
+  },
+  "next_research_rule": "Quality work must beat the frozen baseline under group-held-out validation using existing labels; no new human labeling required."
+}
