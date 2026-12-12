@@ -73,13 +73,18 @@ def render_keep(source: Path, keep, output: Path, *, xfade_s=DEFAULT_XFADE_S,
 
 
 def run(source: Path, out_dir: Path, *, output_format="flac",
-        xfade_s=DEFAULT_XFADE_S, plan_only=False):
+        xfade_s=DEFAULT_XFADE_S, plan_only=False,
+        precomputed_plan=None, precomputed_decision_wall_s=None):
     source = Path(source).resolve()
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
-    plan = get_selector().plan_source(source)
-    decision_s = time.perf_counter() - t0
+    if precomputed_plan is None:
+        plan = get_selector().plan_source(source)
+        decision_s = time.perf_counter() - t0
+    else:
+        plan = precomputed_plan
+        decision_s = float(precomputed_decision_wall_s or 0.0)
     result = {
         "schema": "asmr_nextgen_product_v1",
         "authority": "PRODUCTION_DEFAULT_OOF_GATED",

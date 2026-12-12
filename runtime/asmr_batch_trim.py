@@ -3234,56 +3234,110 @@ def batch(paths, log=print, mode="standard", output_format="flac"):
         raise RuntimeError("没有找到支持的音频文件")
 
     if mode=="nextgen":
+        from concurrent.futures import ThreadPoolExecutor
         from nextgen_product import run as run_nextgen_product
+        from nextgen_selector import get_selector as get_nextgen_selector
         fmt=str(output_format or "flac").strip().lower()
         if fmt not in ("flac","wav","m4a","mp3"):
             raise ValueError(f"未知输出格式: {fmt}")
         ok=rejected=fail=0
         rows=[]
+        pipeline_enabled=(
+            len(pairs)>1
+            and os.environ.get("ASMR_NEXTGEN_BATCH_PIPELINE","1").strip().lower()
+                not in ("0","false","off","no")
+        )
+        selector=get_nextgen_selector()
         log(
             "NextGen 连续好段模式: M2D 偏好特征 -> 双头时序评分 -> "
             "全局 DP -> 原源文件单次渲染"
         )
-        for src,root in pairs:
+        if pipeline_enabled:
+            log("NextGen 批处理流水线: 当前文件渲染时预规划下一文件（单后台 planner）")
+
+        def plan_one(src):
+            t0=time.perf_counter()
             try:
-                out_dir=output_dir_for(src,root)
-                result=run_nextgen_product(
-                    src,out_dir,output_format=fmt,xfade_s=.08,plan_only=False
-                )
-                plan=result.get("plan") or {}
-                render=result.get("render")
-                if not plan.get("keep") or not render:
-                    rejected+=1
+                return {
+                    "plan":selector.plan_source(src),
+                    "decision_wall_s":time.perf_counter()-t0,
+                    "error":None,
+                    "traceback":"",
+                }
+            except Exception as exc:
+                return {
+                    "plan":None,
+                    "decision_wall_s":time.perf_counter()-t0,
+                    "error":exc,
+                    "traceback":traceback.format_exc(),
+                }
+
+        current_plan=plan_one(pairs[0][0])
+        with ThreadPoolExecutor(max_workers=1) as planner_pool:
+            for idx,(src,root) in enumerate(pairs):
+                # Only overlap when this file will actually render.  A 0-KEEP
+                # item has no useful work to hide the next planning pass behind.
+                current_keep=(current_plan.get("plan") or {}).get("keep") or []
+                next_future=None
+                if pipeline_enabled and current_keep and idx+1<len(pairs):
+                    next_future=planner_pool.submit(plan_one,pairs[idx+1][0])
+
+                try:
+                    if current_plan.get("error") is not None:
+                        raise current_plan["error"]
+                    out_dir=output_dir_for(src,root)
+                    result=run_nextgen_product(
+                        src,out_dir,output_format=fmt,xfade_s=.08,plan_only=False,
+                        precomputed_plan=current_plan.get("plan"),
+                        precomputed_decision_wall_s=current_plan.get("decision_wall_s"),
+                    )
+                    plan=result.get("plan") or {}
+                    render=result.get("render")
+                    if not plan.get("keep") or not render:
+                        rejected+=1
+                        rows.append({
+                            "source":str(src),"output":"","status":"REJECT_NO_KEEP",
+                            "mode":"nextgen","output_format":fmt,
+                        })
+                        log(f"NextGen 无可保留连续好段: {src.name}")
+                    else:
+                        ok+=1
+                        rows.append({
+                            "source":str(src),"output":str(render.get("output") or ""),
+                            "status":"OK","mode":"nextgen","output_format":fmt,
+                            "keep_segments":len(plan.get("keep") or []),
+                            "keep_ratio":float(plan.get("keep_ratio",0.0)),
+                            "decision_wall_s":float(result.get("decision_wall_s",0.0)),
+                            "render_s":float(render.get("render_s",0.0)),
+                        })
+                        log(
+                            f"NextGen 完成: {src.name} | "
+                            f"KEEP {len(plan.get('keep') or [])} 段 / "
+                            f"{float(plan.get('keep_ratio',0.0))*100:.1f}% | "
+                            f"决策 {float(result.get('decision_wall_s',0.0)):.1f}s + "
+                            f"渲染 {float(render.get('render_s',0.0)):.1f}s"
+                        )
+                except Exception as e:
+                    fail+=1
                     rows.append({
-                        "source":str(src),"output":"","status":"REJECT_NO_KEEP",
-                        "mode":"nextgen","output_format":fmt,
+                        "source":str(src),"output":"","status":"ERROR",
+                        "mode":"nextgen","output_format":fmt,"error":str(e),
                     })
-                    log(f"NextGen 无可保留连续好段: {src.name}")
-                    continue
-                ok+=1
-                rows.append({
-                    "source":str(src),"output":str(render.get("output") or ""),
-                    "status":"OK","mode":"nextgen","output_format":fmt,
-                    "keep_segments":len(plan.get("keep") or []),
-                    "keep_ratio":float(plan.get("keep_ratio",0.0)),
-                    "decision_wall_s":float(result.get("decision_wall_s",0.0)),
-                    "render_s":float(render.get("render_s",0.0)),
-                })
-                log(
-                    f"NextGen 完成: {src.name} | "
-                    f"KEEP {len(plan.get('keep') or [])} 段 / "
-                    f"{float(plan.get('keep_ratio',0.0))*100:.1f}% | "
-                    f"决策 {float(result.get('decision_wall_s',0.0)):.1f}s + "
-                    f"渲染 {float(render.get('render_s',0.0)):.1f}s"
-                )
-            except Exception as e:
-                fail+=1
-                rows.append({
-                    "source":str(src),"output":"","status":"ERROR",
-                    "mode":"nextgen","output_format":fmt,"error":str(e),
-                })
-                log(f"NextGen 失败: {src.name}: {e}")
-                log(traceback.format_exc())
+                    log(f"NextGen 失败: {src.name}: {e}")
+                    if current_plan.get("traceback"):
+                        log(current_plan["traceback"])
+                    else:
+                        log(traceback.format_exc())
+
+                if idx+1<len(pairs):
+                    # If current had no render, start the next plan now rather
+                    # than creating pointless planner/render contention.
+                    current_plan=(
+                        next_future.result()
+                        if next_future is not None
+                        else plan_one(pairs[idx+1][0])
+                    )
+
         base=output_dir_for(pairs[0][0],pairs[0][1])
         base.mkdir(parents=True,exist_ok=True)
         summary=base/"batch_summary_nextgen.csv"

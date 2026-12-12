@@ -16,6 +16,25 @@ from virtual_timeline import output_duration
 
 
 class NextgenProductTests(unittest.TestCase):
+    def test_precomputed_plan_bypasses_selector(self):
+        import tempfile
+        from unittest.mock import patch
+        import nextgen_product as product
+        plan={
+            "keep":[],"cuts":[],"keep_s":0.0,"duration_s":10.0,
+            "keep_ratio":0.0,"timeline":{"centers":[],"utility":[],
+            "p_local":[],"p_interval":[],"contrast60":[]},
+            "score_summary":{},"policy":{},"timing_s":{"selector":0.0},
+        }
+        with tempfile.TemporaryDirectory() as td:
+            with patch.object(product,"get_selector",side_effect=AssertionError("selector called")):
+                result=product.run(
+                    Path(td)/"missing.wav",Path(td),plan_only=True,
+                    precomputed_plan=plan,precomputed_decision_wall_s=1.25,
+                )
+        self.assertIs(result["plan"],plan)
+        self.assertEqual(result["decision_wall_s"],1.25)
+
     def test_single_render_duration_and_formats(self):
         sr=16000
         tt=np.arange(sr*5,dtype=np.float64)/sr
