@@ -1,5 +1,6 @@
 from __future__ import annotations
 import argparse,hashlib,json,os,subprocess,sys,time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np,torch
 
@@ -125,21 +126,47 @@ def get_m2d_model():
             _M2D_MODEL=PortableM2D(str(WEIGHT)).cuda().eval()
     return _M2D_MODEL
 
+def _decode_fulltrack_with_model(src:Path):
+    """Decode while the traced M2D runtime is loaded on a worker thread.
+
+    This is enabled only for the TorchScript runtime. The legacy PortableM2D
+    loader imports timm/nnAudio and was previously measured to contend with
+    FFmpeg decoding, so the fallback path deliberately stays sequential.
+    """
+    src=Path(src)
+    def decode():
+        t=time.perf_counter()
+        q=hidden_run([
+            "ffmpeg","-v","error","-i",str(src),"-ac","1","-ar",
+            str(SR),"-f","f32le","pipe:1"
+        ],stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True)
+        audio=np.frombuffer(q.stdout,dtype="<f4").copy()
+        return audio,time.perf_counter()-t
+
+    if M2D_TORCHSCRIPT is None:
+        audio,decode_s=decode()
+        return audio,decode_s,get_m2d_model()
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        model_future=pool.submit(get_m2d_model)
+        audio,decode_s=decode()
+        model=model_future.result()
+    return audio,decode_s,model
+
+
 def extract_fulltrack_frames(src:Path):
     FCACHE.mkdir(parents=True,exist_ok=True)
     k=fkey(src);fp=FCACHE/f"{k}.npy";mp=FCACHE/f"{k}.json"
     if fp.is_file() and fp.stat().st_size>0 and mp.is_file():
         meta=json.loads(mp.read_text(encoding="utf-8"))
         return np.load(fp).astype(np.float32),float(meta["duration_s"]),{"cache_hit":True,"decode_s":0.0,"encode_s":0.0}
-    t=time.perf_counter()
-    q=hidden_run(["ffmpeg","-v","error","-i",str(src),"-ac","1","-ar",str(SR),"-f","f32le","pipe:1"],stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True)
-    audio=np.frombuffer(q.stdout,dtype="<f4").copy()
-    decode_s=time.perf_counter()-t;duration=len(audio)/SR
+    audio,decode_s,model=_decode_fulltrack_with_model(src)
+    duration=len(audio)/SR
     clips=[];valid=[]
     for i in range(0,len(audio),BLOCK_N):
         z=audio[i:i+BLOCK_N];valid.append(len(z))
         clips.append(np.pad(z,(0,max(0,BLOCK_N-len(z))))[:BLOCK_N].astype(np.float32))
-    model=get_m2d_model();parts=[];t=time.perf_counter()
+    parts=[];t=time.perf_counter()
     for i in range(0,len(clips),6):
         b=torch.from_numpy(np.stack(clips[i:i+6])).cuda()
         with torch.inference_mode():ff=model(b).float().cpu().numpy()
@@ -186,16 +213,13 @@ def extract_decision_features(src:Path):
     # New source: one decode + one M2D pass. Quantize frames once to the same
     # float16 representation used by historical caches, then pool in float32 so
     # first-run and later cached decisions are deterministic.
-    t=time.perf_counter()
-    q=hidden_run(["ffmpeg","-v","error","-i",str(src),"-ac","1","-ar",str(SR),"-f","f32le","pipe:1"],
-                 stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True)
-    audio=np.frombuffer(q.stdout,dtype="<f4").copy()
-    decode_s=time.perf_counter()-t;duration=len(audio)/SR
+    audio,decode_s,model=_decode_fulltrack_with_model(src)
+    duration=len(audio)/SR
     clips=[];valid=[]
     for i in range(0,len(audio),BLOCK_N):
         z=audio[i:i+BLOCK_N];valid.append(len(z))
         clips.append(np.pad(z,(0,max(0,BLOCK_N-len(z))))[:BLOCK_N].astype(np.float32))
-    model=get_m2d_model();parts=[];t=time.perf_counter()
+    parts=[];t=time.perf_counter()
     for i in range(0,len(clips),6):
         b=torch.from_numpy(np.stack(clips[i:i+6])).cuda()
         with torch.inference_mode():ff=model(b).float().cpu().numpy()
