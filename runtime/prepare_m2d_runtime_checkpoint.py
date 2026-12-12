@@ -13,22 +13,24 @@ def _valid_existing(source: Path, output: Path) -> bool:
     )
 
 
-def prepare(source: Path, output: Path, m2d_repo: Path, *,
+def prepare(source: Path, output: Path | None, m2d_repo: Path, *,
             torchscript_output: Path | None = None, force: bool = False):
     source=Path(source).resolve()
-    output=Path(output).resolve()
+    output=Path(output).resolve() if output is not None else None
     m2d_repo=Path(m2d_repo).resolve()
     torchscript_output=(
         Path(torchscript_output).resolve() if torchscript_output is not None else None
     )
-    slim_ok=(not force and _valid_existing(source,output))
+    slim_ok=(output is None or (not force and _valid_existing(source,output)))
     ts_ok=(
         torchscript_output is None
         or (not force and _valid_existing(source,torchscript_output))
     )
     if slim_ok and ts_ok:
         return {
-            "status":"REUSE","output":str(output),"bytes":output.stat().st_size,
+            "status":"REUSE",
+            "output":str(output) if output is not None else None,
+            "bytes":output.stat().st_size if output is not None else 0,
             "torchscript":str(torchscript_output) if torchscript_output else None,
             "torchscript_bytes":(
                 torchscript_output.stat().st_size if torchscript_output else 0
@@ -43,11 +45,11 @@ def prepare(source: Path, output: Path, m2d_repo: Path, *,
     # Reuse the exact slim state to construct the model when only the traced
     # graph is missing. Otherwise load the pinned full checkpoint once and
     # derive both runtime artifacts from the same model instance.
-    model_source=output if slim_ok else source
+    model_source=(output if output is not None and slim_ok else source)
     model=PortableM2D(str(model_source))
     state={k:v.detach().cpu() for k,v in model.backbone.state_dict().items()}
 
-    if not slim_ok:
+    if output is not None and not slim_ok:
         output.parent.mkdir(parents=True,exist_ok=True)
         tmp=output.with_name(output.name+".tmp")
         tmp.unlink(missing_ok=True)
@@ -88,7 +90,9 @@ def prepare(source: Path, output: Path, m2d_repo: Path, *,
         built_ts=True
 
     return {
-        "status":"BUILT","output":str(output),"bytes":output.stat().st_size,
+        "status":"BUILT",
+        "output":str(output) if output is not None else None,
+        "bytes":output.stat().st_size if output is not None else 0,
         "parameters":len(state),
         "torchscript":str(torchscript_output) if torchscript_output else None,
         "torchscript_built":built_ts,
@@ -102,7 +106,7 @@ def prepare(source: Path, output: Path, m2d_repo: Path, *,
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--source",type=Path,required=True)
-    ap.add_argument("--output",type=Path,required=True)
+    ap.add_argument("--output",type=Path)
     ap.add_argument("--m2d-repo",type=Path,required=True)
     ap.add_argument("--torchscript-output",type=Path)
     ap.add_argument("--force",action="store_true")
