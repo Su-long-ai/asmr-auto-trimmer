@@ -1,5 +1,5 @@
 from __future__ import annotations
-import argparse,hashlib,json,os,subprocess,sys,time
+import argparse,hashlib,json,os,queue,subprocess,sys,threading,time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np,torch
@@ -109,6 +109,7 @@ def train_probe(exclude_group=""):
     return m,rows
 
 _M2D_MODEL=None
+STREAM_M2D_ENABLED=os.environ.get("ASMR_NEXTGEN_STREAMING_M2D","1").strip().lower() not in ("0","false","off","no")
 
 def get_m2d_model():
     global _M2D_MODEL
@@ -154,12 +155,122 @@ def _decode_fulltrack_with_model(src:Path):
     return audio,decode_s,model
 
 
+def _stream_fulltrack_frames(src:Path):
+    """Decode f32le and encode M2D batches concurrently without changing bytes.
+
+    The producer reads exactly six 10-second blocks per queue item, matching the
+    production M2D batch geometry.  Only the traced runtime uses this path; the
+    PortableM2D fallback stays on the proven sequential decoder.
+    """
+    if M2D_TORCHSCRIPT is None or not STREAM_M2D_ENABLED:
+        return None
+
+    src=Path(src)
+    batch_blocks=6
+    batch_bytes=batch_blocks*BLOCK_N*4
+    q=queue.Queue(maxsize=4)
+    state={}
+
+    def producer():
+        t0=time.perf_counter()
+        proc=subprocess.Popen([
+            "ffmpeg","-v","error","-i",str(src),"-ac","1","-ar",
+            str(SR),"-f","f32le","pipe:1"
+        ],stdout=subprocess.PIPE,stderr=subprocess.PIPE,
+          creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+        try:
+            total_samples=0
+            while True:
+                chunks=[];got=0
+                while got<batch_bytes:
+                    chunk=proc.stdout.read(batch_bytes-got)
+                    if not chunk:
+                        break
+                    chunks.append(chunk);got+=len(chunk)
+                if got:
+                    if got%4:
+                        raise RuntimeError("unaligned FFmpeg f32le stream")
+                    data=b"".join(chunks)
+                    total_samples+=got//4
+                    q.put(data)
+                if got<batch_bytes:
+                    break
+            err=proc.stderr.read()
+            rc=proc.wait()
+            if rc:
+                raise RuntimeError(
+                    "FFmpeg decode failed: "+err.decode(errors="ignore")[-2000:]
+                )
+            state["samples"]=total_samples
+            state["decode_s"]=time.perf_counter()-t0
+        except BaseException as exc:
+            state["error"]=exc
+            try:
+                proc.kill()
+            except Exception:
+                pass
+        finally:
+            q.put(None)
+
+    t_all=time.perf_counter()
+    worker=threading.Thread(target=producer,daemon=True)
+    worker.start()
+    # Loading the traced model now overlaps its CPU/GPU setup with early decode.
+    model=get_m2d_model()
+    parts=[];encode_s=0.0
+    while True:
+        data=q.get()
+        if data is None:
+            break
+        # Copy only one small batch so the NumPy buffer is writable for PyTorch;
+        # the legacy path copied the entire decoded track at once.
+        audio=np.frombuffer(data,dtype="<f4").copy()
+        n=(len(audio)+BLOCK_N-1)//BLOCK_N
+        valid=[BLOCK_N]*n
+        if n and len(audio)%BLOCK_N:
+            valid[-1]=len(audio)%BLOCK_N
+        pad=n*BLOCK_N-len(audio)
+        if pad:
+            audio=np.pad(audio,(0,pad))
+        matrix=audio.reshape(n,BLOCK_N)
+        t0=time.perf_counter()
+        batch=torch.from_numpy(matrix).cuda()
+        with torch.inference_mode():
+            encoded=model(batch).float().cpu().numpy()
+        encode_s+=time.perf_counter()-t0
+        for one,v in zip(encoded,valid):
+            nv=max(1,min(len(one),int(np.ceil(v/BLOCK_N*len(one)))))
+            parts.append(one[:nv].astype(np.float16))
+
+    worker.join()
+    if "error" in state:
+        raise state["error"]
+    if not parts:
+        raise RuntimeError("FFmpeg produced no audio frames")
+    frames=np.concatenate(parts).astype(np.float32)
+    duration=float(state["samples"])/SR
+    return frames,duration,{
+        "cache_hit":False,
+        "decode_s":float(state.get("decode_s",0.0)),
+        "encode_s":encode_s,
+        "streaming":True,
+        "feature_wall_s":time.perf_counter()-t_all,
+    }
+
+
 def extract_fulltrack_frames(src:Path):
     FCACHE.mkdir(parents=True,exist_ok=True)
     k=fkey(src);fp=FCACHE/f"{k}.npy";mp=FCACHE/f"{k}.json"
     if fp.is_file() and fp.stat().st_size>0 and mp.is_file():
         meta=json.loads(mp.read_text(encoding="utf-8"))
         return np.load(fp).astype(np.float32),float(meta["duration_s"]),{"cache_hit":True,"decode_s":0.0,"encode_s":0.0}
+    streamed=_stream_fulltrack_frames(src)
+    if streamed is not None:
+        frames,duration,timing=streamed
+        np.save(fp,frames.astype(np.float16))
+        mp.write_text(json.dumps({"duration_s":duration,"encoder":"M2D-CLAP-2025","frame_dim":int(frames.shape[1])}),encoding="utf-8")
+        return frames,duration,timing
+
     audio,decode_s,model=_decode_fulltrack_with_model(src)
     duration=len(audio)/SR
     clips=[];valid=[]
@@ -210,9 +321,19 @@ def extract_decision_features(src:Path):
                  duration=np.float64(duration),source_frames=np.int64(len(frames)))
         return X,c,duration,{"cache_hit":True,"cache_kind":"migrated_raw","decode_s":0.0,"encode_s":0.0}
 
-    # New source: one decode + one M2D pass. Quantize frames once to the same
-    # float16 representation used by historical caches, then pool in float32 so
-    # first-run and later cached decisions are deterministic.
+    # New source: preserve the exact f32le stream and batch geometry while the
+    # traced model consumes batches as FFmpeg produces them.
+    streamed=_stream_fulltrack_frames(src)
+    if streamed is not None:
+        frames,duration,timing=streamed
+        X,c=pool(frames)
+        np.savez(cp,features=X.astype(np.float32),centers=c.astype(np.float64),
+                 duration=np.float64(duration),source_frames=np.int64(len(frames)))
+        timing=dict(timing);timing["cache_kind"]="decision"
+        return X,c,duration,timing
+
+    # PortableM2D fallback: one decode + one M2D pass. Quantize frames once to
+    # the historical float16 representation, then pool in float32.
     audio,decode_s,model=_decode_fulltrack_with_model(src)
     duration=len(audio)/SR
     clips=[];valid=[]
