@@ -34,14 +34,18 @@
       "name": "frame_mn06_direct_rescue",
       "verdict": "REJECT_AS_DIRECT_RESCUE",
       "evidence": "On 238 aligned exact-12s OOF samples, thresholds that rescued multiple NextGen false-negative KEEP also introduced at least as many new DELETE errors; no accuracy Pareto improvement."
+    },
+    {
+      "name": "atst_frame_strong",
+      "verdict": "REJECT_AS_REPLACEMENT_AND_DIRECT_RESCUE",
+      "evidence": "251 exact-12 rows, nested album-group OOF: ATST 80.88/88.04/76.73 vs frozen NextGen 84.86/92.39/80.50; album-equal KEEP 76.64% vs 91.15%, worst-quartile KEEP 13.0% vs 64.6%. Rescue threshold scan had no Pareto point."
     }
   ],
   "next_experiment": {
     "name": "strong_frame_representation_bakeoff",
-    "first_candidate": "ATST-Frame Strong (PretrainedSED AudioSet-Strong checkpoint)",
+    "candidate": "M2D Strong (PretrainedSED AudioSet-Strong checkpoint)",
     "control": "frozen M2D-CLAP NextGen",
-    "protocol": "album-group-held-out; frozen backbone; lightweight preference head; no production changes",
-    "primary_question": "Does a stronger frame-level representation improve album-equal and weak-album KEEP without sacrificing DELETE?",
-    "human_labels": "0 by default; only a tiny adjudication batch if route choice remains ambiguous"
+    "protocol": "same 251 exact-12 rows; album-group-held-out; frozen backbone; lightweight linear head; no production changes",
+    "human_labels": "0"
   }
 }
