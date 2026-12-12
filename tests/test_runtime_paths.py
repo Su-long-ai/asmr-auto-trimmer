@@ -41,5 +41,25 @@ class M2DRuntimeCheckpointTests(unittest.TestCase):
                 self.assertEqual(rp.m2d_runtime_checkpoint(),explicit)
 
 
+    def test_torchscript_prefers_sibling_when_present(self):
+        with tempfile.TemporaryDirectory() as td:
+            full=Path(td)/"checkpoint-30.pth"
+            ts=Path(td)/"checkpoint-30.runtime-m2d.ts"
+            full.write_bytes(b"full"); ts.write_bytes(b"jit")
+            with patch.dict(os.environ,{
+                "ASMR_M2D_CHECKPOINT":str(full),"ASMR_M2D_TORCHSCRIPT":""
+            },clear=False):
+                self.assertEqual(rp.m2d_torchscript(),ts)
+
+    def test_torchscript_absence_is_none(self):
+        with tempfile.TemporaryDirectory() as td:
+            full=Path(td)/"checkpoint-30.pth"
+            full.write_bytes(b"full")
+            with patch.dict(os.environ,{
+                "ASMR_M2D_CHECKPOINT":str(full),"ASMR_M2D_TORCHSCRIPT":""
+            },clear=False):
+                self.assertIsNone(rp.m2d_torchscript())
+
+
 if __name__=="__main__":
     unittest.main()

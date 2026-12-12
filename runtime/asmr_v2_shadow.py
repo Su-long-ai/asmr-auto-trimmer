@@ -10,9 +10,10 @@ TRUTH=LEGACY_TRUTH  # legacy frozen-baseline compatibility only; not active user
 ICACHE=HERE/".v2_shadow_cache"/"m2d_clap_2025_v1"
 FCACHE=HERE/".v2_shadow_cache"/"m2d_fulltrack_frames_v2"
 DCACHE=HERE/".v2_shadow_cache"/"m2d_decision_v1"
-from runtime_paths import m2d_repo, m2d_runtime_checkpoint
+from runtime_paths import m2d_repo, m2d_runtime_checkpoint, m2d_torchscript
 M2D_REPO=m2d_repo()
 WEIGHT=m2d_runtime_checkpoint()
+M2D_TORCHSCRIPT=m2d_torchscript()
 HEAD_NPZ=HERE/"v2_preference_head_v1.npz"
 HEAD_META=HERE/"v2_preference_head_v1.json"
 SR=16000;BLOCK_S=10.0;BLOCK_N=int(SR*BLOCK_S);FRAME_S=10/62
@@ -113,9 +114,15 @@ def get_m2d_model():
     if _M2D_MODEL is None:
         if not torch.cuda.is_available():
             raise RuntimeError("V2 shadow requires CUDA for M2D inference")
-        sys.path.insert(0,str(M2D_REPO))
-        from examples.portable_m2d import PortableM2D
-        _M2D_MODEL=PortableM2D(str(WEIGHT)).cuda().eval()
+        if M2D_TORCHSCRIPT is not None:
+            _M2D_MODEL=torch.jit.load(
+                str(M2D_TORCHSCRIPT),map_location="cpu"
+            ).cuda().eval()
+        else:
+            if str(M2D_REPO) not in sys.path:
+                sys.path.insert(0,str(M2D_REPO))
+            from examples.portable_m2d import PortableM2D
+            _M2D_MODEL=PortableM2D(str(WEIGHT)).cuda().eval()
     return _M2D_MODEL
 
 def extract_fulltrack_frames(src:Path):

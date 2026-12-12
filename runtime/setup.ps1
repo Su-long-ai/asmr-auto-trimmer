@@ -15,6 +15,7 @@ $ModelRoot = Join-Path $Root "models\m2d_clap_2025"
 $ModelDir = Join-Path $ModelRoot "m2d_clap_vit_base-80x1001p16x16p16kpBpTI-2025"
 $Weight = Join-Path $ModelDir "checkpoint-30.pth"
 $RuntimeWeight = Join-Path $ModelDir "checkpoint-30.runtime-backbone.pth"
+$RuntimeTorchScript = Join-Path $ModelDir "checkpoint-30.runtime-m2d.ts"
 
 function Say($Text) { Write-Host "[setup] $Text" }
 function Download($Url,$OutFile) {
@@ -167,11 +168,14 @@ if (-not $WeightOk) {
 
 $RuntimeWeightOk = (Test-Path $RuntimeWeight) -and ((Get-Item $RuntimeWeight).Length -gt 100000000) -and
     ((Get-Item $RuntimeWeight).LastWriteTimeUtc -ge (Get-Item $Weight).LastWriteTimeUtc)
-if (-not $RuntimeWeightOk) {
-    Say "Preparing slim M2D runtime checkpoint (one-time, no extra download)..."
+$RuntimeTorchScriptOk = (Test-Path $RuntimeTorchScript) -and ((Get-Item $RuntimeTorchScript).Length -gt 100000000) -and
+    ((Get-Item $RuntimeTorchScript).LastWriteTimeUtc -ge (Get-Item $Weight).LastWriteTimeUtc)
+if (-not ($RuntimeWeightOk -and $RuntimeTorchScriptOk)) {
+    Say "Preparing optimized M2D runtime artifacts (one-time, no extra download)..."
     & $Python (Join-Path $Root "prepare_m2d_runtime_checkpoint.py") `
-        --source $Weight --output $RuntimeWeight --m2d-repo $M2dDir
-    if ($LASTEXITCODE -ne 0) { throw "M2D runtime checkpoint preparation failed" }
+        --source $Weight --output $RuntimeWeight --m2d-repo $M2dDir `
+        --torchscript-output $RuntimeTorchScript
+    if ($LASTEXITCODE -ne 0) { throw "M2D runtime artifact preparation failed" }
 }
 
 Say "Downloading pinned model snapshots..."

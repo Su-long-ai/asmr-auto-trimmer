@@ -5,9 +5,10 @@ import numpy as np,torch
 
 HERE=Path(__file__).resolve().parent
 DCACHE=HERE/".v2_shadow_cache"/"m2d_decision_v1"
-from runtime_paths import m2d_repo,m2d_runtime_checkpoint
+from runtime_paths import m2d_repo,m2d_runtime_checkpoint,m2d_torchscript
 M2D_REPO=m2d_repo()
 WEIGHT=m2d_runtime_checkpoint()
+M2D_TORCHSCRIPT=m2d_torchscript()
 SR=16000
 BLOCK_S=10.0
 BLOCK_N=int(SR*BLOCK_S)
@@ -33,10 +34,15 @@ def get_m2d_model():
     if _M2D_MODEL is None:
         if not torch.cuda.is_available():
             raise RuntimeError("V9 preference runtime requires CUDA for M2D inference")
-        if str(M2D_REPO) not in sys.path:
-            sys.path.insert(0,str(M2D_REPO))
-        from examples.portable_m2d import PortableM2D
-        _M2D_MODEL=PortableM2D(str(WEIGHT)).cuda().eval()
+        if M2D_TORCHSCRIPT is not None:
+            _M2D_MODEL=torch.jit.load(
+                str(M2D_TORCHSCRIPT),map_location="cpu"
+            ).cuda().eval()
+        else:
+            if str(M2D_REPO) not in sys.path:
+                sys.path.insert(0,str(M2D_REPO))
+            from examples.portable_m2d import PortableM2D
+            _M2D_MODEL=PortableM2D(str(WEIGHT)).cuda().eval()
     return _M2D_MODEL
 
 def pool(frames):
