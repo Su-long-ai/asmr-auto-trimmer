@@ -1,0 +1,47 @@
+{
+  "schema": "asmr_nextgen_p6_status_v1",
+  "decision": "P0_GENERALIZATION_BASELINE_FROZEN",
+  "production_change": false,
+  "baseline": {
+    "version": "v0.7.5",
+    "decision_geometry": "v0.7.4 frozen NextGen",
+    "canonical_intervals": 425,
+    "duration_weighted_accuracy": 0.8651410841430189,
+    "duration_weighted_keep_recall": 0.9122145405663826,
+    "duration_weighted_delete_recall": 0.8171963630439396,
+    "album_equal_accuracy": 0.832121169188478,
+    "album_equal_keep_recall": 0.8524666329267818,
+    "album_equal_delete_recall": 0.7851300126768538,
+    "worst_keep_quartile_album_count": 5,
+    "worst_keep_quartile_mean_keep_recall": 0.6503124229044105,
+    "keep_groups_below_0_90": 10,
+    "keep_groups_below_0_80": 7,
+    "keep_groups_below_0_70": 3,
+    "keep_groups_below_0_50": 1
+  },
+  "findings": [
+    {
+      "name": "generalization_tail",
+      "verdict": "REAL_BOTTLENECK",
+      "evidence": "Duration-weighted KEEP 91.22% hides album-equal KEEP 85.25% and worst-quartile KEEP 65.03%."
+    },
+    {
+      "name": "simple_group_balancing",
+      "verdict": "REJECT",
+      "evidence": "Historical window OOF group-balanced LR reduced album-equal and worst-quartile KEEP versus the unbalanced comparator."
+    },
+    {
+      "name": "frame_mn06_direct_rescue",
+      "verdict": "REJECT_AS_DIRECT_RESCUE",
+      "evidence": "On 238 aligned exact-12s OOF samples, thresholds that rescued multiple NextGen false-negative KEEP also introduced at least as many new DELETE errors; no accuracy Pareto improvement."
+    }
+  ],
+  "next_experiment": {
+    "name": "strong_frame_representation_bakeoff",
+    "first_candidate": "ATST-Frame Strong (PretrainedSED AudioSet-Strong checkpoint)",
+    "control": "frozen M2D-CLAP NextGen",
+    "protocol": "album-group-held-out; frozen backbone; lightweight preference head; no production changes",
+    "primary_question": "Does a stronger frame-level representation improve album-equal and weak-album KEEP without sacrificing DELETE?",
+    "human_labels": "0 by default; only a tiny adjudication batch if route choice remains ambiguous"
+  }
+}
