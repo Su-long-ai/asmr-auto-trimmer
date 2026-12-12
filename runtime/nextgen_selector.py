@@ -102,6 +102,34 @@ def _rolling_unit(features, centers, span_s):
     return _unit_rows(out).astype(np.float32)
 
 
+def _rolling_units(features, centers, spans_s):
+    """Compute multiple rolling-unit views from one float32 prefix sum.
+
+    This is algebraically and numerically identical to calling _rolling_unit
+    once per span: the shared prefix sum is produced by the exact same
+    np.cumsum call and only the downstream window indexing differs.
+    """
+    F=np.asarray(features,dtype=np.float32)
+    c=np.asarray(centers,dtype=np.float64)
+    spans=tuple(float(x) for x in spans_s)
+    n=len(F)
+    if n==0:
+        return [F.copy() for _ in spans]
+    stride=float(np.median(np.diff(c))) if n>1 else 1.0
+    cs=np.empty((n+1,F.shape[1]),dtype=np.float32)
+    cs[0]=0.0
+    np.cumsum(F,axis=0,dtype=np.float32,out=cs[1:])
+    ii=np.arange(n)
+    out=[]
+    for span_s in spans:
+        half=max(0,int(round((span_s/stride-1.0)/2.0)))
+        a=np.maximum(0,ii-half)
+        b=np.minimum(n,ii+half+1)
+        A=(cs[b]-cs[a])/(b-a)[:,None]
+        out.append(_unit_rows(A).astype(np.float32))
+    return out
+
+
 def _moving_mean(x, n):
     x = np.asarray(x, dtype=np.float64)
     if n <= 1:
@@ -204,8 +232,7 @@ class NextgenSelector:
         ).astype(np.float64)
         p_interval = _sigmoid(ilogit)
 
-        F6 = _rolling_unit(F, c, 6.0)
-        F12 = _rolling_unit(F, c, 12.0)
+        F6, F12 = _rolling_units(F, c, (6.0, 12.0))
         parts = []
         for name, A in (("local2", F), ("local6", F6), ("local12", F12)):
             parts.append(

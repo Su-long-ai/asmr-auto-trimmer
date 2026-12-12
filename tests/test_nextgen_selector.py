@@ -6,9 +6,19 @@ import numpy as np
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"runtime"))
-from nextgen_selector import _rolling_unit,_select_segments,NextgenSelector
+from nextgen_selector import _rolling_unit,_rolling_units,_select_segments,NextgenSelector
 
 class NextgenSelectorTests(unittest.TestCase):
+    def test_shared_rolling_prefix_is_bit_identical(self):
+        rng=np.random.default_rng(123)
+        F=rng.normal(size=(97,3840)).astype(np.float32)
+        c=np.arange(len(F),dtype=np.float64)*1.0+0.5
+        a6=_rolling_unit(F,c,6.0)
+        a12=_rolling_unit(F,c,12.0)
+        b6,b12=_rolling_units(F,c,(6.0,12.0))
+        self.assertTrue(np.array_equal(a6,b6))
+        self.assertTrue(np.array_equal(a12,b12))
+
     def test_rolling_unit_shape_norm(self):
         rng=np.random.default_rng(1)
         F=rng.normal(size=(21,8)).astype(np.float32)
