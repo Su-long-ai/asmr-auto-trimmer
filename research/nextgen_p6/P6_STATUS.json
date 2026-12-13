@@ -1,6 +1,6 @@
 {
   "schema": "asmr_nextgen_p6_status_v1",
-  "decision": "P0_GENERALIZATION_BASELINE_FROZEN",
+  "decision": "P6_POSTHOC_GENERALIZATION_SPACE_CLOSED_NO_PROMOTION",
   "production_change": false,
   "baseline": {
     "version": "v0.7.5",
@@ -49,11 +49,74 @@
       "name": "native_stereo_event_relation",
       "verdict": "REJECT_AS_REPLACEMENT_AND_DIRECT_RESCUE",
       "evidence": "Independent L/R M2D-Strong AudioSet event timelines with symmetric min/max/absdiff relations: 78.88/94.57/69.81 vs NextGen 84.86/92.39/80.50 on same 251 exact-12 rows. Album-equal KEEP 90.5%, worst-quartile KEEP 62.0%. Rescue scan had strongly negative net error tradeoff."
+    },
+    {
+      "name": "memory_retrieval",
+      "verdict": "DIAGNOSTIC_ONLY_NOT_PROMOTABLE",
+      "evidence": "Centered top10 M2D memory retrieval standalone 82.68/90.64/77.48 on group OOF. Strict train-zero-harm rescue generalized only in fold2, fixing 6 KEEP while harming 4 DELETE; KEEP +57.46s vs false KEEP +25.62s. Useful as uncertainty evidence, not a Pareto decision layer."
+    },
+    {
+      "name": "temporal_residual_tcn",
+      "verdict": "REJECT_NO_INCREMENTAL_SIGNAL",
+      "evidence": "Correct production head wiring verified residual=0 exactly reproduces P5 86.5141/91.2215/81.7196 and 425 spans. Under 5-fold album-group-held-out Pareto selection, every fold selected residual scale 0; final candidate exactly equals frozen baseline. Tiny 82s-receptive-field TCN adds no safe incremental value."
+    },
+    {
+      "name": "weak_album_failure_decomposition",
+      "verdict": "CONFIRMED_HETEROGENEOUS",
+      "evidence": "Weak albums split into calibration-like, operating-point mismatch, ranking-healthy, and mixed ranking/calibration phenotypes; one global correction cannot fix all."
+    },
+    {
+      "name": "unsupervised_album_bias_calibration",
+      "verdict": "REJECT_NO_CHANGE",
+      "evidence": "Strict album-heldout unsupervised album-style calibration selected the frozen baseline; candidate metrics exactly matched P5."
+    },
+    {
+      "name": "fewshot_scalar_bias",
+      "verdict": "REJECT",
+      "evidence": "1-4 active labels used only for scalar album bias did not improve honest remaining-interval metrics; k=2 candidate was worse than same-remaining baseline."
+    },
+    {
+      "name": "fewshot_preference_head_fulltrack",
+      "verdict": "REJECT_AFTER_FIXED_DP",
+      "evidence": "2-shot lightweight head looked strong on isolated interval classification but all honest full-track residual fusion settings under fixed production DP were worse than the same-remaining P5 baseline."
+    },
+    {
+      "name": "groupdro_interval",
+      "verdict": "REJECT",
+      "evidence": "GroupDRO shifted toward DELETE and materially damaged KEEP tail; no promotable album-heldout point."
+    },
+    {
+      "name": "album_centered_fulltrack_style",
+      "verdict": "REJECT",
+      "evidence": "Album-centered and unlabeled full-track style representations did not beat frozen P5 under fixed production DP; tiny style residual gains were not album-robust."
+    },
+    {
+      "name": "filename_semantic_prior",
+      "verdict": "REJECT",
+      "evidence": "Album-heldout character n-gram filename/title prior did not improve fixed-DP; even weak fusion reduced KEEP/overall accuracy."
+    },
+    {
+      "name": "track_relative_rank",
+      "verdict": "REJECT_TRADEOFF_ONLY",
+      "evidence": "Unlabeled within-track rank transforms improved worst-quartile KEEP only by sacrificing DELETE and total accuracy; no Pareto point."
+    },
+    {
+      "name": "twoquery_rescue_gate",
+      "verdict": "REJECT",
+      "evidence": "Two boundary queries used only to gate a conservative overdelete rescue raised KEEP but lost more DELETE; no honest full-track gain."
+    },
+    {
+      "name": "pairwise_album_ranking",
+      "verdict": "REJECT",
+      "evidence": "Album-heldout within-album KEEP-vs-DELETE pairwise ranking residual was below frozen P5 for every tested fusion weight."
     }
   ],
   "next_experiment": {
-    "name": "inventory_preference_temporal_retrieval_frontier",
-    "goal": "identify genuinely untried route after backbone/stereo event screens failed",
-    "human_labels": "0 unless a route decision is blocked"
+    "phase": "P7",
+    "name": "asmr_domain_representation_adaptation",
+    "goal": "adapt the audio representation itself to ASMR before preference scoring; stop adding post-hoc calibration/rescue layers",
+    "first_screen": "reuse cached unlabeled ASMR decision windows to learn a low-dimensional domain adapter with temporal/source self-supervision, then freeze it and evaluate a lightweight preference head with strict album-heldout fixed-DP",
+    "promotion_rule": "must beat frozen P5 on duration-weighted accuracy while not reducing KEEP or DELETE materially, and improve album-equal/worst-album KEEP rather than only average metrics",
+    "human_labels": "0 initially; no user adjudication unless a later route decision is genuinely ambiguous"
   }
 }

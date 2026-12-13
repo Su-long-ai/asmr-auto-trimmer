@@ -1,0 +1,195 @@
+{
+  "schema": "asmr_nextgen_p6_temporal_residual_tcn_oof_v1",
+  "authority": "RESEARCH_SCREEN_NO_PRODUCTION_CHANGE",
+  "protocol": "5-fold album-group held-out residual TCN on already-OOF local/interval timelines; fixed DP; residual scale selected only on training folds; scale 0 is frozen baseline",
+  "architecture": {
+    "channels": 4,
+    "hidden": 16,
+    "kernel": 5,
+    "dilations": [
+      1,
+      4,
+      16
+    ],
+    "epochs": 18,
+    "params": 2945,
+    "receptive_field_approx_s": 82
+  },
+  "candidate": {
+    "accuracy": 0.8651410841430189,
+    "keep_recall": 0.9122145405663826,
+    "delete_recall": 0.8171963630439397,
+    "segments": 425,
+    "album_equal_accuracy": 0.8321211691884781,
+    "album_equal_keep_recall": 0.8524666329267818,
+    "album_equal_delete_recall": 0.7851300126768538,
+    "worst_keep_quartile": 0.6503124229044105,
+    "keep_groups_below_0_80": 7
+  },
+  "baseline": {
+    "accuracy": 0.8651410841430189,
+    "keep_recall": 0.9122145405663826,
+    "delete_recall": 0.8171963630439397,
+    "segments": 425,
+    "album_equal_accuracy": 0.8321211691884781,
+    "album_equal_keep_recall": 0.8524666329267818,
+    "album_equal_delete_recall": 0.7851300126768538,
+    "worst_keep_quartile": 0.6503124229044105,
+    "keep_groups_below_0_80": 7
+  },
+  "folds": [
+    {
+      "fold": 0,
+      "test_groups": [
+        "RJ300651"
+      ],
+      "scale": 0.0,
+      "train_selected": {
+        "accuracy": 0.8350546340086656,
+        "keep_recall": 0.8568015802245661,
+        "delete_recall": 0.8214614362818637,
+        "segments": 411
+      },
+      "heldout": {
+        "accuracy": 0.9698995131100363,
+        "keep_recall": 0.9926866928511855,
+        "delete_recall": 0.6996966659682303,
+        "segments": 14
+      },
+      "baseline": {
+        "accuracy": 0.9698995131100363,
+        "keep_recall": 0.9926866928511855,
+        "delete_recall": 0.6996966659682303,
+        "segments": 14
+      },
+      "loss_first": 0.4382946862220992,
+      "loss_last": 0.38689252818923436
+    },
+    {
+      "fold": 1,
+      "test_groups": [
+        "RJ250582",
+        "RJ273657",
+        "RJ307073"
+      ],
+      "scale": 0.0,
+      "train_selected": {
+        "accuracy": 0.8642488815084189,
+        "keep_recall": 0.9031036066239191,
+        "delete_recall": 0.8173348212918411,
+        "segments": 356
+      },
+      "heldout": {
+        "accuracy": 0.8689173420842651,
+        "keep_recall": 0.9770888205951059,
+        "delete_recall": 0.8168029815255652,
+        "segments": 69
+      },
+      "baseline": {
+        "accuracy": 0.8689173420842651,
+        "keep_recall": 0.9770888205951059,
+        "delete_recall": 0.8168029815255652,
+        "segments": 69
+      },
+      "loss_first": 0.376907339280211,
+      "loss_last": 0.3275087300992273
+    },
+    {
+      "fold": 2,
+      "test_groups": [
+        "RJ01562477",
+        "RJ259152",
+        "RJ343489",
+        "RJ352004",
+        "RJ389425",
+        "RJ426098"
+      ],
+      "scale": 0.0,
+      "train_selected": {
+        "accuracy": 0.8827438998841227,
+        "keep_recall": 0.945939865072547,
+        "delete_recall": 0.8231663096153209,
+        "segments": 306
+      },
+      "heldout": {
+        "accuracy": 0.7926902601714446,
+        "keep_recall": 0.7968947966442899,
+        "delete_recall": 0.7867851589632056,
+        "segments": 119
+      },
+      "baseline": {
+        "accuracy": 0.7926902601714446,
+        "keep_recall": 0.7968947966442899,
+        "delete_recall": 0.7867851589632056,
+        "segments": 119
+      },
+      "loss_first": 0.3472730529841122,
+      "loss_last": 0.2822625407324927
+    },
+    {
+      "fold": 3,
+      "test_groups": [
+        "RJ01013900",
+        "RJ01060532",
+        "RJ277473",
+        "RJ285228",
+        "RJ297281",
+        "RJ375969"
+      ],
+      "scale": 0.0,
+      "train_selected": {
+        "accuracy": 0.8687175668836099,
+        "keep_recall": 0.9191024144096464,
+        "delete_recall": 0.8012239409621402,
+        "segments": 328
+      },
+      "heldout": {
+        "accuracy": 0.8506080101991981,
+        "keep_recall": 0.8420276062290316,
+        "delete_recall": 0.8531468384159918,
+        "segments": 97
+      },
+      "baseline": {
+        "accuracy": 0.8506080101991981,
+        "keep_recall": 0.8420276062290316,
+        "delete_recall": 0.8531468384159918,
+        "segments": 97
+      },
+      "loss_first": 0.36708324233261386,
+      "loss_last": 0.3261008077596749
+    },
+    {
+      "fold": 4,
+      "test_groups": [
+        "RJ185287",
+        "RJ256636",
+        "RJ278165",
+        "RJ293049",
+        "RJ377583",
+        "幽灵妹"
+      ],
+      "scale": 0.0,
+      "train_selected": {
+        "accuracy": 0.8738913252678577,
+        "keep_recall": 0.9221822904036279,
+        "delete_recall": 0.8196089115787919,
+        "segments": 299
+      },
+      "heldout": {
+        "accuracy": 0.8285077685194606,
+        "keep_recall": 0.8572118800730875,
+        "delete_recall": 0.8092511583543156,
+        "segments": 126
+      },
+      "baseline": {
+        "accuracy": 0.8285077685194606,
+        "keep_recall": 0.8572118800730875,
+        "delete_recall": 0.8092511583543156,
+        "segments": 126
+      },
+      "loss_first": 0.36422046263442903,
+      "loss_last": 0.31621149135670146
+    }
+  ],
+  "elapsed_s": 99.11421418190002
+}

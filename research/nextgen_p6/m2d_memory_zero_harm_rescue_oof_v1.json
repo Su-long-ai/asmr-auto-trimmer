@@ -1,0 +1,101 @@
+{
+  "schema": "asmr_nextgen_p6_m2d_memory_zero_harm_rescue_oof_v1",
+  "protocol": "outer album-group fold; centered top10 cosine memory; rescue threshold chosen only on training-group OOF scores with zero observed DELETE harm; applies only where frozen P5 predicts DELETE",
+  "baseline": {
+    "accuracy": 0.8198614318706697,
+    "keep_recall": 0.8596491228070176,
+    "delete_recall": 0.7938931297709924
+  },
+  "candidate": {
+    "accuracy": 0.8244803695150116,
+    "keep_recall": 0.8947368421052632,
+    "delete_recall": 0.7786259541984732
+  },
+  "folds": [
+    {
+      "fold": 0,
+      "test_groups": [
+        "RJ300651"
+      ],
+      "threshold": 0.16602760553359985,
+      "train_zero_harm_fix": 1,
+      "train_zero_harm_fix_s": 5.316000000000031,
+      "heldout_fix": 0,
+      "heldout_harm": 0,
+      "heldout_fix_s": 0.0,
+      "heldout_harm_s": 0.0
+    },
+    {
+      "fold": 1,
+      "test_groups": [
+        "RJ250582",
+        "RJ273657",
+        "RJ307073"
+      ],
+      "threshold": null,
+      "train_zero_harm_fix": 0,
+      "train_zero_harm_fix_s": 0.0,
+      "heldout_fix": 0,
+      "heldout_harm": 0,
+      "heldout_fix_s": 0.0,
+      "heldout_harm_s": 0.0
+    },
+    {
+      "fold": 2,
+      "test_groups": [
+        "RJ01562477",
+        "RJ259152",
+        "RJ343489",
+        "RJ352004",
+        "RJ389425",
+        "RJ426098"
+      ],
+      "threshold": 0.06879922747612,
+      "train_zero_harm_fix": 5,
+      "train_zero_harm_fix_s": 21.533999999999935,
+      "heldout_fix": 6,
+      "heldout_harm": 4,
+      "heldout_fix_s": 57.46199999999999,
+      "heldout_harm_s": 25.61899999999997
+    },
+    {
+      "fold": 3,
+      "test_groups": [
+        "RJ01013900",
+        "RJ01060532",
+        "RJ277473",
+        "RJ285228",
+        "RJ297281",
+        "RJ375969"
+      ],
+      "threshold": null,
+      "train_zero_harm_fix": 0,
+      "train_zero_harm_fix_s": 0.0,
+      "heldout_fix": 0,
+      "heldout_harm": 0,
+      "heldout_fix_s": 0.0,
+      "heldout_harm_s": 0.0
+    },
+    {
+      "fold": 4,
+      "test_groups": [
+        "RJ185287",
+        "RJ256636",
+        "RJ278165",
+        "RJ293049",
+        "RJ377583",
+        "幽灵妹"
+      ],
+      "threshold": null,
+      "train_zero_harm_fix": 0,
+      "train_zero_harm_fix_s": 0.0,
+      "heldout_fix": 0,
+      "heldout_harm": 0,
+      "heldout_fix_s": 0.0,
+      "heldout_harm_s": 0.0
+    }
+  ],
+  "net_count": 2,
+  "rescued_keep_s": 57.46199999999999,
+  "new_false_keep_s": 25.61899999999997
+}

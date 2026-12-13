@@ -1,0 +1,218 @@
+{
+  "schema": "asmr_nextgen_p6_album_overdelete_risk_oof_v1",
+  "authority": "DIAGNOSTIC_SCREEN_NO_PRODUCTION_CHANGE",
+  "groups": 19,
+  "stable_groups_keep_s_ge30": 16,
+  "metrics": {
+    "pearson": 0.09363087098542021,
+    "spearman": -0.11775062121551412,
+    "rmse": 0.1768178389951533,
+    "overdelete_auc_keep_lt_0_80": 0.5595238095238095,
+    "stable_overdelete_auc_keep_lt_0_80": 0.6666666666666667
+  },
+  "folds": [
+    {
+      "fold": 0,
+      "alpha": 10.0,
+      "test_groups": [
+        "RJ300651"
+      ]
+    },
+    {
+      "fold": 1,
+      "alpha": 100.0,
+      "test_groups": [
+        "RJ250582",
+        "RJ273657",
+        "RJ307073"
+      ]
+    },
+    {
+      "fold": 2,
+      "alpha": 100.0,
+      "test_groups": [
+        "RJ01562477",
+        "RJ259152",
+        "RJ343489",
+        "RJ352004",
+        "RJ426098"
+      ]
+    },
+    {
+      "fold": 3,
+      "alpha": 100.0,
+      "test_groups": [
+        "RJ01013900",
+        "RJ01060532",
+        "RJ277473",
+        "RJ297281",
+        "RJ375969"
+      ]
+    },
+    {
+      "fold": 4,
+      "alpha": 100.0,
+      "test_groups": [
+        "RJ185287",
+        "RJ256636",
+        "RJ278165",
+        "RJ377583",
+        "幽灵妹"
+      ]
+    }
+  ],
+  "predictions": [
+    {
+      "group": "RJ01013900",
+      "actual_keep_recall": 0.9843256076668512,
+      "pred_keep_recall": 0.8382944414528458,
+      "risk": 0.16170555854715418,
+      "keep_s": 76.98400000000004,
+      "bad_lt_0_80": false
+    },
+    {
+      "group": "RJ01060532",
+      "actual_keep_recall": 0.7580645161289871,
+      "pred_keep_recall": 0.9473888973971777,
+      "risk": 0.05261110260282231,
+      "keep_s": 12.0,
+      "bad_lt_0_80": true
+    },
+    {
+      "group": "RJ01562477",
+      "actual_keep_recall": 0.7687531921634531,
+      "pred_keep_recall": 0.7748654255550848,
+      "risk": 0.22513457444491525,
+      "keep_s": 63.66399999999999,
+      "bad_lt_0_80": true
+    },
+    {
+      "group": "RJ185287",
+      "actual_keep_recall": 1.0,
+      "pred_keep_recall": 0.7781839004259467,
+      "risk": 0.22181609957405335,
+      "keep_s": 17.0329999999999,
+      "bad_lt_0_80": false
+    },
+    {
+      "group": "RJ250582",
+      "actual_keep_recall": 0.9973758558851779,
+      "pred_keep_recall": 0.8941534781507772,
+      "risk": 0.10584652184922283,
+      "keep_s": 249.76500000000004,
+      "bad_lt_0_80": false
+    },
+    {
+      "group": "RJ256636",
+      "actual_keep_recall": 0.8521505376347057,
+      "pred_keep_recall": 0.8393507404271854,
+      "risk": 0.16064925957281462,
+      "keep_s": 36.0,
+      "bad_lt_0_80": false
+    },
+    {
+      "group": "RJ259152",
+      "actual_keep_recall": 1.0,
+      "pred_keep_recall": 0.827358245410606,
+      "risk": 0.17264175458939401,
+      "keep_s": 19.78099999999995,
+      "bad_lt_0_80": false
+    },
+    {
+      "group": "RJ273657",
+      "actual_keep_recall": 0.9986877680402788,
+      "pred_keep_recall": 0.8374371321175255,
+      "risk": 0.16256286788247454,
+      "keep_s": 69.20000000000005,
+      "bad_lt_0_80": false
+    },
+    {
+      "group": "RJ277473",
+      "actual_keep_recall": 0.8594170333741799,
+      "pred_keep_recall": 0.9236837528333002,
+      "risk": 0.07631624716669982,
+      "keep_s": 54.883903225806506,
+      "bad_lt_0_80": false
+    },
+    {
+      "group": "RJ278165",
+      "actual_keep_recall": 0.6653293360197458,
+      "pred_keep_recall": 0.8392258845476015,
+      "risk": 0.1607741154523985,
+      "keep_s": 80.58100000000002,
+      "bad_lt_0_80": true
+    },
+    {
+      "group": "RJ297281",
+      "actual_keep_recall": 1.0,
+      "pred_keep_recall": 0.9526254687345458,
+      "risk": 0.04737453126545421,
+      "keep_s": 40.0,
+      "bad_lt_0_80": false
+    },
+    {
+      "group": "RJ300651",
+      "actual_keep_recall": 0.9926866928511855,
+      "pred_keep_recall": 1.2261830263426627,
+      "risk": -0.22618302634266274,
+      "keep_s": 1157.854,
+      "bad_lt_0_80": false
+    },
+    {
+      "group": "RJ307073",
+      "actual_keep_recall": 0.7632432159662832,
+      "pred_keep_recall": 0.7263036372923419,
+      "risk": 0.27369636270765807,
+      "keep_s": 30.68399999999997,
+      "bad_lt_0_80": true
+    },
+    {
+      "group": "RJ343489",
+      "actual_keep_recall": 0.47753385858557795,
+      "pred_keep_recall": 0.898812622443271,
+      "risk": 0.10118737755672902,
+      "keep_s": 123.61899999999991,
+      "bad_lt_0_80": true
+    },
+    {
+      "group": "RJ352004",
+      "actual_keep_recall": 0.8646236559139769,
+      "pred_keep_recall": 0.9541317160878019,
+      "risk": 0.045868283912198105,
+      "keep_s": 300.0,
+      "bad_lt_0_80": false
+    },
+    {
+      "group": "RJ375969",
+      "actual_keep_recall": 0.5955675920756082,
+      "pred_keep_recall": 0.9374273598028338,
+      "risk": 0.06257264019716624,
+      "keep_s": 69.87099999999998,
+      "bad_lt_0_80": true
+    },
+    {
+      "group": "RJ377583",
+      "actual_keep_recall": 0.7550668117121339,
+      "pred_keep_recall": 0.8851365490519266,
+      "risk": 0.11486345094807338,
+      "keep_s": 66.40100000000011,
+      "bad_lt_0_80": true
+    },
+    {
+      "group": "RJ426098",
+      "actual_keep_recall": 0.9219587162716512,
+      "pred_keep_recall": 0.8499052001928332,
+      "risk": 0.15009479980716678,
+      "keep_s": 135.40599999999995,
+      "bad_lt_0_80": false
+    },
+    {
+      "group": "幽灵妹",
+      "actual_keep_recall": 0.942081635319061,
+      "pred_keep_recall": 0.8786218789795527,
+      "risk": 0.12137812102044732,
+      "keep_s": 235.59300000000076,
+      "bad_lt_0_80": false
+    }
+  ]
+}
