@@ -2,7 +2,7 @@
   "schema": "asmr_nextgen_p11_status_v1",
   "production_change": false,
   "baseline_release": "v0.7.5",
-  "decision": "ONE_CROSSDECISION_PAIR_SELECTED_FOR_MINIMAL_HUMAN_ADJUDICATION",
+  "decision": "RJ343489_BOTH_DELETE_DIAGNOSED_NO_PRODUCTION_CHANGE",
   "context": {
     "generic_backbone_screen": "closed after ATST-Frame, M2D-Strong, BEATs-Strong and ASiT-Strong all failed strict album-heldout comparison",
     "posthoc_rescue": "global prototype/fewshot/fulltrack residual routes did not produce a safe Pareto improvement under fixed production DP",
@@ -31,8 +31,16 @@
     "reason": "highest current full-track cross-decision score among diagnosed weak albums",
     "pair_similarity_cosine": 0.7625585794448853,
     "crossdecision_score": 1.4854781031608582,
-    "A": {"center_s": 1440.967741935484, "frozen_p5_decision": "KEEP", "clip": "A_P5_KEEP_center_1440.968.flac"},
-    "B": {"center_s": 1530.0, "frozen_p5_decision": "DELETE", "clip": "B_P5_DELETE_center_1530.000.flac"},
+    "A": {
+      "center_s": 1440.967741935484,
+      "frozen_p5_decision": "KEEP",
+      "clip": "A_P5_KEEP_center_1440.968.flac"
+    },
+    "B": {
+      "center_s": 1530.0,
+      "frozen_p5_decision": "DELETE",
+      "clip": "B_P5_DELETE_center_1530.000.flac"
+    },
     "existing_truth_overlap": "none for both selected windows"
   },
   "human_budget": {
@@ -41,9 +49,21 @@
     "purpose": "determine whether severe RJ343489 overdelete is a local decision inconsistency that can support a narrowly gated rescue, or a true preference boundary"
   },
   "next_after_label": {
-    "A_KEEP_B_KEEP": "test strictly local similarity-gated rescue around B-like deleted windows; require no DELETE regression on heldout truth",
-    "A_KEEP_B_DELETE": "confirm local boundary is real; do not rescue this neighborhood; move to a different failure phenotype only if necessary",
-    "A_DELETE_B_DELETE": "P5 KEEP side is false positive; investigate overkeep/utility inconsistency rather than overdelete",
-    "mixed_other": "treat labels literally and update only diagnostic memory; no global rule"
+    "active": "Do not add a veto. Test only genuinely different learning objectives/information sources; local hard-negative metric moved to P12.",
+    "human_labels": "No additional user judgments now."
+  },
+  "adjudication_result": {
+    "A": "DELETE",
+    "B": "DELETE",
+    "A_frozen_p5": "KEEP",
+    "B_frozen_p5": "DELETE",
+    "meaning": "A is a real false keep; B is a correct delete. The selected cross-decision neighborhood is not an overdelete rescue opportunity.",
+    "data_policy": "The two new labels are stored separately and excluded from retrospective screens run after selection."
+  },
+  "post_adjudication_diagnosis": {
+    "dp": "A was not merely dragged in by DP; its interval preference score was high and selected-span net utility was not marginal.",
+    "representation": "A and B both map closer to historical KEEP than DELETE in current M2D preference space, showing target/interference entanglement.",
+    "audioset_events": "Diagnostic speech/breathing differences exist, but strict nested P5+AudioSet-event fusion materially worsened generalization; reject direct event fusion/veto.",
+    "asmr_sed": "ASMR-specific Speech/Mouth_Sounds/Breathing features describe the clips but strict nested P5+ASMR-SED fusion worsened accuracy, KEEP, and worst-album tail; diagnostic only."
   }
 }

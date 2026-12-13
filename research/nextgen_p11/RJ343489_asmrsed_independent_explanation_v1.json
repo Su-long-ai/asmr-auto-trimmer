@@ -1,0 +1,238 @@
+{
+  "labels": [
+    "Speech",
+    "Chewing",
+    "Mouth_Sounds",
+    "Breathing",
+    "Water_Bottle",
+    "Rub",
+    "Scrub",
+    "Rasp"
+  ],
+  "A": {
+    "Speech": {
+      "mean": 0.11647871881723404,
+      "peak": 0.9046688675880432,
+      "duty": 0.10578842315369262,
+      "keep_percentile_mean": 0.42045454545454547,
+      "delete_percentile_mean": 0.13815789473684212,
+      "keep_median": 0.13584278523921967,
+      "delete_median": 0.5464009642601013
+    },
+    "Chewing": {
+      "mean": 0.47888994216918945,
+      "peak": 0.7422694563865662,
+      "duty": 0.6227544910179641,
+      "keep_percentile_mean": 0.9886363636363636,
+      "delete_percentile_mean": 0.9802631578947368,
+      "keep_median": 0.01072680577635765,
+      "delete_median": 0.01904308795928955
+    },
+    "Mouth_Sounds": {
+      "mean": 0.09394244849681854,
+      "peak": 0.3044413924217224,
+      "duty": 0.0,
+      "keep_percentile_mean": 0.17045454545454544,
+      "delete_percentile_mean": 0.7039473684210527,
+      "keep_median": 0.23010492324829102,
+      "delete_median": 0.02945001795887947
+    },
+    "Breathing": {
+      "mean": 0.042148832231760025,
+      "peak": 0.1327870488166809,
+      "duty": 0.0,
+      "keep_percentile_mean": 0.36363636363636365,
+      "delete_percentile_mean": 0.7171052631578947,
+      "keep_median": 0.06442317366600037,
+      "delete_median": 0.02379538118839264
+    },
+    "Water_Bottle": {
+      "mean": 0.001414815429598093,
+      "peak": 0.007738653104752302,
+      "duty": 0.0,
+      "keep_percentile_mean": 0.022727272727272728,
+      "delete_percentile_mean": 0.03289473684210526,
+      "keep_median": 0.0055690850131213665,
+      "delete_median": 0.007599188946187496
+    },
+    "Rub": {
+      "mean": 0.08911977708339691,
+      "peak": 0.2576591968536377,
+      "duty": 0.0,
+      "keep_percentile_mean": 0.36363636363636365,
+      "delete_percentile_mean": 0.6447368421052632,
+      "keep_median": 0.149147167801857,
+      "delete_median": 0.050168272107839584
+    },
+    "Scrub": {
+      "mean": 0.289375364780426,
+      "peak": 0.563689112663269,
+      "duty": 0.029940119760479042,
+      "keep_percentile_mean": 0.3181818181818182,
+      "delete_percentile_mean": 0.8092105263157895,
+      "keep_median": 0.4514269232749939,
+      "delete_median": 0.05892900377511978
+    },
+    "Rasp": {
+      "mean": 0.1777667999267578,
+      "peak": 0.41316214203834534,
+      "duty": 0.0,
+      "keep_percentile_mean": 0.6818181818181818,
+      "delete_percentile_mean": 0.6973684210526315,
+      "keep_median": 0.07471269369125366,
+      "delete_median": 0.07406504452228546
+    },
+    "derived": {
+      "mouth_mean": 0.09394244849681854,
+      "speech_minus_mouth": 0.022536270320415497,
+      "breath_minus_mouth": -0.05179361626505852,
+      "speech_over_mouth": 1.2398812336677068,
+      "breath_over_mouth": 0.4486617524285094,
+      "speech_minus_mouth_keep_pct": 0.6590909090909091,
+      "speech_minus_mouth_delete_pct": 0.19078947368421054,
+      "speech_minus_mouth_keep_med": -0.06855762004852295,
+      "speech_minus_mouth_delete_med": 0.5059634447097778,
+      "breath_minus_mouth_keep_pct": 0.7045454545454546,
+      "breath_minus_mouth_delete_pct": 0.29605263157894735,
+      "breath_minus_mouth_keep_med": -0.15283256769180298,
+      "breath_minus_mouth_delete_med": -0.007826004177331924,
+      "speech_over_mouth_keep_pct": 0.6704545454545454,
+      "speech_over_mouth_delete_pct": 0.17105263157894737,
+      "speech_over_mouth_keep_med": 0.5689970254898071,
+      "speech_over_mouth_delete_med": 17.69411849975586,
+      "breath_over_mouth_keep_pct": 0.6136363636363636,
+      "breath_over_mouth_delete_pct": 0.3881578947368421,
+      "breath_over_mouth_keep_med": 0.23501993715763092,
+      "breath_over_mouth_delete_med": 0.6980706453323364
+    }
+  },
+  "B": {
+    "Speech": {
+      "mean": 0.3270082175731659,
+      "peak": 0.940065324306488,
+      "duty": 0.2934131736526946,
+      "keep_percentile_mean": 0.8181818181818182,
+      "delete_percentile_mean": 0.3355263157894737,
+      "keep_median": 0.13584278523921967,
+      "delete_median": 0.5464009642601013
+    },
+    "Chewing": {
+      "mean": 0.17211750149726868,
+      "peak": 0.5495445132255554,
+      "duty": 0.015968063872255488,
+      "keep_percentile_mean": 0.9545454545454546,
+      "delete_percentile_mean": 0.9013157894736842,
+      "keep_median": 0.01072680577635765,
+      "delete_median": 0.01904308795928955
+    },
+    "Mouth_Sounds": {
+      "mean": 0.3396203815937042,
+      "peak": 0.8327019810676575,
+      "duty": 0.3772455089820359,
+      "keep_percentile_mean": 0.6363636363636364,
+      "delete_percentile_mean": 0.875,
+      "keep_median": 0.23010492324829102,
+      "delete_median": 0.02945001795887947
+    },
+    "Breathing": {
+      "mean": 0.10421833395957947,
+      "peak": 0.3290316164493561,
+      "duty": 0.0,
+      "keep_percentile_mean": 0.5909090909090909,
+      "delete_percentile_mean": 0.9013157894736842,
+      "keep_median": 0.06442317366600037,
+      "delete_median": 0.02379538118839264
+    },
+    "Water_Bottle": {
+      "mean": 0.0011715586297214031,
+      "peak": 0.005719352047890425,
+      "duty": 0.0,
+      "keep_percentile_mean": 0.0,
+      "delete_percentile_mean": 0.013157894736842105,
+      "keep_median": 0.0055690850131213665,
+      "delete_median": 0.007599188946187496
+    },
+    "Rub": {
+      "mean": 0.037922102957963943,
+      "peak": 0.2335551530122757,
+      "duty": 0.0,
+      "keep_percentile_mean": 0.20454545454545456,
+      "delete_percentile_mean": 0.4276315789473684,
+      "keep_median": 0.149147167801857,
+      "delete_median": 0.050168272107839584
+    },
+    "Scrub": {
+      "mean": 0.19715535640716553,
+      "peak": 0.4296540319919586,
+      "duty": 0.0,
+      "keep_percentile_mean": 0.19318181818181818,
+      "delete_percentile_mean": 0.756578947368421,
+      "keep_median": 0.4514269232749939,
+      "delete_median": 0.05892900377511978
+    },
+    "Rasp": {
+      "mean": 0.027672352269291878,
+      "peak": 0.08430604636669159,
+      "duty": 0.0,
+      "keep_percentile_mean": 0.22727272727272727,
+      "delete_percentile_mean": 0.27631578947368424,
+      "keep_median": 0.07471269369125366,
+      "delete_median": 0.07406504452228546
+    },
+    "derived": {
+      "mouth_mean": 0.3396203815937042,
+      "speech_minus_mouth": -0.01261216402053833,
+      "breath_minus_mouth": -0.23540204763412476,
+      "speech_over_mouth": 0.9628611014967612,
+      "breath_over_mouth": 0.30686623283412096,
+      "speech_minus_mouth_keep_pct": 0.5909090909090909,
+      "speech_minus_mouth_delete_pct": 0.1513157894736842,
+      "speech_minus_mouth_keep_med": -0.06855762004852295,
+      "speech_minus_mouth_delete_med": 0.5059634447097778,
+      "breath_minus_mouth_keep_pct": 0.3409090909090909,
+      "breath_minus_mouth_delete_pct": 0.13157894736842105,
+      "breath_minus_mouth_keep_med": -0.15283256769180298,
+      "breath_minus_mouth_delete_med": -0.007826004177331924,
+      "speech_over_mouth_keep_pct": 0.6136363636363636,
+      "speech_over_mouth_delete_pct": 0.1513157894736842,
+      "speech_over_mouth_keep_med": 0.5689970254898071,
+      "speech_over_mouth_delete_med": 17.69411849975586,
+      "breath_over_mouth_keep_pct": 0.5681818181818182,
+      "breath_over_mouth_delete_pct": 0.27631578947368424,
+      "breath_over_mouth_keep_med": 0.23501993715763092,
+      "breath_over_mouth_delete_med": 0.6980706453323364
+    }
+  },
+  "nearest_keep_refs": {
+    "V26-05": {
+      "Speech": 0.1245448887348175,
+      "Chewing": 0.09628649055957794,
+      "Mouth_Sounds": 0.4435514807701111,
+      "Breathing": 0.10898439586162567,
+      "Water_Bottle": 0.0012285704724490643,
+      "Rub": 0.10182491689920425,
+      "Scrub": 0.10348115116357803,
+      "Rasp": 0.4670446813106537
+    },
+    "V29-02": {
+      "Speech": 0.2411947101354599,
+      "Chewing": 0.2929518520832062,
+      "Mouth_Sounds": 0.1461225152015686,
+      "Breathing": 0.05039886757731438,
+      "Water_Bottle": 0.0014362611109390855,
+      "Rub": 0.013410183601081371,
+      "Scrub": 0.3260093629360199,
+      "Rasp": 0.10098826885223389
+    },
+    "U-2d3fe983dd90": {
+      "Speech": 0.20596829056739807,
+      "Chewing": 0.04128361493349075,
+      "Mouth_Sounds": 0.19016911089420319,
+      "Breathing": 0.18458504974842072,
+      "Water_Bottle": 0.007563048508018255,
+      "Rub": 0.04876483604311943,
+      "Scrub": 0.5747202038764954,
+      "Rasp": 0.14713828265666962
+    }
+  }
+}

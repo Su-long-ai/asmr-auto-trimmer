@@ -1,0 +1,30 @@
+{
+  "schema": "asmr_nextgen_p12_status_v1",
+  "decision": "LOCAL_HARDNEGATIVE_METRIC_REJECTED_AT_INTERVAL_SCREEN",
+  "production_change": false,
+  "baseline_release": "v0.7.5",
+  "motivation": "The new RJ343489 adjudication showed a human-DELETE clip embedded in a KEEP-like M2D neighborhood. Test a local metric objective without global class collapse or hand-written vetoes.",
+  "protocol": "Existing album-fold heldout interval screen; StandardScaler + train-fold PCA64; nearest cross-album same-label positive and nearest cross-album opposite-label hard negative; zero-init low-rank residual cosine metric; triplet margin plus identity anchor; duration-weighted logistic head.",
+  "within_screen_identity": {
+    "accuracy": 0.877842960317265,
+    "keep_recall": 0.8612893521514245,
+    "delete_recall": 0.8947029529117492,
+    "album_equal_keep_recall": 0.737035516037435,
+    "worst_keep_quartile": 0.38965596555718485
+  },
+  "best_candidate_accuracy": {
+    "name": "r8_m0.10_a1",
+    "accuracy": 0.8671549309145531,
+    "keep_recall": 0.847301495427398,
+    "delete_recall": 0.8873758260774116,
+    "album_equal_keep_recall": 0.7040884700335202,
+    "worst_keep_quartile": 0.3018130888611812
+  },
+  "verdict": "Every tested local hard-negative residual was worse than the identity comparator on overall accuracy and KEEP; weak-album tail did not improve. Reject before full-track DP.",
+  "comparison_note": "P12 identity numbers are an internal interval-screen comparator, not a replacement for frozen P5 full-track metrics.",
+  "human_labels": "No additional labels requested.",
+  "next": {
+    "rule": "Stop rearranging current M2D/event features. P13 must introduce genuinely new fine-grained semantic information, preferably as an offline teacher rather than another production veto.",
+    "candidate_direction": "frame-wise free-text audio grounding / audio-language teacher for fine distinctions such as ear licking vs kissing vs whisper/speech/breathing mixtures; require heldout evidence before any product dependency."
+  }
+}

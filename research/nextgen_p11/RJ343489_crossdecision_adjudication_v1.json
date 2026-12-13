@@ -1,0 +1,25 @@
+{
+  "schema": "asmr_nextgen_p11_human_adjudication_v1",
+  "timestamp_local": "2026-12-13T18:57:00+08:00",
+  "album": "RJ343489",
+  "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+  "selection_policy": "frozen full-track cross-decision query; selected before labels",
+  "labels": [
+    {
+      "frozen_p5_decision": "KEEP",
+      "clip": "A_P5_KEEP_center_1440.968.flac",
+      "end_s": 1446.967741935484,
+      "human_label": "DELETE",
+      "start_s": 1434.967741935484
+    },
+    {
+      "frozen_p5_decision": "DELETE",
+      "clip": "B_P5_DELETE_center_1530.000.flac",
+      "end_s": 1536.0,
+      "human_label": "DELETE",
+      "start_s": 1524.0
+    }
+  ],
+  "interpretation": "The selected cross-decision neighborhood is not an overdelete rescue opportunity. The P5 KEEP side is a false positive; the DELETE side is correct.",
+  "evaluation_policy": "Keep these new adjudications held out from retrospective route scoring until a future frozen evaluation protocol is defined."
+}

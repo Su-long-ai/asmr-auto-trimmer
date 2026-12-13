@@ -1,0 +1,1355 @@
+{
+  "schema": "asmr_nextgen_p11_p5_event_interference_fusion_exact12_v1",
+  "authority": "STRICT_NESTED_ALBUM_GROUP_SCREEN_NOT_DEPLOYABLE",
+  "n": 251,
+  "baseline_p5": {
+    "accuracy": 0.848605577689243,
+    "keep_recall": 0.9239130434782609,
+    "delete_recall": 0.8050314465408805,
+    "tp": 85,
+    "tn": 128,
+    "fp": 31,
+    "fn": 7,
+    "album_equal_accuracy": 0.8507992453179619,
+    "album_equal_keep_recall": 0.9114999999999999,
+    "album_equal_delete_recall": 0.784150432900433,
+    "worst_keep_quartile_recall": 0.646,
+    "worst_keep_groups": [
+      [
+        "RJ293049",
+        0.0
+      ],
+      [
+        "RJ375969",
+        0.6
+      ],
+      [
+        "RJ278165",
+        0.75
+      ],
+      [
+        "RJ352004",
+        0.88
+      ],
+      [
+        "RJ01013900",
+        1.0
+      ]
+    ],
+    "groups": {
+      "RJ01013900": {
+        "accuracy": 0.8333333333333334,
+        "keep_recall": 1.0,
+        "delete_recall": 0.8,
+        "tp": 2,
+        "tn": 8,
+        "fp": 2,
+        "fn": 0
+      },
+      "RJ01060532": {
+        "accuracy": 1.0,
+        "keep_recall": 1.0,
+        "delete_recall": 1.0,
+        "tp": 1,
+        "tn": 4,
+        "fp": 0,
+        "fn": 0
+      },
+      "RJ01562477": {
+        "accuracy": 1.0,
+        "keep_recall": 1.0,
+        "delete_recall": 1.0,
+        "tp": 4,
+        "tn": 9,
+        "fp": 0,
+        "fn": 0
+      },
+      "RJ185287": {
+        "accuracy": 0.7272727272727273,
+        "keep_recall": 1.0,
+        "delete_recall": 0.7,
+        "tp": 1,
+        "tn": 7,
+        "fp": 3,
+        "fn": 0
+      },
+      "RJ250582": {
+        "accuracy": 1.0,
+        "keep_recall": 1.0,
+        "delete_recall": 1.0,
+        "tp": 2,
+        "tn": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "RJ256636": {
+        "accuracy": 0.875,
+        "keep_recall": 1.0,
+        "delete_recall": 0.8,
+        "tp": 3,
+        "tn": 4,
+        "fp": 1,
+        "fn": 0
+      },
+      "RJ259152": {
+        "accuracy": 0.5,
+        "keep_recall": 1.0,
+        "delete_recall": 0.4,
+        "tp": 1,
+        "tn": 2,
+        "fp": 3,
+        "fn": 0
+      },
+      "RJ273657": {
+        "accuracy": 1.0,
+        "keep_recall": 1.0,
+        "delete_recall": 1.0,
+        "tp": 4,
+        "tn": 2,
+        "fp": 0,
+        "fn": 0
+      },
+      "RJ277473": {
+        "accuracy": 0.875,
+        "keep_recall": 1.0,
+        "delete_recall": 0.8333333333333334,
+        "tp": 2,
+        "tn": 5,
+        "fp": 1,
+        "fn": 0
+      },
+      "RJ278165": {
+        "accuracy": 0.7272727272727273,
+        "keep_recall": 0.75,
+        "delete_recall": 0.7142857142857143,
+        "tp": 3,
+        "tn": 5,
+        "fp": 2,
+        "fn": 1
+      },
+      "RJ285228": {
+        "accuracy": 1.0,
+        "keep_recall": null,
+        "delete_recall": 1.0,
+        "tp": 0,
+        "tn": 5,
+        "fp": 0,
+        "fn": 0
+      },
+      "RJ293049": {
+        "accuracy": 0.6666666666666666,
+        "keep_recall": 0.0,
+        "delete_recall": 1.0,
+        "tp": 0,
+        "tn": 2,
+        "fp": 0,
+        "fn": 1
+      },
+      "RJ297281": {
+        "accuracy": 1.0,
+        "keep_recall": 1.0,
+        "delete_recall": 1.0,
+        "tp": 1,
+        "tn": 14,
+        "fp": 0,
+        "fn": 0
+      },
+      "RJ300651": {
+        "accuracy": 0.8571428571428571,
+        "keep_recall": 1.0,
+        "delete_recall": 0.7142857142857143,
+        "tp": 7,
+        "tn": 5,
+        "fp": 2,
+        "fn": 0
+      },
+      "RJ307073": {
+        "accuracy": 0.5,
+        "keep_recall": 1.0,
+        "delete_recall": 0.3333333333333333,
+        "tp": 2,
+        "tn": 2,
+        "fp": 4,
+        "fn": 0
+      },
+      "RJ343489": {
+        "accuracy": 0.9090909090909091,
+        "keep_recall": 1.0,
+        "delete_recall": 0.8571428571428571,
+        "tp": 4,
+        "tn": 6,
+        "fp": 1,
+        "fn": 0
+      },
+      "RJ352004": {
+        "accuracy": 0.8484848484848485,
+        "keep_recall": 0.88,
+        "delete_recall": 0.75,
+        "tp": 22,
+        "tn": 6,
+        "fp": 2,
+        "fn": 3
+      },
+      "RJ375969": {
+        "accuracy": 0.8,
+        "keep_recall": 0.6,
+        "delete_recall": 0.84,
+        "tp": 3,
+        "tn": 21,
+        "fp": 4,
+        "fn": 2
+      },
+      "RJ377583": {
+        "accuracy": 0.9411764705882353,
+        "keep_recall": 1.0,
+        "delete_recall": 0.9375,
+        "tp": 1,
+        "tn": 15,
+        "fp": 1,
+        "fn": 0
+      },
+      "RJ389425": {
+        "accuracy": 1.0,
+        "keep_recall": null,
+        "delete_recall": 1.0,
+        "tp": 0,
+        "tn": 1,
+        "fp": 0,
+        "fn": 0
+      },
+      "RJ426098": {
+        "accuracy": 0.8,
+        "keep_recall": 1.0,
+        "delete_recall": 0.0,
+        "tp": 8,
+        "tn": 0,
+        "fp": 2,
+        "fn": 0
+      },
+      "幽灵妹": {
+        "accuracy": 0.8571428571428571,
+        "keep_recall": 1.0,
+        "delete_recall": 0.5714285714285714,
+        "tp": 14,
+        "tn": 4,
+        "fp": 3,
+        "fn": 0
+      }
+    }
+  },
+  "recipes": {
+    "p5_only": {
+      "accuracy": 0.8326693227091634,
+      "keep_recall": 0.9239130434782609,
+      "delete_recall": 0.779874213836478,
+      "tp": 85,
+      "tn": 124,
+      "fp": 35,
+      "fn": 7,
+      "auc": 0.8900054689636314,
+      "album_equal_accuracy": 0.8270979466166632,
+      "album_equal_keep_recall": 0.9114999999999999,
+      "album_equal_delete_recall": 0.751141774891775,
+      "worst_keep_quartile_recall": 0.646,
+      "worst_keep_groups": [
+        [
+          "RJ293049",
+          0.0
+        ],
+        [
+          "RJ375969",
+          0.6
+        ],
+        [
+          "RJ278165",
+          0.75
+        ],
+        [
+          "RJ352004",
+          0.88
+        ],
+        [
+          "RJ01013900",
+          1.0
+        ]
+      ],
+      "groups": {
+        "RJ01013900": {
+          "accuracy": 0.8333333333333334,
+          "keep_recall": 1.0,
+          "delete_recall": 0.8,
+          "tp": 2,
+          "tn": 8,
+          "fp": 2,
+          "fn": 0
+        },
+        "RJ01060532": {
+          "accuracy": 0.8,
+          "keep_recall": 1.0,
+          "delete_recall": 0.75,
+          "tp": 1,
+          "tn": 3,
+          "fp": 1,
+          "fn": 0
+        },
+        "RJ01562477": {
+          "accuracy": 1.0,
+          "keep_recall": 1.0,
+          "delete_recall": 1.0,
+          "tp": 4,
+          "tn": 9,
+          "fp": 0,
+          "fn": 0
+        },
+        "RJ185287": {
+          "accuracy": 0.7272727272727273,
+          "keep_recall": 1.0,
+          "delete_recall": 0.7,
+          "tp": 1,
+          "tn": 7,
+          "fp": 3,
+          "fn": 0
+        },
+        "RJ250582": {
+          "accuracy": 1.0,
+          "keep_recall": 1.0,
+          "delete_recall": 1.0,
+          "tp": 2,
+          "tn": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "RJ256636": {
+          "accuracy": 0.875,
+          "keep_recall": 1.0,
+          "delete_recall": 0.8,
+          "tp": 3,
+          "tn": 4,
+          "fp": 1,
+          "fn": 0
+        },
+        "RJ259152": {
+          "accuracy": 0.5,
+          "keep_recall": 1.0,
+          "delete_recall": 0.4,
+          "tp": 1,
+          "tn": 2,
+          "fp": 3,
+          "fn": 0
+        },
+        "RJ273657": {
+          "accuracy": 1.0,
+          "keep_recall": 1.0,
+          "delete_recall": 1.0,
+          "tp": 4,
+          "tn": 2,
+          "fp": 0,
+          "fn": 0
+        },
+        "RJ277473": {
+          "accuracy": 0.625,
+          "keep_recall": 1.0,
+          "delete_recall": 0.5,
+          "tp": 2,
+          "tn": 3,
+          "fp": 3,
+          "fn": 0
+        },
+        "RJ278165": {
+          "accuracy": 0.7272727272727273,
+          "keep_recall": 0.75,
+          "delete_recall": 0.7142857142857143,
+          "tp": 3,
+          "tn": 5,
+          "fp": 2,
+          "fn": 1
+        },
+        "RJ285228": {
+          "accuracy": 1.0,
+          "keep_recall": null,
+          "delete_recall": 1.0,
+          "tp": 0,
+          "tn": 5,
+          "fp": 0,
+          "fn": 0
+        },
+        "RJ293049": {
+          "accuracy": 0.6666666666666666,
+          "keep_recall": 0.0,
+          "delete_recall": 1.0,
+          "tp": 0,
+          "tn": 2,
+          "fp": 0,
+          "fn": 1
+        },
+        "RJ297281": {
+          "accuracy": 1.0,
+          "keep_recall": 1.0,
+          "delete_recall": 1.0,
+          "tp": 1,
+          "tn": 14,
+          "fp": 0,
+          "fn": 0
+        },
+        "RJ300651": {
+          "accuracy": 0.7857142857142857,
+          "keep_recall": 1.0,
+          "delete_recall": 0.5714285714285714,
+          "tp": 7,
+          "tn": 4,
+          "fp": 3,
+          "fn": 0
+        },
+        "RJ307073": {
+          "accuracy": 0.5,
+          "keep_recall": 1.0,
+          "delete_recall": 0.3333333333333333,
+          "tp": 2,
+          "tn": 2,
+          "fp": 4,
+          "fn": 0
+        },
+        "RJ343489": {
+          "accuracy": 0.9090909090909091,
+          "keep_recall": 1.0,
+          "delete_recall": 0.8571428571428571,
+          "tp": 4,
+          "tn": 6,
+          "fp": 1,
+          "fn": 0
+        },
+        "RJ352004": {
+          "accuracy": 0.8484848484848485,
+          "keep_recall": 0.88,
+          "delete_recall": 0.75,
+          "tp": 22,
+          "tn": 6,
+          "fp": 2,
+          "fn": 3
+        },
+        "RJ375969": {
+          "accuracy": 0.8,
+          "keep_recall": 0.6,
+          "delete_recall": 0.84,
+          "tp": 3,
+          "tn": 21,
+          "fp": 4,
+          "fn": 2
+        },
+        "RJ377583": {
+          "accuracy": 0.9411764705882353,
+          "keep_recall": 1.0,
+          "delete_recall": 0.9375,
+          "tp": 1,
+          "tn": 15,
+          "fp": 1,
+          "fn": 0
+        },
+        "RJ389425": {
+          "accuracy": 1.0,
+          "keep_recall": null,
+          "delete_recall": 1.0,
+          "tp": 0,
+          "tn": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "RJ426098": {
+          "accuracy": 0.8,
+          "keep_recall": 1.0,
+          "delete_recall": 0.0,
+          "tp": 8,
+          "tn": 0,
+          "fp": 2,
+          "fn": 0
+        },
+        "幽灵妹": {
+          "accuracy": 0.8571428571428571,
+          "keep_recall": 1.0,
+          "delete_recall": 0.5714285714285714,
+          "tp": 14,
+          "tn": 4,
+          "fp": 3,
+          "fn": 0
+        }
+      }
+    },
+    "p5_plus_interference": {
+      "accuracy": 0.7649402390438247,
+      "keep_recall": 0.9239130434782609,
+      "delete_recall": 0.6729559748427673,
+      "tp": 85,
+      "tn": 107,
+      "fp": 52,
+      "fn": 7,
+      "auc": 0.8559611703582172,
+      "album_equal_accuracy": 0.7137272264277612,
+      "album_equal_keep_recall": 0.8914285714285712,
+      "album_equal_delete_recall": 0.585297619047619,
+      "worst_keep_quartile_recall": 0.5657142857142857,
+      "worst_keep_groups": [
+        [
+          "RJ293049",
+          0.0
+        ],
+        [
+          "RJ375969",
+          0.4
+        ],
+        [
+          "RJ278165",
+          0.5
+        ],
+        [
+          "幽灵妹",
+          0.9285714285714286
+        ],
+        [
+          "RJ01013900",
+          1.0
+        ]
+      ],
+      "groups": {
+        "RJ01013900": {
+          "accuracy": 0.75,
+          "keep_recall": 1.0,
+          "delete_recall": 0.7,
+          "tp": 2,
+          "tn": 7,
+          "fp": 3,
+          "fn": 0
+        },
+        "RJ01060532": {
+          "accuracy": 0.6,
+          "keep_recall": 1.0,
+          "delete_recall": 0.5,
+          "tp": 1,
+          "tn": 2,
+          "fp": 2,
+          "fn": 0
+        },
+        "RJ01562477": {
+          "accuracy": 1.0,
+          "keep_recall": 1.0,
+          "delete_recall": 1.0,
+          "tp": 4,
+          "tn": 9,
+          "fp": 0,
+          "fn": 0
+        },
+        "RJ185287": {
+          "accuracy": 0.7272727272727273,
+          "keep_recall": 1.0,
+          "delete_recall": 0.7,
+          "tp": 1,
+          "tn": 7,
+          "fp": 3,
+          "fn": 0
+        },
+        "RJ250582": {
+          "accuracy": 1.0,
+          "keep_recall": 1.0,
+          "delete_recall": 1.0,
+          "tp": 2,
+          "tn": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "RJ256636": {
+          "accuracy": 0.875,
+          "keep_recall": 1.0,
+          "delete_recall": 0.8,
+          "tp": 3,
+          "tn": 4,
+          "fp": 1,
+          "fn": 0
+        },
+        "RJ259152": {
+          "accuracy": 0.5,
+          "keep_recall": 1.0,
+          "delete_recall": 0.4,
+          "tp": 1,
+          "tn": 2,
+          "fp": 3,
+          "fn": 0
+        },
+        "RJ273657": {
+          "accuracy": 1.0,
+          "keep_recall": 1.0,
+          "delete_recall": 1.0,
+          "tp": 4,
+          "tn": 2,
+          "fp": 0,
+          "fn": 0
+        },
+        "RJ277473": {
+          "accuracy": 0.625,
+          "keep_recall": 1.0,
+          "delete_recall": 0.5,
+          "tp": 2,
+          "tn": 3,
+          "fp": 3,
+          "fn": 0
+        },
+        "RJ278165": {
+          "accuracy": 0.7272727272727273,
+          "keep_recall": 0.5,
+          "delete_recall": 0.8571428571428571,
+          "tp": 2,
+          "tn": 6,
+          "fp": 1,
+          "fn": 2
+        },
+        "RJ285228": {
+          "accuracy": 0.8,
+          "keep_recall": null,
+          "delete_recall": 0.8,
+          "tp": 0,
+          "tn": 4,
+          "fp": 1,
+          "fn": 0
+        },
+        "RJ293049": {
+          "accuracy": 0.3333333333333333,
+          "keep_recall": 0.0,
+          "delete_recall": 0.5,
+          "tp": 0,
+          "tn": 1,
+          "fp": 1,
+          "fn": 1
+        },
+        "RJ297281": {
+          "accuracy": 0.8,
+          "keep_recall": 1.0,
+          "delete_recall": 0.7857142857142857,
+          "tp": 1,
+          "tn": 11,
+          "fp": 3,
+          "fn": 0
+        },
+        "RJ300651": {
+          "accuracy": 0.7857142857142857,
+          "keep_recall": 1.0,
+          "delete_recall": 0.5714285714285714,
+          "tp": 7,
+          "tn": 4,
+          "fp": 3,
+          "fn": 0
+        },
+        "RJ307073": {
+          "accuracy": 0.5,
+          "keep_recall": 1.0,
+          "delete_recall": 0.3333333333333333,
+          "tp": 2,
+          "tn": 2,
+          "fp": 4,
+          "fn": 0
+        },
+        "RJ343489": {
+          "accuracy": 0.7272727272727273,
+          "keep_recall": 1.0,
+          "delete_recall": 0.5714285714285714,
+          "tp": 4,
+          "tn": 4,
+          "fp": 3,
+          "fn": 0
+        },
+        "RJ352004": {
+          "accuracy": 0.7575757575757576,
+          "keep_recall": 1.0,
+          "delete_recall": 0.0,
+          "tp": 25,
+          "tn": 0,
+          "fp": 8,
+          "fn": 0
+        },
+        "RJ375969": {
+          "accuracy": 0.8333333333333334,
+          "keep_recall": 0.4,
+          "delete_recall": 0.92,
+          "tp": 2,
+          "tn": 23,
+          "fp": 2,
+          "fn": 3
+        },
+        "RJ377583": {
+          "accuracy": 0.9411764705882353,
+          "keep_recall": 1.0,
+          "delete_recall": 0.9375,
+          "tp": 1,
+          "tn": 15,
+          "fp": 1,
+          "fn": 0
+        },
+        "RJ389425": {
+          "accuracy": 0.0,
+          "keep_recall": null,
+          "delete_recall": 0.0,
+          "tp": 0,
+          "tn": 0,
+          "fp": 1,
+          "fn": 0
+        },
+        "RJ426098": {
+          "accuracy": 0.8,
+          "keep_recall": 1.0,
+          "delete_recall": 0.0,
+          "tp": 8,
+          "tn": 0,
+          "fp": 2,
+          "fn": 0
+        },
+        "幽灵妹": {
+          "accuracy": 0.6190476190476191,
+          "keep_recall": 0.9285714285714286,
+          "delete_recall": 0.0,
+          "tp": 13,
+          "tn": 0,
+          "fp": 7,
+          "fn": 1
+        }
+      }
+    },
+    "p5_plus_all_events": {
+      "accuracy": 0.7649402390438247,
+      "keep_recall": 0.9347826086956522,
+      "delete_recall": 0.6666666666666666,
+      "tp": 86,
+      "tn": 106,
+      "fp": 53,
+      "fn": 6,
+      "auc": 0.830188679245283,
+      "album_equal_accuracy": 0.7678545385096188,
+      "album_equal_keep_recall": 0.8925000000000001,
+      "album_equal_delete_recall": 0.6790205627705628,
+      "worst_keep_quartile_recall": 0.5700000000000001,
+      "worst_keep_groups": [
+        [
+          "RJ293049",
+          0.0
+        ],
+        [
+          "RJ343489",
+          0.5
+        ],
+        [
+          "RJ375969",
+          0.6
+        ],
+        [
+          "RJ278165",
+          0.75
+        ],
+        [
+          "RJ01013900",
+          1.0
+        ]
+      ],
+      "groups": {
+        "RJ01013900": {
+          "accuracy": 0.8333333333333334,
+          "keep_recall": 1.0,
+          "delete_recall": 0.8,
+          "tp": 2,
+          "tn": 8,
+          "fp": 2,
+          "fn": 0
+        },
+        "RJ01060532": {
+          "accuracy": 0.8,
+          "keep_recall": 1.0,
+          "delete_recall": 0.75,
+          "tp": 1,
+          "tn": 3,
+          "fp": 1,
+          "fn": 0
+        },
+        "RJ01562477": {
+          "accuracy": 1.0,
+          "keep_recall": 1.0,
+          "delete_recall": 1.0,
+          "tp": 4,
+          "tn": 9,
+          "fp": 0,
+          "fn": 0
+        },
+        "RJ185287": {
+          "accuracy": 0.8181818181818182,
+          "keep_recall": 1.0,
+          "delete_recall": 0.8,
+          "tp": 1,
+          "tn": 8,
+          "fp": 2,
+          "fn": 0
+        },
+        "RJ250582": {
+          "accuracy": 1.0,
+          "keep_recall": 1.0,
+          "delete_recall": 1.0,
+          "tp": 2,
+          "tn": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "RJ256636": {
+          "accuracy": 0.875,
+          "keep_recall": 1.0,
+          "delete_recall": 0.8,
+          "tp": 3,
+          "tn": 4,
+          "fp": 1,
+          "fn": 0
+        },
+        "RJ259152": {
+          "accuracy": 0.3333333333333333,
+          "keep_recall": 1.0,
+          "delete_recall": 0.2,
+          "tp": 1,
+          "tn": 1,
+          "fp": 4,
+          "fn": 0
+        },
+        "RJ273657": {
+          "accuracy": 1.0,
+          "keep_recall": 1.0,
+          "delete_recall": 1.0,
+          "tp": 4,
+          "tn": 2,
+          "fp": 0,
+          "fn": 0
+        },
+        "RJ277473": {
+          "accuracy": 0.5,
+          "keep_recall": 1.0,
+          "delete_recall": 0.3333333333333333,
+          "tp": 2,
+          "tn": 2,
+          "fp": 4,
+          "fn": 0
+        },
+        "RJ278165": {
+          "accuracy": 0.7272727272727273,
+          "keep_recall": 0.75,
+          "delete_recall": 0.7142857142857143,
+          "tp": 3,
+          "tn": 5,
+          "fp": 2,
+          "fn": 1
+        },
+        "RJ285228": {
+          "accuracy": 0.8,
+          "keep_recall": null,
+          "delete_recall": 0.8,
+          "tp": 0,
+          "tn": 4,
+          "fp": 1,
+          "fn": 0
+        },
+        "RJ293049": {
+          "accuracy": 0.6666666666666666,
+          "keep_recall": 0.0,
+          "delete_recall": 1.0,
+          "tp": 0,
+          "tn": 2,
+          "fp": 0,
+          "fn": 1
+        },
+        "RJ297281": {
+          "accuracy": 0.26666666666666666,
+          "keep_recall": 1.0,
+          "delete_recall": 0.21428571428571427,
+          "tp": 1,
+          "tn": 3,
+          "fp": 11,
+          "fn": 0
+        },
+        "RJ300651": {
+          "accuracy": 0.9285714285714286,
+          "keep_recall": 1.0,
+          "delete_recall": 0.8571428571428571,
+          "tp": 7,
+          "tn": 6,
+          "fp": 1,
+          "fn": 0
+        },
+        "RJ307073": {
+          "accuracy": 0.5,
+          "keep_recall": 1.0,
+          "delete_recall": 0.3333333333333333,
+          "tp": 2,
+          "tn": 2,
+          "fp": 4,
+          "fn": 0
+        },
+        "RJ343489": {
+          "accuracy": 0.7272727272727273,
+          "keep_recall": 0.5,
+          "delete_recall": 0.8571428571428571,
+          "tp": 2,
+          "tn": 6,
+          "fp": 1,
+          "fn": 2
+        },
+        "RJ352004": {
+          "accuracy": 0.8181818181818182,
+          "keep_recall": 1.0,
+          "delete_recall": 0.25,
+          "tp": 25,
+          "tn": 2,
+          "fp": 6,
+          "fn": 0
+        },
+        "RJ375969": {
+          "accuracy": 0.7,
+          "keep_recall": 0.6,
+          "delete_recall": 0.72,
+          "tp": 3,
+          "tn": 18,
+          "fp": 7,
+          "fn": 2
+        },
+        "RJ377583": {
+          "accuracy": 0.9411764705882353,
+          "keep_recall": 1.0,
+          "delete_recall": 0.9375,
+          "tp": 1,
+          "tn": 15,
+          "fp": 1,
+          "fn": 0
+        },
+        "RJ389425": {
+          "accuracy": 1.0,
+          "keep_recall": null,
+          "delete_recall": 1.0,
+          "tp": 0,
+          "tn": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "RJ426098": {
+          "accuracy": 0.8,
+          "keep_recall": 1.0,
+          "delete_recall": 0.0,
+          "tp": 8,
+          "tn": 0,
+          "fp": 2,
+          "fn": 0
+        },
+        "幽灵妹": {
+          "accuracy": 0.8571428571428571,
+          "keep_recall": 1.0,
+          "delete_recall": 0.5714285714285714,
+          "tp": 14,
+          "tn": 4,
+          "fp": 3,
+          "fn": 0
+        }
+      }
+    }
+  },
+  "folds": [
+    {
+      "fold": 0,
+      "held_groups": [
+        "RJ250582",
+        "RJ285228",
+        "RJ352004",
+        "RJ426098"
+      ],
+      "recipes": {
+        "p5_only": {
+          "C": 0.03,
+          "threshold": 0.4499999999999999,
+          "inner": {
+            "accuracy": 0.86,
+            "keep_recall": 0.9298245614035088,
+            "delete_recall": 0.8321678321678322,
+            "tp": 53,
+            "tn": 119,
+            "fp": 24,
+            "fn": 4
+          },
+          "inner_auc": 0.8944914734388418,
+          "test": {
+            "accuracy": 0.8627450980392157,
+            "keep_recall": 0.9142857142857143,
+            "delete_recall": 0.75,
+            "tp": 32,
+            "tn": 12,
+            "fp": 4,
+            "fn": 3
+          }
+        },
+        "p5_plus_interference": {
+          "C": 0.001,
+          "threshold": 0.43999999999999995,
+          "inner": {
+            "accuracy": 0.605,
+            "keep_recall": 0.9298245614035088,
+            "delete_recall": 0.4755244755244755,
+            "tp": 53,
+            "tn": 68,
+            "fp": 75,
+            "fn": 4
+          },
+          "inner_auc": 0.8354803091645198,
+          "test": {
+            "accuracy": 0.7843137254901961,
+            "keep_recall": 1.0,
+            "delete_recall": 0.3125,
+            "tp": 35,
+            "tn": 5,
+            "fp": 11,
+            "fn": 0
+          }
+        },
+        "p5_plus_all_events": {
+          "C": 0.0003,
+          "threshold": 0.49499999999999994,
+          "inner": {
+            "accuracy": 0.755,
+            "keep_recall": 0.9298245614035088,
+            "delete_recall": 0.6853146853146853,
+            "tp": 53,
+            "tn": 98,
+            "fp": 45,
+            "fn": 4
+          },
+          "inner_auc": 0.8557232241442767,
+          "test": {
+            "accuracy": 0.8235294117647058,
+            "keep_recall": 1.0,
+            "delete_recall": 0.4375,
+            "tp": 35,
+            "tn": 7,
+            "fp": 9,
+            "fn": 0
+          }
+        }
+      }
+    },
+    {
+      "fold": 1,
+      "held_groups": [
+        "RJ256636",
+        "RJ278165",
+        "RJ375969"
+      ],
+      "recipes": {
+        "p5_only": {
+          "C": 0.03,
+          "threshold": 0.4749999999999999,
+          "inner": {
+            "accuracy": 0.8613861386138614,
+            "keep_recall": 0.9375,
+            "delete_recall": 0.8114754098360656,
+            "tp": 75,
+            "tn": 99,
+            "fp": 23,
+            "fn": 5
+          },
+          "inner_auc": 0.9144467213114754,
+          "test": {
+            "accuracy": 0.7959183673469388,
+            "keep_recall": 0.75,
+            "delete_recall": 0.8108108108108109,
+            "tp": 9,
+            "tn": 30,
+            "fp": 7,
+            "fn": 3
+          }
+        },
+        "p5_plus_interference": {
+          "C": 0.003,
+          "threshold": 0.49499999999999994,
+          "inner": {
+            "accuracy": 0.8267326732673267,
+            "keep_recall": 0.9375,
+            "delete_recall": 0.7540983606557377,
+            "tp": 75,
+            "tn": 92,
+            "fp": 30,
+            "fn": 5
+          },
+          "inner_auc": 0.9030737704918033,
+          "test": {
+            "accuracy": 0.8163265306122449,
+            "keep_recall": 0.5833333333333334,
+            "delete_recall": 0.8918918918918919,
+            "tp": 7,
+            "tn": 33,
+            "fp": 4,
+            "fn": 5
+          }
+        },
+        "p5_plus_all_events": {
+          "C": 0.0003,
+          "threshold": 0.5149999999999999,
+          "inner": {
+            "accuracy": 0.801980198019802,
+            "keep_recall": 0.925,
+            "delete_recall": 0.7213114754098361,
+            "tp": 74,
+            "tn": 88,
+            "fp": 34,
+            "fn": 6
+          },
+          "inner_auc": 0.8482581967213114,
+          "test": {
+            "accuracy": 0.7346938775510204,
+            "keep_recall": 0.75,
+            "delete_recall": 0.7297297297297297,
+            "tp": 9,
+            "tn": 27,
+            "fp": 10,
+            "fn": 3
+          }
+        }
+      }
+    },
+    {
+      "fold": 2,
+      "held_groups": [
+        "RJ01013900",
+        "RJ01060532",
+        "RJ273657",
+        "RJ307073",
+        "幽灵妹"
+      ],
+      "recipes": {
+        "p5_only": {
+          "C": 0.003,
+          "threshold": 0.4799999999999999,
+          "inner": {
+            "accuracy": 0.8542713567839196,
+            "keep_recall": 0.9420289855072463,
+            "delete_recall": 0.8076923076923077,
+            "tp": 65,
+            "tn": 105,
+            "fp": 25,
+            "fn": 4
+          },
+          "inner_auc": 0.8918060200668897,
+          "test": {
+            "accuracy": 0.8076923076923077,
+            "keep_recall": 1.0,
+            "delete_recall": 0.6551724137931034,
+            "tp": 23,
+            "tn": 19,
+            "fp": 10,
+            "fn": 0
+          }
+        },
+        "p5_plus_interference": {
+          "C": 0.001,
+          "threshold": 0.4749999999999999,
+          "inner": {
+            "accuracy": 0.7839195979899497,
+            "keep_recall": 0.927536231884058,
+            "delete_recall": 0.7076923076923077,
+            "tp": 64,
+            "tn": 92,
+            "fp": 38,
+            "fn": 5
+          },
+          "inner_auc": 0.8789297658862876,
+          "test": {
+            "accuracy": 0.6730769230769231,
+            "keep_recall": 0.9565217391304348,
+            "delete_recall": 0.4482758620689655,
+            "tp": 22,
+            "tn": 13,
+            "fp": 16,
+            "fn": 1
+          }
+        },
+        "p5_plus_all_events": {
+          "C": 0.0003,
+          "threshold": 0.5399999999999999,
+          "inner": {
+            "accuracy": 0.7939698492462312,
+            "keep_recall": 0.927536231884058,
+            "delete_recall": 0.7230769230769231,
+            "tp": 64,
+            "tn": 94,
+            "fp": 36,
+            "fn": 5
+          },
+          "inner_auc": 0.839799331103679,
+          "test": {
+            "accuracy": 0.8076923076923077,
+            "keep_recall": 1.0,
+            "delete_recall": 0.6551724137931034,
+            "tp": 23,
+            "tn": 19,
+            "fp": 10,
+            "fn": 0
+          }
+        }
+      }
+    },
+    {
+      "fold": 3,
+      "held_groups": [
+        "RJ01562477",
+        "RJ185287",
+        "RJ259152",
+        "RJ293049",
+        "RJ377583"
+      ],
+      "recipes": {
+        "p5_only": {
+          "C": 0.03,
+          "threshold": 0.4699999999999999,
+          "inner": {
+            "accuracy": 0.8507462686567164,
+            "keep_recall": 0.9285714285714286,
+            "delete_recall": 0.7948717948717948,
+            "tp": 78,
+            "tn": 93,
+            "fp": 24,
+            "fn": 6
+          },
+          "inner_auc": 0.9013024013024011,
+          "test": {
+            "accuracy": 0.84,
+            "keep_recall": 0.875,
+            "delete_recall": 0.8333333333333334,
+            "tp": 7,
+            "tn": 35,
+            "fp": 7,
+            "fn": 1
+          }
+        },
+        "p5_plus_interference": {
+          "C": 0.003,
+          "threshold": 0.4549999999999999,
+          "inner": {
+            "accuracy": 0.7910447761194029,
+            "keep_recall": 0.9285714285714286,
+            "delete_recall": 0.6923076923076923,
+            "tp": 78,
+            "tn": 81,
+            "fp": 36,
+            "fn": 6
+          },
+          "inner_auc": 0.8563288563288564,
+          "test": {
+            "accuracy": 0.82,
+            "keep_recall": 0.875,
+            "delete_recall": 0.8095238095238095,
+            "tp": 7,
+            "tn": 34,
+            "fp": 8,
+            "fn": 1
+          }
+        },
+        "p5_plus_all_events": {
+          "C": 0.0001,
+          "threshold": 0.49499999999999994,
+          "inner": {
+            "accuracy": 0.7512437810945274,
+            "keep_recall": 0.9404761904761905,
+            "delete_recall": 0.6153846153846154,
+            "tp": 79,
+            "tn": 72,
+            "fp": 45,
+            "fn": 5
+          },
+          "inner_auc": 0.8282458282458283,
+          "test": {
+            "accuracy": 0.84,
+            "keep_recall": 0.875,
+            "delete_recall": 0.8333333333333334,
+            "tp": 7,
+            "tn": 35,
+            "fp": 7,
+            "fn": 1
+          }
+        }
+      }
+    },
+    {
+      "fold": 4,
+      "held_groups": [
+        "RJ277473",
+        "RJ297281",
+        "RJ300651",
+        "RJ343489",
+        "RJ389425"
+      ],
+      "recipes": {
+        "p5_only": {
+          "C": 0.03,
+          "threshold": 0.39499999999999996,
+          "inner": {
+            "accuracy": 0.8415841584158416,
+            "keep_recall": 0.9487179487179487,
+            "delete_recall": 0.7741935483870968,
+            "tp": 74,
+            "tn": 96,
+            "fp": 28,
+            "fn": 4
+          },
+          "inner_auc": 0.8801178660049628,
+          "test": {
+            "accuracy": 0.8571428571428571,
+            "keep_recall": 1.0,
+            "delete_recall": 0.8,
+            "tp": 14,
+            "tn": 28,
+            "fp": 7,
+            "fn": 0
+          }
+        },
+        "p5_plus_interference": {
+          "C": 0.0001,
+          "threshold": 0.49499999999999994,
+          "inner": {
+            "accuracy": 0.7475247524752475,
+            "keep_recall": 0.9230769230769231,
+            "delete_recall": 0.6370967741935484,
+            "tp": 72,
+            "tn": 79,
+            "fp": 45,
+            "fn": 6
+          },
+          "inner_auc": 0.8483250620347395,
+          "test": {
+            "accuracy": 0.7346938775510204,
+            "keep_recall": 1.0,
+            "delete_recall": 0.6285714285714286,
+            "tp": 14,
+            "tn": 22,
+            "fp": 13,
+            "fn": 0
+          }
+        },
+        "p5_plus_all_events": {
+          "C": 0.003,
+          "threshold": 0.37499999999999994,
+          "inner": {
+            "accuracy": 0.7871287128712872,
+            "keep_recall": 0.9230769230769231,
+            "delete_recall": 0.7016129032258065,
+            "tp": 72,
+            "tn": 87,
+            "fp": 37,
+            "fn": 6
+          },
+          "inner_auc": 0.8573200992555831,
+          "test": {
+            "accuracy": 0.6122448979591837,
+            "keep_recall": 0.8571428571428571,
+            "delete_recall": 0.5142857142857142,
+            "tp": 12,
+            "tn": 18,
+            "fp": 17,
+            "fn": 2
+          }
+        }
+      }
+    }
+  ],
+  "elapsed_s": 39.71840143203735
+}
