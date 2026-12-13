@@ -1,0 +1,1771 @@
+{
+  "schema": "asmr_nextgen_p11_fulltrack_crossdecision_query_diagnosis_v1",
+  "authority": "DEPLOYABLE_QUERY_SELECTION_RETROSPECTIVE_LABEL_CHECK",
+  "policy": {
+    "lambda_memory": 1.5,
+    "topn_each_side": 220,
+    "same_source_min_center_sep_s": 18.0,
+    "query_window_s": 12,
+    "truth_not_used_until_after_pair_selected": true
+  },
+  "groups": {
+    "RJ343489": {
+      "windows": 3181,
+      "kept_windows": 336,
+      "deleted_windows": 2845,
+      "selected": {
+        "score": 1.4854781031608582,
+        "similarity": 0.7625585794448853,
+        "keep_side": {
+          "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+          "center": 1440.967741935484,
+          "memory_margin": 0.25453779101371765,
+          "truth": null
+        },
+        "delete_side": {
+          "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+          "center": 1530.0,
+          "memory_margin": 0.22740855813026428,
+          "truth": null
+        }
+      },
+      "top10": [
+        {
+          "score": 1.4854781031608582,
+          "similarity": 0.7625585794448853,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+            "center": 1440.967741935484,
+            "memory_margin": 0.25453779101371765,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+            "center": 1530.0,
+            "memory_margin": 0.22740855813026428,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.4413692951202393,
+          "similarity": 0.8027092218399048,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+            "center": 1546.4516129032259,
+            "memory_margin": 0.17382928729057312,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+            "center": 1436.1290322580644,
+            "memory_margin": 0.25194409489631653,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.436289131641388,
+          "similarity": 0.731438398361206,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+            "center": 1551.2903225806451,
+            "memory_margin": 0.21795639395713806,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+            "center": 1436.1290322580644,
+            "memory_margin": 0.25194409489631653,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.4353159219026566,
+          "similarity": 0.7444976568222046,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+            "center": 1440.967741935484,
+            "memory_margin": 0.25453779101371765,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+            "center": 1511.6129032258063,
+            "memory_margin": 0.206007719039917,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.4351904839277267,
+          "similarity": 0.8204787373542786,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+            "center": 1387.741935483871,
+            "memory_margin": 0.18501794338226318,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+            "center": 1428.3870967741937,
+            "memory_margin": 0.22478988766670227,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.4347680360078812,
+          "similarity": 0.7988218665122986,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+            "center": 1551.2903225806451,
+            "memory_margin": 0.21795639395713806,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+            "center": 1511.6129032258063,
+            "memory_margin": 0.206007719039917,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.4339316487312317,
+          "similarity": 0.7658842206001282,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+            "center": 1551.2903225806451,
+            "memory_margin": 0.21795639395713806,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+            "center": 1530.0,
+            "memory_margin": 0.22740855813026428,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.4332222640514374,
+          "similarity": 0.7028995752334595,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+            "center": 1440.967741935484,
+            "memory_margin": 0.25453779101371765,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+            "center": 1576.4516129032259,
+            "memory_margin": 0.23234400153160095,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.29683333333332484,
+              "truth_start": 1575.385,
+              "truth_end": 1578.947,
+              "reliable": false
+            }
+          }
+        },
+        {
+          "score": 1.42713962495327,
+          "similarity": 0.7372945547103882,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+            "center": 1441.9354838709678,
+            "memory_margin": 0.2451329529285431,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+            "center": 1481.6129032258063,
+            "memory_margin": 0.21476376056671143,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.4265537708997726,
+          "similarity": 0.7711107134819031,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+            "center": 1387.741935483871,
+            "memory_margin": 0.18501794338226318,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+            "center": 1436.1290322580644,
+            "memory_margin": 0.25194409489631653,
+            "truth": null
+          }
+        }
+      ]
+    },
+    "RJ375969": {
+      "windows": 10725,
+      "kept_windows": 339,
+      "deleted_windows": 10386,
+      "selected": {
+        "score": 1.023866981267929,
+        "similarity": 0.6537948250770569,
+        "keep_side": {
+          "source": "D:\\ASMR\\RJ375969\\01_mp3\\track01_起きない…なら、イタズラしちゃうよ.mp3",
+          "center": 372.5806451612903,
+          "memory_margin": 0.15060411393642426,
+          "truth": null
+        },
+        "delete_side": {
+          "source": "D:\\ASMR\\RJ375969\\01_mp3\\track01_起きない…なら、イタズラしちゃうよ.mp3",
+          "center": 340.64516129032256,
+          "memory_margin": 0.09611065685749054,
+          "truth": null
+        }
+      },
+      "top10": [
+        {
+          "score": 1.023866981267929,
+          "similarity": 0.6537948250770569,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ375969\\01_mp3\\track01_起きない…なら、イタズラしちゃうよ.mp3",
+            "center": 372.5806451612903,
+            "memory_margin": 0.15060411393642426,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ375969\\01_mp3\\track01_起きない…なら、イタズラしちゃうよ.mp3",
+            "center": 340.64516129032256,
+            "memory_margin": 0.09611065685749054,
+            "truth": null
+          }
+        },
+        {
+          "score": 0.9954078048467636,
+          "similarity": 0.6622191071510315,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ375969\\01_mp3\\track02_リビングで…ナイショのアタック.mp3",
+            "center": 609.6774193548388,
+            "memory_margin": 0.12601514160633087,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.6290349462365631,
+              "truth_start": 608.129,
+              "truth_end": 618.0,
+              "reliable": false
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ375969\\01_mp3\\track01_起きない…なら、イタズラしちゃうよ.mp3",
+            "center": 340.64516129032256,
+            "memory_margin": 0.09611065685749054,
+            "truth": null
+          }
+        },
+        {
+          "score": 0.9792782664299011,
+          "similarity": 0.5766613483428955,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ375969\\01_mp3\\track02_リビングで…ナイショのアタック.mp3",
+            "center": 609.6774193548388,
+            "memory_margin": 0.12601514160633087,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.6290349462365631,
+              "truth_start": 608.129,
+              "truth_end": 618.0,
+              "reliable": false
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ375969\\01_mp3\\track01_起きない…なら、イタズラしちゃうよ.mp3",
+            "center": 238.06451612903226,
+            "memory_margin": 0.14239613711833954,
+            "truth": null
+          }
+        },
+        {
+          "score": 0.975367084145546,
+          "similarity": 0.6186267137527466,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ375969\\01_mp3\\track01_起きない…なら、イタズラしちゃうよ.mp3",
+            "center": 371.6129032258064,
+            "memory_margin": 0.14171625673770905,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ375969\\01_mp3\\track01_起きない…なら、イタズラしちゃうよ.mp3",
+            "center": 340.64516129032256,
+            "memory_margin": 0.09611065685749054,
+            "truth": null
+          }
+        },
+        {
+          "score": 0.9714891910552979,
+          "similarity": 0.5755633115768433,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ375969\\01_mp3\\track03_一緒にお風呂…久し振り.mp3",
+            "center": 1889.032258064516,
+            "memory_margin": 0.12299083173274994,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.6693548387096749,
+              "truth_start": 1887.0,
+              "truth_end": 1899.0,
+              "reliable": false
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ375969\\01_mp3\\track01_起きない…なら、イタズラしちゃうよ.mp3",
+            "center": 239.03225806451613,
+            "memory_margin": 0.1409597545862198,
+            "truth": null
+          }
+        },
+        {
+          "score": 0.96872878074646,
+          "similarity": 0.5620297193527222,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ375969\\01_mp3\\track03_一緒にお風呂…久し振り.mp3",
+            "center": 1888.0645161290322,
+            "memory_margin": 0.12873657047748566,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.58870967741935,
+              "truth_start": 1887.0,
+              "truth_end": 1899.0,
+              "reliable": false
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ375969\\01_mp3\\track01_起きない…なら、イタズラしちゃうよ.mp3",
+            "center": 238.06451612903226,
+            "memory_margin": 0.14239613711833954,
+            "truth": null
+          }
+        },
+        {
+          "score": 0.9649992138147354,
+          "similarity": 0.6972827911376953,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ375969\\01_mp3\\track03_一緒にお風呂…久し振り.mp3",
+            "center": 1889.032258064516,
+            "memory_margin": 0.12299083173274994,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.6693548387096749,
+              "truth_start": 1887.0,
+              "truth_end": 1899.0,
+              "reliable": false
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ375969\\01_mp3\\track03_一緒にお風呂…久し振り.mp3",
+            "center": 2029.3548387096773,
+            "memory_margin": 0.055486783385276794,
+            "truth": null
+          }
+        },
+        {
+          "score": 0.9636920541524887,
+          "similarity": 0.6212069988250732,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ375969\\01_mp3\\track03_一緒にお風呂…久し振り.mp3",
+            "center": 1888.0645161290322,
+            "memory_margin": 0.12873657047748566,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.58870967741935,
+              "truth_start": 1887.0,
+              "truth_end": 1899.0,
+              "reliable": false
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ375969\\01_mp3\\track03_一緒にお風呂…久し振り.mp3",
+            "center": 2000.3225806451612,
+            "memory_margin": 0.09958679974079132,
+            "truth": null
+          }
+        },
+        {
+          "score": 0.9557569324970245,
+          "similarity": 0.6218904852867126,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ375969\\01_mp3\\track03_一緒にお風呂…久し振り.mp3",
+            "center": 1889.032258064516,
+            "memory_margin": 0.12299083173274994,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.6693548387096749,
+              "truth_start": 1887.0,
+              "truth_end": 1899.0,
+              "reliable": false
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ375969\\01_mp3\\track03_一緒にお風呂…久し振り.mp3",
+            "center": 2000.3225806451612,
+            "memory_margin": 0.09958679974079132,
+            "truth": null
+          }
+        },
+        {
+          "score": 0.9491120874881744,
+          "similarity": 0.6727770566940308,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ375969\\01_mp3\\track03_一緒にお風呂…久し振り.mp3",
+            "center": 1888.0645161290322,
+            "memory_margin": 0.12873657047748566,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.58870967741935,
+              "truth_start": 1887.0,
+              "truth_end": 1899.0,
+              "reliable": false
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ375969\\01_mp3\\track03_一緒にお風呂…久し振り.mp3",
+            "center": 2029.3548387096773,
+            "memory_margin": 0.055486783385276794,
+            "truth": null
+          }
+        }
+      ]
+    },
+    "RJ278165": {
+      "windows": 3518,
+      "kept_windows": 337,
+      "deleted_windows": 3181,
+      "selected": {
+        "score": 1.1442707180976868,
+        "similarity": 0.7002158164978027,
+        "keep_side": {
+          "source": "D:\\ASMR\\RJ278165\\mp3\\03_手コキ＆両耳舐めでも射精我慢だよ.wav",
+          "center": 356.12903225806446,
+          "memory_margin": 0.18324974179267883,
+          "truth": null
+        },
+        "delete_side": {
+          "source": "D:\\ASMR\\RJ278165\\mp3\\02_淫語と耳舐めでオナニー我慢しようね.wav",
+          "center": 686.1290322580645,
+          "memory_margin": 0.11278685927391052,
+          "truth": null
+        }
+      },
+      "top10": [
+        {
+          "score": 1.1442707180976868,
+          "similarity": 0.7002158164978027,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ278165\\mp3\\03_手コキ＆両耳舐めでも射精我慢だよ.wav",
+            "center": 356.12903225806446,
+            "memory_margin": 0.18324974179267883,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ278165\\mp3\\02_淫語と耳舐めでオナニー我慢しようね.wav",
+            "center": 686.1290322580645,
+            "memory_margin": 0.11278685927391052,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.0899917781352997,
+          "similarity": 0.6218750476837158,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ278165\\mp3\\03_手コキ＆両耳舐めでも射精我慢だよ.wav",
+            "center": 357.09677419354836,
+            "memory_margin": 0.19929096102714539,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ278165\\mp3\\02_淫語と耳舐めでオナニー我慢しようね.wav",
+            "center": 686.1290322580645,
+            "memory_margin": 0.11278685927391052,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.0491019040346146,
+          "similarity": 0.540631115436554,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ278165\\mp3\\04_オナホコキでも射精しちゃだーめ.wav",
+            "center": 670.6451612903226,
+            "memory_margin": 0.21447765827178955,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ278165\\mp3\\02_淫語と耳舐めでオナニー我慢しようね.wav",
+            "center": 791.6129032258065,
+            "memory_margin": 0.12450286746025085,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.0434819608926773,
+          "similarity": 0.6234259009361267,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ278165\\mp3\\03_手コキ＆両耳舐めでも射精我慢だよ.wav",
+            "center": 320.3225806451613,
+            "memory_margin": 0.18127751350402832,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ278165\\mp3\\03_手コキ＆両耳舐めでも射精我慢だよ.wav",
+            "center": 751.9354838709678,
+            "memory_margin": 0.09875985980033875,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.031548097729683,
+          "similarity": 0.5904515385627747,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ278165\\mp3\\03_手コキ＆両耳舐めでも射精我慢だよ.wav",
+            "center": 320.3225806451613,
+            "memory_margin": 0.18127751350402832,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ278165\\mp3\\02_淫語と耳舐めでオナニー我慢しようね.wav",
+            "center": 686.1290322580645,
+            "memory_margin": 0.11278685927391052,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.030690997838974,
+          "similarity": 0.603203296661377,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ278165\\mp3\\03_手コキ＆両耳舐めでも射精我慢だよ.wav",
+            "center": 857.4193548387096,
+            "memory_margin": 0.18793004751205444,
+            "truth": {
+              "label": "DELETE",
+              "overlap12": 0.701612903225803,
+              "truth_start": 855.0,
+              "truth_end": 867.0,
+              "reliable": false
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ278165\\mp3\\02_淫語と耳舐めでオナニー我慢しようね.wav",
+            "center": 792.5806451612904,
+            "memory_margin": 0.09706175327301025,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.025128647685051,
+          "similarity": 0.5740532875061035,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ278165\\mp3\\03_手コキ＆両耳舐めでも射精我慢だよ.wav",
+            "center": 857.4193548387096,
+            "memory_margin": 0.18793004751205444,
+            "truth": {
+              "label": "DELETE",
+              "overlap12": 0.701612903225803,
+              "truth_start": 855.0,
+              "truth_end": 867.0,
+              "reliable": false
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ278165\\mp3\\02_淫語と耳舐めでオナニー我慢しようね.wav",
+            "center": 686.1290322580645,
+            "memory_margin": 0.11278685927391052,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.0248433500528336,
+          "similarity": 0.5943679809570312,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ278165\\mp3\\02_淫語と耳舐めでオナニー我慢しようね.wav",
+            "center": 838.0645161290323,
+            "memory_margin": 0.17419672012329102,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.9012096774193594,
+              "truth_start": 833.25,
+              "truth_end": 849.578,
+              "reliable": true
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ278165\\mp3\\02_淫語と耳舐めでオナニー我慢しようね.wav",
+            "center": 686.1290322580645,
+            "memory_margin": 0.11278685927391052,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.0123846232891083,
+          "similarity": 0.5689123868942261,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ278165\\mp3\\04_オナホコキでも射精しちゃだーめ.wav",
+            "center": 671.6129032258065,
+            "memory_margin": 0.17114529013633728,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ278165\\mp3\\02_淫語と耳舐めでオナニー我慢しようね.wav",
+            "center": 791.6129032258065,
+            "memory_margin": 0.12450286746025085,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.0121507346630096,
+          "similarity": 0.5979045629501343,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ278165\\mp3\\03_手コキ＆両耳舐めでも射精我慢だよ.wav",
+            "center": 319.3548387096774,
+            "memory_margin": 0.1774042546749115,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ278165\\mp3\\03_手コキ＆両耳舐めでも射精我慢だよ.wav",
+            "center": 751.9354838709678,
+            "memory_margin": 0.09875985980033875,
+            "truth": null
+          }
+        }
+      ]
+    },
+    "RJ377583": {
+      "windows": 12778,
+      "kept_windows": 307,
+      "deleted_windows": 12471,
+      "selected": {
+        "score": 1.2074995040893555,
+        "similarity": 0.6508070230484009,
+        "keep_side": {
+          "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY04_trk07.wav",
+          "center": 1399.3548387096773,
+          "memory_margin": 0.20933941006660461,
+          "truth": null
+        },
+        "delete_side": {
+          "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY02_trk04.wav",
+          "center": 769.3548387096774,
+          "memory_margin": 0.1617889106273651,
+          "truth": {
+            "label": "KEEP",
+            "overlap12": 0.4548333333333308,
+            "truth_start": 765.900021,
+            "truth_end": 771.358021,
+            "reliable": false
+          }
+        }
+      },
+      "top10": [
+        {
+          "score": 1.2074995040893555,
+          "similarity": 0.6508070230484009,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY04_trk07.wav",
+            "center": 1399.3548387096773,
+            "memory_margin": 0.20933941006660461,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY02_trk04.wav",
+            "center": 769.3548387096774,
+            "memory_margin": 0.1617889106273651,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.4548333333333308,
+              "truth_start": 765.900021,
+              "truth_end": 771.358021,
+              "reliable": false
+            }
+          }
+        },
+        {
+          "score": 1.2013341635465622,
+          "similarity": 0.6898179054260254,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY04_trk07.wav",
+            "center": 1358.7096774193549,
+            "memory_margin": 0.1680823564529419,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.7258064516129062,
+              "truth_start": 1356.0,
+              "truth_end": 1368.0,
+              "reliable": false
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY02_trk04.wav",
+            "center": 768.3870967741935,
+            "memory_margin": 0.17292848229408264,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.4548333333333308,
+              "truth_start": 765.900021,
+              "truth_end": 771.358021,
+              "reliable": false
+            }
+          }
+        },
+        {
+          "score": 1.1971068680286407,
+          "similarity": 0.608770489692688,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY04_trk07.wav",
+            "center": 1399.3548387096773,
+            "memory_margin": 0.20933941006660461,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY02_trk04.wav",
+            "center": 770.3225806451613,
+            "memory_margin": 0.1828848421573639,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.4548333333333308,
+              "truth_start": 765.900021,
+              "truth_end": 771.358021,
+              "reliable": false
+            }
+          }
+        },
+        {
+          "score": 1.1734534949064255,
+          "similarity": 0.6418841481208801,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY02_trk04.wav",
+            "center": 844.8387096774194,
+            "memory_margin": 0.18145108222961426,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY02_trk04.wav",
+            "center": 768.3870967741935,
+            "memory_margin": 0.17292848229408264,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.4548333333333308,
+              "truth_start": 765.900021,
+              "truth_end": 771.358021,
+              "reliable": false
+            }
+          }
+        },
+        {
+          "score": 1.1715021580457687,
+          "similarity": 0.6663346886634827,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY02_trk04.wav",
+            "center": 847.741935483871,
+            "memory_margin": 0.1638498306274414,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY02_trk04.wav",
+            "center": 768.3870967741935,
+            "memory_margin": 0.17292848229408264,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.4548333333333308,
+              "truth_start": 765.900021,
+              "truth_end": 771.358021,
+              "reliable": false
+            }
+          }
+        },
+        {
+          "score": 1.1443402618169785,
+          "similarity": 0.6881824731826782,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY02_trk04.wav",
+            "center": 847.741935483871,
+            "memory_margin": 0.1638498306274414,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY02_trk04.wav",
+            "center": 767.4193548387096,
+            "memory_margin": 0.14025536179542542,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.4548333333333308,
+              "truth_start": 765.900021,
+              "truth_end": 771.358021,
+              "reliable": false
+            }
+          }
+        },
+        {
+          "score": 1.1440426260232925,
+          "similarity": 0.6697356700897217,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY04_trk07.wav",
+            "center": 1368.3870967741937,
+            "memory_margin": 0.1432761549949646,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY02_trk04.wav",
+            "center": 768.3870967741935,
+            "memory_margin": 0.17292848229408264,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.4548333333333308,
+              "truth_start": 765.900021,
+              "truth_end": 771.358021,
+              "reliable": false
+            }
+          }
+        },
+        {
+          "score": 1.1341820806264877,
+          "similarity": 0.7525210380554199,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY02_trk04.wav",
+            "center": 967.741935483871,
+            "memory_margin": 0.15993866324424744,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY02_trk04.wav",
+            "center": 797.4193548387096,
+            "memory_margin": 0.0945020318031311,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.1255153566598892,
+          "similarity": 0.6370572447776794,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY02_trk04.wav",
+            "center": 847.741935483871,
+            "memory_margin": 0.1638498306274414,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY02_trk04.wav",
+            "center": 769.3548387096774,
+            "memory_margin": 0.1617889106273651,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.4548333333333308,
+              "truth_start": 765.900021,
+              "truth_end": 771.358021,
+              "reliable": false
+            }
+          }
+        },
+        {
+          "score": 1.1252299547195435,
+          "similarity": 0.6259292364120483,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY02_trk04.wav",
+            "center": 967.741935483871,
+            "memory_margin": 0.15993866324424744,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY02_trk04.wav",
+            "center": 768.3870967741935,
+            "memory_margin": 0.17292848229408264,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.4548333333333308,
+              "truth_start": 765.900021,
+              "truth_end": 771.358021,
+              "reliable": false
+            }
+          }
+        }
+      ]
+    },
+    "RJ01562477": {
+      "windows": 11997,
+      "kept_windows": 168,
+      "deleted_windows": 11829,
+      "selected": {
+        "score": 1.280954509973526,
+        "similarity": 0.6990717053413391,
+        "keep_side": {
+          "source": "D:\\ASMR\\RJ01562477\\mp3\\08. 05時12分　じゃあ次、私が上になってみるね。.mp3",
+          "center": 749.0322580645161,
+          "memory_margin": 0.14961200952529907,
+          "truth": null
+        },
+        "delete_side": {
+          "source": "D:\\ASMR\\RJ01562477\\mp3\\04. 02時31分　やり方分かんないよ…した事ないし。.mp3",
+          "center": 2030.3225806451612,
+          "memory_margin": 0.2383098602294922,
+          "truth": {
+            "label": "KEEP",
+            "overlap12": 0.44300000000000256,
+            "truth_start": 2028.3225806451612,
+            "truth_end": 2033.6385806451613,
+            "reliable": false
+          }
+        }
+      },
+      "top10": [
+        {
+          "score": 1.280954509973526,
+          "similarity": 0.6990717053413391,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ01562477\\mp3\\08. 05時12分　じゃあ次、私が上になってみるね。.mp3",
+            "center": 749.0322580645161,
+            "memory_margin": 0.14961200952529907,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ01562477\\mp3\\04. 02時31分　やり方分かんないよ…した事ないし。.mp3",
+            "center": 2030.3225806451612,
+            "memory_margin": 0.2383098602294922,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.44300000000000256,
+              "truth_start": 2028.3225806451612,
+              "truth_end": 2033.6385806451613,
+              "reliable": false
+            }
+          }
+        },
+        {
+          "score": 1.2603753507137299,
+          "similarity": 0.6829666495323181,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ01562477\\mp3\\08. 05時12分　じゃあ次、私が上になってみるね。.mp3",
+            "center": 748.0645161290323,
+            "memory_margin": 0.14662927389144897,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ01562477\\mp3\\04. 02時31分　やり方分かんないよ…した事ないし。.mp3",
+            "center": 2030.3225806451612,
+            "memory_margin": 0.2383098602294922,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.44300000000000256,
+              "truth_start": 2028.3225806451612,
+              "truth_end": 2033.6385806451613,
+              "reliable": false
+            }
+          }
+        },
+        {
+          "score": 1.250958800315857,
+          "similarity": 0.6263960599899292,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ01562477\\mp3\\04. 02時31分　やり方分かんないよ…した事ないし。.mp3",
+            "center": 2119.3548387096776,
+            "memory_margin": 0.17806529998779297,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.6129032258064626,
+              "truth_start": 2118.0,
+              "truth_end": 2130.0,
+              "reliable": false
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ01562477\\mp3\\04. 02時31分　やり方分かんないよ…した事ないし。.mp3",
+            "center": 2030.3225806451612,
+            "memory_margin": 0.2383098602294922,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.44300000000000256,
+              "truth_start": 2028.3225806451612,
+              "truth_end": 2033.6385806451613,
+              "reliable": false
+            }
+          }
+        },
+        {
+          "score": 1.2496506124734879,
+          "similarity": 0.7214051485061646,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ01562477\\mp3\\04. 02時31分　やり方分かんないよ…した事ないし。.mp3",
+            "center": 1851.2903225806451,
+            "memory_margin": 0.13003027439117432,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.9758064516129062,
+              "truth_start": 1845.0,
+              "truth_end": 1857.0,
+              "reliable": true
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ01562477\\mp3\\04. 02時31分　やり方分かんないよ…した事ないし。.mp3",
+            "center": 1740.967741935484,
+            "memory_margin": 0.22213336825370789,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.2416450679302216,
+          "similarity": 0.6379905939102173,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ01562477\\mp3\\08. 05時12分　じゃあ次、私が上になってみるね。.mp3",
+            "center": 828.3870967741935,
+            "memory_margin": 0.164126455783844,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.6107499999999959,
+              "truth_start": 827.0580967741936,
+              "truth_end": 834.3870967741935,
+              "reliable": false
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ01562477\\mp3\\04. 02時31分　やり方分かんないよ…した事ないし。.mp3",
+            "center": 2030.3225806451612,
+            "memory_margin": 0.2383098602294922,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.44300000000000256,
+              "truth_start": 2028.3225806451612,
+              "truth_end": 2033.6385806451613,
+              "reliable": false
+            }
+          }
+        },
+        {
+          "score": 1.2401823550462723,
+          "similarity": 0.6294941902160645,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ01562477\\mp3\\04. 02時31分　やり方分かんないよ…した事ないし。.mp3",
+            "center": 1758.3870967741934,
+            "memory_margin": 0.16881558299064636,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ01562477\\mp3\\04. 02時31分　やり方分かんないよ…した事ないし。.mp3",
+            "center": 2030.3225806451612,
+            "memory_margin": 0.2383098602294922,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.44300000000000256,
+              "truth_start": 2028.3225806451612,
+              "truth_end": 2033.6385806451613,
+              "reliable": false
+            }
+          }
+        },
+        {
+          "score": 1.2310458719730377,
+          "similarity": 0.6701477766036987,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ01562477\\mp3\\08. 05時12分　じゃあ次、私が上になってみるね。.mp3",
+            "center": 749.0322580645161,
+            "memory_margin": 0.14961200952529907,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ01562477\\mp3\\04. 02時31分　やり方分かんないよ…した事ないし。.mp3",
+            "center": 2029.3548387096773,
+            "memory_margin": 0.22432005405426025,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.44300000000000256,
+              "truth_start": 2028.3225806451612,
+              "truth_end": 2033.6385806451613,
+              "reliable": false
+            }
+          }
+        },
+        {
+          "score": 1.2303715646266937,
+          "similarity": 0.7224705219268799,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ01562477\\mp3\\04. 02時31分　やり方分かんないよ…した事ないし。.mp3",
+            "center": 1850.3225806451612,
+            "memory_margin": 0.14639073610305786,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.9435483870967687,
+              "truth_start": 1845.0,
+              "truth_end": 1857.0,
+              "reliable": true
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ01562477\\mp3\\04. 02時31分　やり方分かんないよ…した事ないし。.mp3",
+            "center": 1719.6774193548388,
+            "memory_margin": 0.19220995903015137,
+            "truth": {
+              "label": "DELETE",
+              "overlap12": 1.0,
+              "truth_start": 1713.6774193548388,
+              "truth_end": 1725.6774193548388,
+              "reliable": true
+            }
+          }
+        },
+        {
+          "score": 1.2288698256015778,
+          "similarity": 0.6518189311027527,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ01562477\\mp3\\04. 02時31分　やり方分かんないよ…した事ないし。.mp3",
+            "center": 1850.3225806451612,
+            "memory_margin": 0.14639073610305786,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.9435483870967687,
+              "truth_start": 1845.0,
+              "truth_end": 1857.0,
+              "reliable": true
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ01562477\\mp3\\04. 02時31分　やり方分かんないよ…した事ないし。.mp3",
+            "center": 2030.3225806451612,
+            "memory_margin": 0.2383098602294922,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.44300000000000256,
+              "truth_start": 2028.3225806451612,
+              "truth_end": 2033.6385806451613,
+              "reliable": false
+            }
+          }
+        },
+        {
+          "score": 1.2255774289369583,
+          "similarity": 0.6361386179924011,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ01562477\\mp3\\04. 02時31分　やり方分かんないよ…した事ないし。.mp3",
+            "center": 1845.483870967742,
+            "memory_margin": 0.15464934706687927,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.5403225806451625,
+              "truth_start": 1845.0,
+              "truth_end": 1857.0,
+              "reliable": false
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ01562477\\mp3\\04. 02時31分　やり方分かんないよ…した事ないし。.mp3",
+            "center": 2030.3225806451612,
+            "memory_margin": 0.2383098602294922,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.44300000000000256,
+              "truth_start": 2028.3225806451612,
+              "truth_end": 2033.6385806451613,
+              "reliable": false
+            }
+          }
+        }
+      ]
+    },
+    "RJ307073": {
+      "windows": 2566,
+      "kept_windows": 403,
+      "deleted_windows": 2163,
+      "selected": {
+        "score": 1.1859200745821,
+        "similarity": 0.6553802490234375,
+        "keep_side": {
+          "source": "D:\\ASMR\\RJ307073\\1_WAV\\03_姉さんの好き好き濃厚耳舐め.wav",
+          "center": 582.5806451612904,
+          "memory_margin": 0.24953049421310425,
+          "truth": null
+        },
+        "delete_side": {
+          "source": "D:\\ASMR\\RJ307073\\1_WAV\\03_姉さんの好き好き濃厚耳舐め.wav",
+          "center": 539.0322580645161,
+          "memory_margin": 0.10416272282600403,
+          "truth": null
+        }
+      },
+      "top10": [
+        {
+          "score": 1.1859200745821,
+          "similarity": 0.6553802490234375,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ307073\\1_WAV\\03_姉さんの好き好き濃厚耳舐め.wav",
+            "center": 582.5806451612904,
+            "memory_margin": 0.24953049421310425,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ307073\\1_WAV\\03_姉さんの好き好き濃厚耳舐め.wav",
+            "center": 539.0322580645161,
+            "memory_margin": 0.10416272282600403,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.149254858493805,
+          "similarity": 0.6314291954040527,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ307073\\1_WAV\\03_姉さんの好き好き濃厚耳舐め.wav",
+            "center": 581.6129032258065,
+            "memory_margin": 0.24105438590049744,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ307073\\1_WAV\\03_姉さんの好き好き濃厚耳舐め.wav",
+            "center": 539.0322580645161,
+            "memory_margin": 0.10416272282600403,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.1140909045934677,
+          "similarity": 0.48862823843955994,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ307073\\1_WAV\\08_姉弟の溺愛濃厚セックス.wav",
+            "center": 540.9677419354839,
+            "memory_margin": 0.2851961851119995,
+            "truth": {
+              "label": "DELETE",
+              "overlap12": 1.0,
+              "truth_start": 534.9677419354839,
+              "truth_end": 546.9677419354839,
+              "reliable": true
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ307073\\1_WAV\\03_姉さんの好き好き濃厚耳舐め.wav",
+            "center": 280.64516129032256,
+            "memory_margin": 0.13177892565727234,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.105535939335823,
+          "similarity": 0.6049184799194336,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ307073\\1_WAV\\03_姉さんの好き好き濃厚耳舐め.wav",
+            "center": 582.5806451612904,
+            "memory_margin": 0.24953049421310425,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ307073\\1_WAV\\03_姉さんの好き好き濃厚耳舐め.wav",
+            "center": 602.9032258064516,
+            "memory_margin": 0.0842144787311554,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.0975424647331238,
+          "similarity": 0.45091238617897034,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ307073\\1_WAV\\08_姉弟の溺愛濃厚セックス.wav",
+            "center": 540.9677419354839,
+            "memory_margin": 0.2851961851119995,
+            "truth": {
+              "label": "DELETE",
+              "overlap12": 1.0,
+              "truth_start": 534.9677419354839,
+              "truth_end": 546.9677419354839,
+              "reliable": true
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ307073\\1_WAV\\08_姉弟の溺愛濃厚セックス.wav",
+            "center": 1341.2903225806451,
+            "memory_margin": 0.14589053392410278,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.5569999999999974,
+              "truth_start": 1335.2903225806451,
+              "truth_end": 1341.974322580645,
+              "reliable": false
+            }
+          }
+        },
+        {
+          "score": 1.0856467187404633,
+          "similarity": 0.6282180547714233,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ307073\\1_WAV\\03_姉さんの好き好き濃厚耳舐め.wav",
+            "center": 567.0967741935484,
+            "memory_margin": 0.20078971982002258,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ307073\\1_WAV\\03_姉さんの好き好き濃厚耳舐め.wav",
+            "center": 539.0322580645161,
+            "memory_margin": 0.10416272282600403,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.072281539440155,
+          "similarity": 0.5004733800888062,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ307073\\1_WAV\\08_姉弟の溺愛濃厚セックス.wav",
+            "center": 540.0,
+            "memory_margin": 0.24942651391029358,
+            "truth": {
+              "label": "DELETE",
+              "overlap12": 0.9193548387096749,
+              "truth_start": 534.9677419354839,
+              "truth_end": 546.9677419354839,
+              "reliable": true
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ307073\\1_WAV\\03_姉さんの好き好き濃厚耳舐め.wav",
+            "center": 280.64516129032256,
+            "memory_margin": 0.13177892565727234,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.069641336798668,
+          "similarity": 0.6729763746261597,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ307073\\1_WAV\\08_姉弟の溺愛濃厚セックス.wav",
+            "center": 619.3548387096774,
+            "memory_margin": 0.16028058528900146,
+            "truth": {
+              "label": "DELETE",
+              "overlap12": 1.0,
+              "truth_start": 613.3548387096774,
+              "truth_end": 625.3548387096774,
+              "reliable": true
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ307073\\1_WAV\\03_姉さんの好き好き濃厚耳舐め.wav",
+            "center": 539.0322580645161,
+            "memory_margin": 0.10416272282600403,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.0558194667100906,
+          "similarity": 0.6081554293632507,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ307073\\1_WAV\\03_姉さんの好き好き濃厚耳舐め.wav",
+            "center": 50.32258064516129,
+            "memory_margin": 0.1666637659072876,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ307073\\1_WAV\\03_姉さんの好き好き濃厚耳舐め.wav",
+            "center": 280.64516129032256,
+            "memory_margin": 0.13177892565727234,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.0517280250787735,
+          "similarity": 0.6377080082893372,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ307073\\1_WAV\\03_姉さんの好き好き濃厚耳舐め.wav",
+            "center": 552.5806451612904,
+            "memory_margin": 0.1917988657951355,
+            "truth": {
+              "label": "DELETE",
+              "overlap12": 0.798387096774197,
+              "truth_start": 549.0,
+              "truth_end": 561.0,
+              "reliable": true
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ307073\\1_WAV\\03_姉さんの好き好き濃厚耳舐め.wav",
+            "center": 602.9032258064516,
+            "memory_margin": 0.0842144787311554,
+            "truth": null
+          }
+        }
+      ]
+    },
+    "RJ277473": {
+      "windows": 6065,
+      "kept_windows": 1281,
+      "deleted_windows": 4784,
+      "selected": {
+        "score": 1.3002220541238785,
+        "similarity": 0.764407753944397,
+        "keep_side": {
+          "source": "D:\\ASMR\\RJ277473\\01 本編\\01 まきのおまかせコース.flac",
+          "center": 750.9677419354839,
+          "memory_margin": 0.2098827213048935,
+          "truth": null
+        },
+        "delete_side": {
+          "source": "D:\\ASMR\\RJ277473\\01 本編\\01 まきのおまかせコース.flac",
+          "center": 932.9032258064516,
+          "memory_margin": 0.14732681214809418,
+          "truth": null
+        }
+      },
+      "top10": [
+        {
+          "score": 1.3002220541238785,
+          "similarity": 0.764407753944397,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ277473\\01 本編\\01 まきのおまかせコース.flac",
+            "center": 750.9677419354839,
+            "memory_margin": 0.2098827213048935,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ277473\\01 本編\\01 まきのおまかせコース.flac",
+            "center": 932.9032258064516,
+            "memory_margin": 0.14732681214809418,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.2871301397681236,
+          "similarity": 0.6757186055183411,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ277473\\01 本編\\06 二人で耳舐めリフレ！.flac",
+            "center": 759.6774193548387,
+            "memory_margin": 0.25337111949920654,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ277473\\01 本編\\08 追加コース「さあやのオナホ」.flac",
+            "center": 499.3548387096774,
+            "memory_margin": 0.1542365700006485,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.2868383899331093,
+          "similarity": 0.6537442803382874,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ277473\\01 本編\\06 二人で耳舐めリフレ！.flac",
+            "center": 335.8064516129032,
+            "memory_margin": 0.25413668155670166,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ277473\\01 本編\\08 追加コース「さあやのオナホ」.flac",
+            "center": 116.12903225806451,
+            "memory_margin": 0.16792605817317963,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.2725628688931465,
+          "similarity": 0.5842017531394958,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ277473\\01 本編\\06 二人で耳舐めリフレ！.flac",
+            "center": 426.7741935483871,
+            "memory_margin": 0.29098135232925415,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ277473\\01 本編\\08 追加コース「さあやのオナホ」.flac",
+            "center": 116.12903225806451,
+            "memory_margin": 0.16792605817317963,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.2706344425678253,
+          "similarity": 0.7155038118362427,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ277473\\01 本編\\01 まきのおまかせコース.flac",
+            "center": 750.9677419354839,
+            "memory_margin": 0.2098827213048935,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ277473\\01 本編\\01 まきのおまかせコース.flac",
+            "center": 1222.258064516129,
+            "memory_margin": 0.16020436584949493,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.264134220778942,
+          "similarity": 0.6056723594665527,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ277473\\01 本編\\06 二人で耳舐めリフレ！.flac",
+            "center": 752.9032258064516,
+            "memory_margin": 0.2847380042076111,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ277473\\01 本編\\08 追加コース「さあやのオナホ」.flac",
+            "center": 499.3548387096774,
+            "memory_margin": 0.1542365700006485,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.263948306441307,
+          "similarity": 0.7218993902206421,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ277473\\01 本編\\08 追加コース「さあやのオナホ」.flac",
+            "center": 540.0,
+            "memory_margin": 0.2071293741464615,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.34950000000000614,
+              "truth_start": 538.5027419354839,
+              "truth_end": 542.6967419354839,
+              "reliable": false
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ277473\\01 本編\\08 追加コース「さあやのオナホ」.flac",
+            "center": 499.3548387096774,
+            "memory_margin": 0.1542365700006485,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.2582518756389618,
+          "similarity": 0.7512978315353394,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ277473\\01 本編\\01 まきのおまかせコース.flac",
+            "center": 750.9677419354839,
+            "memory_margin": 0.2098827213048935,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ277473\\01 本編\\01 まきのおまかせコース.flac",
+            "center": 931.9354838709678,
+            "memory_margin": 0.1280866414308548,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.2530311718583107,
+          "similarity": 0.6354302167892456,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ277473\\01 本編\\06 二人で耳舐めリフレ！.flac",
+            "center": 826.4516129032259,
+            "memory_margin": 0.2591657042503357,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ277473\\01 本編\\07 追加コース「まきの手コキ」.flac",
+            "center": 627.0967741935484,
+            "memory_margin": 0.1525682657957077,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.2470789775252342,
+          "similarity": 0.6391662955284119,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ277473\\01 本編\\06 二人で耳舐めリフレ！.flac",
+            "center": 810.0,
+            "memory_margin": 0.2510385513305664,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ277473\\01 本編\\08 追加コース「さあやのオナホ」.flac",
+            "center": 499.3548387096774,
+            "memory_margin": 0.1542365700006485,
+            "truth": null
+          }
+        }
+      ]
+    },
+    "RJ352004": {
+      "windows": 4572,
+      "kept_windows": 2372,
+      "deleted_windows": 2200,
+      "selected": {
+        "score": 1.275024190545082,
+        "similarity": 0.7004966735839844,
+        "keep_side": {
+          "source": "D:\\ASMR\\RJ352004\\mp3版\\01_ランダム舐め責め編\\02_ 右耳レロレロ舐め.mp3",
+          "center": 50.32258064516129,
+          "memory_margin": 0.19388112425804138,
+          "truth": null
+        },
+        "delete_side": {
+          "source": "D:\\ASMR\\RJ352004\\mp3版\\おまけ03_耳を鍛えるトーク.mp3",
+          "center": 159.67741935483872,
+          "memory_margin": 0.18913722038269043,
+          "truth": null
+        }
+      },
+      "top10": [
+        {
+          "score": 1.275024190545082,
+          "similarity": 0.7004966735839844,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ352004\\mp3版\\01_ランダム舐め責め編\\02_ 右耳レロレロ舐め.mp3",
+            "center": 50.32258064516129,
+            "memory_margin": 0.19388112425804138,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ352004\\mp3版\\おまけ03_耳を鍛えるトーク.mp3",
+            "center": 159.67741935483872,
+            "memory_margin": 0.18913722038269043,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.2373206615447998,
+          "similarity": 0.6620343923568726,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ352004\\mp3版\\おまけ03_耳を鍛えるトーク.mp3",
+            "center": 200.32258064516128,
+            "memory_margin": 0.2089197337627411,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.5564516129032265,
+              "truth_start": 189.0,
+              "truth_end": 201.0,
+              "reliable": false
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ352004\\mp3版\\おまけ03_耳を鍛えるトーク.mp3",
+            "center": 120.0,
+            "memory_margin": 0.17460444569587708,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.2291041761636734,
+          "similarity": 0.6741095781326294,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ352004\\mp3版\\おまけ03_耳を鍛えるトーク.mp3",
+            "center": 240.96774193548387,
+            "memory_margin": 0.1953919529914856,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ352004\\mp3版\\おまけ03_耳を鍛えるトーク.mp3",
+            "center": 120.0,
+            "memory_margin": 0.17460444569587708,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.2286542803049088,
+          "similarity": 0.6838794350624084,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ352004\\mp3版\\01_ランダム舐め責め編\\02_ 右耳レロレロ舐め.mp3",
+            "center": 43.54838709677419,
+            "memory_margin": 0.19466710090637207,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ352004\\mp3版\\01_ランダム舐め責め編\\01_ 右耳キス舐め.mp3",
+            "center": 73.54838709677419,
+            "memory_margin": 0.1685161292552948,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.2239732444286346,
+          "similarity": 0.679705023765564,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ352004\\mp3版\\01_ランダム舐め責め編\\05_ 左耳キス舐め.mp3",
+            "center": 247.74193548387098,
+            "memory_margin": 0.1929578185081482,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ352004\\mp3版\\01_ランダム舐め責め編\\01_ 右耳キス舐め.mp3",
+            "center": 8.70967741935484,
+            "memory_margin": 0.16988766193389893,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.2214765101671219,
+          "similarity": 0.7013157606124878,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ352004\\mp3版\\01_ランダム舐め責め編\\05_ 左耳キス舐め.mp3",
+            "center": 247.74193548387098,
+            "memory_margin": 0.1929578185081482,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ352004\\mp3版\\01_ランダム舐め責め編\\01_ 右耳キス舐め.mp3",
+            "center": 116.12903225806451,
+            "memory_margin": 0.15381601452827454,
+            "truth": {
+              "label": "DELETE",
+              "overlap12": 0.5725806451612906,
+              "truth_start": 105.0,
+              "truth_end": 117.0,
+              "reliable": false
+            }
+          }
+        },
+        {
+          "score": 1.2055128812789917,
+          "similarity": 0.6700499057769775,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ352004\\mp3版\\01_ランダム舐め責め編\\08_ 左耳ぞりぞり舐め.mp3",
+            "center": 28.06451612903226,
+            "memory_margin": 0.21215510368347168,
+            "truth": {
+              "label": "KEEP",
+              "overlap12": 0.5053763440860214,
+              "truth_start": 28.0,
+              "truth_end": 40.0,
+              "reliable": false
+            }
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ352004\\mp3版\\01_ランダム舐め責め編\\08_ 左耳ぞりぞり舐め.mp3",
+            "center": 228.38709677419354,
+            "memory_margin": 0.1448202133178711,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.1987081170082092,
+          "similarity": 0.6475479602813721,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ352004\\mp3版\\01_ランダム舐め責め編\\06_ 左耳レロレロ舐め.mp3",
+            "center": 148.06451612903226,
+            "memory_margin": 0.21261420845985413,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ352004\\mp3版\\01_ランダム舐め責め編\\01_ 右耳キス舐め.mp3",
+            "center": 21.29032258064516,
+            "memory_margin": 0.15482589602470398,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.1986358612775803,
+          "similarity": 0.6374125480651855,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ352004\\mp3版\\01_ランダム舐め責め編\\02_ 右耳レロレロ舐め.mp3",
+            "center": 43.54838709677419,
+            "memory_margin": 0.19466710090637207,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ352004\\mp3版\\01_ランダム舐め責め編\\01_ 右耳キス舐め.mp3",
+            "center": 83.2258064516129,
+            "memory_margin": 0.17948177456855774,
+            "truth": null
+          }
+        },
+        {
+          "score": 1.1975986957550049,
+          "similarity": 0.6218922138214111,
+          "keep_side": {
+            "source": "D:\\ASMR\\RJ352004\\mp3版\\01_ランダム舐め責め編\\02_ 右耳レロレロ舐め.mp3",
+            "center": 43.54838709677419,
+            "memory_margin": 0.19466710090637207,
+            "truth": null
+          },
+          "delete_side": {
+            "source": "D:\\ASMR\\RJ352004\\mp3版\\おまけ03_耳を鍛えるトーク.mp3",
+            "center": 159.67741935483872,
+            "memory_margin": 0.18913722038269043,
+            "truth": null
+          }
+        }
+      ]
+    }
+  }
+}

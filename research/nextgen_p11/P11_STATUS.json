@@ -1,0 +1,49 @@
+{
+  "schema": "asmr_nextgen_p11_status_v1",
+  "production_change": false,
+  "baseline_release": "v0.7.5",
+  "decision": "ONE_CROSSDECISION_PAIR_SELECTED_FOR_MINIMAL_HUMAN_ADJUDICATION",
+  "context": {
+    "generic_backbone_screen": "closed after ATST-Frame, M2D-Strong, BEATs-Strong and ASiT-Strong all failed strict album-heldout comparison",
+    "posthoc_rescue": "global prototype/fewshot/fulltrack residual routes did not produce a safe Pareto improvement under fixed production DP",
+    "remaining_problem": "heterogeneous weak-album overdelete, especially RJ343489/RJ375969/RJ278165"
+  },
+  "p11_findings": [
+    {
+      "name": "prototype_rescue_global",
+      "verdict": "REJECT_GLOBAL_PROMOTION",
+      "evidence": "Best global prototype screen gains KEEP only by losing DELETE; no nontrivial zero-harm Pareto point."
+    },
+    {
+      "name": "two_keep_oracle_upperbound",
+      "verdict": "LOCAL_INFORMATION_CAN_HAVE_VALUE",
+      "evidence": "Some weak albums have safe/local headroom with two representative KEEP anchors: RJ377583 +20.7pp KEEP at zero DELETE loss; RJ343489 +5.4pp KEEP at zero DELETE loss in oracle-safe pair. This is an upper bound, not deployable evidence."
+    },
+    {
+      "name": "fulltrack_crossdecision_query",
+      "verdict": "SELECT_FOR_MINIMAL_ADJUDICATION",
+      "evidence": "Choose acoustically similar windows with opposite frozen-P5 decisions and strong memory disagreement, using full-track unlabeled windows so selection does not consume truth labels."
+    }
+  ],
+  "selected_query": {
+    "album": "RJ343489",
+    "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+    "reason": "highest current full-track cross-decision score among diagnosed weak albums",
+    "pair_similarity_cosine": 0.7625585794448853,
+    "crossdecision_score": 1.4854781031608582,
+    "A": {"center_s": 1440.967741935484, "frozen_p5_decision": "KEEP", "clip": "A_P5_KEEP_center_1440.968.flac"},
+    "B": {"center_s": 1530.0, "frozen_p5_decision": "DELETE", "clip": "B_P5_DELETE_center_1530.000.flac"},
+    "existing_truth_overlap": "none for both selected windows"
+  },
+  "human_budget": {
+    "current_request": 2,
+    "instruction": "label only A and B as KEEP/DELETE; do not request more until this pair is consumed",
+    "purpose": "determine whether severe RJ343489 overdelete is a local decision inconsistency that can support a narrowly gated rescue, or a true preference boundary"
+  },
+  "next_after_label": {
+    "A_KEEP_B_KEEP": "test strictly local similarity-gated rescue around B-like deleted windows; require no DELETE regression on heldout truth",
+    "A_KEEP_B_DELETE": "confirm local boundary is real; do not rescue this neighborhood; move to a different failure phenotype only if necessary",
+    "A_DELETE_B_DELETE": "P5 KEEP side is false positive; investigate overkeep/utility inconsistency rather than overdelete",
+    "mixed_other": "treat labels literally and update only diagnostic memory; no global rule"
+  }
+}

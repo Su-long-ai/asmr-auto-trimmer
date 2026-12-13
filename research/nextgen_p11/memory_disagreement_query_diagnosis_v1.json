@@ -1,0 +1,835 @@
+{
+  "schema": "asmr_nextgen_p11_memory_disagreement_query_diagnosis_v1",
+  "authority": "RETROSPECTIVE_QUERY_DIAGNOSTIC_ONLY",
+  "protocol": "centered top5 M2D memory excludes heldout fold; candidate must be frozen-P5 DELETE (<0.5 keep fraction); rank by memory margin plus weak P5-delete bonus; prefer source diversity; labels used only after query selection",
+  "thresholds": {
+    "0": 0.011624768376350403,
+    "1": -0.015044867992401123,
+    "2": -0.0016784965991973877,
+    "3": 0.00038845837116241455,
+    "4": -0.007597699761390686
+  },
+  "groups": {
+    "RJ01013900": {
+      "query_candidates": [
+        {
+          "i": 130,
+          "group": "RJ01013900",
+          "fold": 3,
+          "id": "PILOT2-RJ01013900-02",
+          "source": "D:\\ASMR\\RJ01013900\\④差分音声(mp3／NoSE／左右反転)\\mp3\\02_勇者ごっこで魔王に勝利♡(耳舐め手コキ).mp3",
+          "start": 711.0,
+          "end": 714.303,
+          "duration": 3.3029999999999973,
+          "y": 0,
+          "p5_keep_fraction": 0.47262019863984955,
+          "memory_score": -0.054016321897506714,
+          "memory_margin": -0.05440478026866913,
+          "conflict": -0.050297810064646564
+        },
+        {
+          "i": 151,
+          "group": "RJ01013900",
+          "fold": 3,
+          "id": "VALID-RJ01013900-V4-04",
+          "source": "D:\\ASMR\\RJ01013900\\④差分音声(mp3／NoSE／左右反転)\\mp3\\05_魔王様は全てを許してくれる♡(オナサポ／ペットごっこ本番).mp3",
+          "start": 1137.8709677419354,
+          "end": 1149.8709677419354,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": -0.3938522934913635,
+          "memory_margin": -0.39424075186252594,
+          "conflict": -0.31924075186252593
+        }
+      ],
+      "both_keep": false,
+      "any_keep": false,
+      "max_conflict": -0.050297810064646564,
+      "second_conflict": -0.31924075186252593
+    },
+    "RJ01060532": {
+      "query_candidates": [
+        {
+          "i": 421,
+          "group": "RJ01060532",
+          "fold": 3,
+          "id": "V33-02",
+          "source": "D:\\ASMR\\RJ01060532\\01：mp3\\track02_トイレでシコシコ♪　バレたら大変だねおにーちゃん？.mp3",
+          "start": 423.0,
+          "end": 435.0,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.40322580645157774,
+          "memory_score": 0.010834276676177979,
+          "memory_margin": 0.010445818305015564,
+          "conflict": 0.024961947337278904
+        },
+        {
+          "i": 265,
+          "group": "RJ01060532",
+          "fold": 3,
+          "id": "CA3-01",
+          "source": "D:\\ASMR\\RJ01060532\\01：mp3\\track04_ロテンブロで兄妹ミズイラズ♪.mp3",
+          "start": 832.0645161290323,
+          "end": 844.0645161290323,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": -0.1973835825920105,
+          "memory_margin": -0.1977720409631729,
+          "conflict": -0.12277204096317292
+        }
+      ],
+      "both_keep": false,
+      "any_keep": false,
+      "max_conflict": 0.024961947337278904,
+      "second_conflict": -0.12277204096317292
+    },
+    "RJ01562477": {
+      "query_candidates": [
+        {
+          "i": 162,
+          "group": "RJ01562477",
+          "fold": 2,
+          "id": "VALID-RJ01562477-V5-12",
+          "source": "D:\\ASMR\\RJ01562477\\mp3\\04. 02時31分　やり方分かんないよ…した事ないし。.mp3",
+          "start": 2028.3225806451612,
+          "end": 2033.6385806451613,
+          "duration": 5.316000000000031,
+          "y": 1,
+          "p5_keep_fraction": 0.0,
+          "memory_score": 0.20046266913414001,
+          "memory_margin": 0.2021411657333374,
+          "conflict": 0.2771411657333374
+        },
+        {
+          "i": 173,
+          "group": "RJ01562477",
+          "fold": 2,
+          "id": "VALID-RJ01562477-V5-07",
+          "source": "D:\\ASMR\\RJ01562477\\mp3\\08. 05時12分　じゃあ次、私が上になってみるね。.mp3",
+          "start": 868.3097419354839,
+          "end": 871.3287419354839,
+          "duration": 3.0190000000000055,
+          "y": 1,
+          "p5_keep_fraction": 0.0,
+          "memory_score": 0.13584885001182556,
+          "memory_margin": 0.13752734661102295,
+          "conflict": 0.21252734661102296
+        }
+      ],
+      "both_keep": true,
+      "any_keep": true,
+      "max_conflict": 0.2771411657333374,
+      "second_conflict": 0.21252734661102296
+    },
+    "RJ185287": {
+      "query_candidates": [
+        {
+          "i": 58,
+          "group": "RJ185287",
+          "fold": 4,
+          "id": "R3-08",
+          "source": "D:\\ASMR\\RJ185287\\1_mp3_48k\\05.mp3",
+          "start": 1843.3548387096773,
+          "end": 1855.3548387096773,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": -0.02425992488861084,
+          "memory_margin": -0.016662225127220154,
+          "conflict": 0.05833777487277984
+        },
+        {
+          "i": 60,
+          "group": "RJ185287",
+          "fold": 4,
+          "id": "U-5101157e9ddd",
+          "source": "D:\\ASMR\\RJ185287\\1_mp3_48k\\02.mp3",
+          "start": 78.0,
+          "end": 90.0,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": -0.2559054493904114,
+          "memory_margin": -0.2483077496290207,
+          "conflict": -0.17330774962902068
+        }
+      ],
+      "both_keep": false,
+      "any_keep": false,
+      "max_conflict": 0.05833777487277984,
+      "second_conflict": -0.17330774962902068
+    },
+    "RJ250582": {
+      "query_candidates": [
+        {
+          "i": 206,
+          "group": "RJ250582",
+          "fold": 1,
+          "id": "HV-RJ250582-08",
+          "source": "D:\\ASMR\\RJ250582\\01 MP3版\\04_耳舐めに溺れ、一人遊び.mp3",
+          "start": 324.2,
+          "end": 347.2,
+          "duration": 23.0,
+          "y": 0,
+          "p5_keep_fraction": 0.1584852734922606,
+          "memory_score": 0.1830269992351532,
+          "memory_margin": 0.19807186722755432,
+          "conflict": 0.24929907620371522
+        },
+        {
+          "i": 188,
+          "group": "RJ250582",
+          "fold": 1,
+          "id": "D1-02",
+          "source": "D:\\ASMR\\RJ250582\\01 MP3版\\01_双子の玩具.mp3",
+          "start": 154.7,
+          "end": 168.7,
+          "duration": 14.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": 0.1305597424507141,
+          "memory_margin": 0.14560461044311523,
+          "conflict": 0.22060461044311525
+        }
+      ],
+      "both_keep": false,
+      "any_keep": false,
+      "max_conflict": 0.24929907620371522,
+      "second_conflict": 0.22060461044311525
+    },
+    "RJ256636": {
+      "query_candidates": [
+        {
+          "i": 29,
+          "group": "RJ256636",
+          "fold": 4,
+          "id": "R2-10",
+          "source": "D:\\ASMR\\RJ256636\\脳内Trance-白目を剥くほど気持ちいい音のドラッグ_データ\\wav\\05_催眠解除.wav",
+          "start": 234.96774193548387,
+          "end": 246.96774193548387,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": -0.3066563904285431,
+          "memory_margin": -0.2990586906671524,
+          "conflict": -0.2240586906671524
+        },
+        {
+          "i": 30,
+          "group": "RJ256636",
+          "fold": 4,
+          "id": "R1-15",
+          "source": "D:\\ASMR\\RJ256636\\脳内Trance-白目を剥くほど気持ちいい音のドラッグ_データ\\wav\\05_催眠解除.wav",
+          "start": 281.41935483870964,
+          "end": 293.41935483870964,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": -0.3420202434062958,
+          "memory_margin": -0.3344225436449051,
+          "conflict": -0.2594225436449051
+        }
+      ],
+      "both_keep": false,
+      "any_keep": false,
+      "max_conflict": -0.2240586906671524,
+      "second_conflict": -0.2594225436449051
+    },
+    "RJ259152": {
+      "query_candidates": [
+        {
+          "i": 274,
+          "group": "RJ259152",
+          "fold": 2,
+          "id": "CA3-05",
+          "source": "D:\\ASMR\\RJ259152\\01 mp3\\添い寝フレンドと行く温泉旅行 -おもちゃえっちつき-\\01 本編\\5-3 わんこ専用器.mp3",
+          "start": 573.6774193548388,
+          "end": 585.6774193548388,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": -0.06396484375,
+          "memory_margin": -0.06228634715080261,
+          "conflict": 0.012713652849197385
+        },
+        {
+          "i": 275,
+          "group": "RJ259152",
+          "fold": 2,
+          "id": "CA3-06",
+          "source": "D:\\ASMR\\RJ259152\\01 mp3\\添い寝フレンドと行く温泉旅行 -おもちゃえっちつき-\\01 本編\\4-2 オイルマッサージ.mp3",
+          "start": 468.1935483870967,
+          "end": 480.1935483870967,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": -0.5043511390686035,
+          "memory_margin": -0.5026726424694061,
+          "conflict": -0.4276726424694061
+        }
+      ],
+      "both_keep": false,
+      "any_keep": false,
+      "max_conflict": 0.012713652849197385,
+      "second_conflict": -0.4276726424694061
+    },
+    "RJ273657": {
+      "query_candidates": [
+        {
+          "i": 16,
+          "group": "RJ273657",
+          "fold": 1,
+          "id": "R1-02",
+          "source": "D:\\ASMR\\RJ273657\\01_通常ver\\即おち！_nico_track04.wav",
+          "start": 1563.6774193548388,
+          "end": 1568.1544193548389,
+          "duration": 4.477000000000089,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": -0.10949808359146118,
+          "memory_margin": -0.09445321559906006,
+          "conflict": -0.01945321559906006
+        },
+        {
+          "i": 18,
+          "group": "RJ273657",
+          "fold": 1,
+          "id": "R1-02",
+          "source": "D:\\ASMR\\RJ273657\\01_通常ver\\即おち！_nico_track04.wav",
+          "start": 1575.0194193548389,
+          "end": 1575.6774193548388,
+          "duration": 0.6579999999999018,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": -0.11071741580963135,
+          "memory_margin": -0.09567254781723022,
+          "conflict": -0.020672547817230227
+        }
+      ],
+      "both_keep": false,
+      "any_keep": false,
+      "max_conflict": -0.01945321559906006,
+      "second_conflict": -0.020672547817230227
+    },
+    "RJ277473": {
+      "query_candidates": [
+        {
+          "i": 65,
+          "group": "RJ277473",
+          "fold": 3,
+          "id": "PR5-03",
+          "source": "D:\\ASMR\\RJ277473\\01 本編\\07 追加コース「まきの手コキ」.flac",
+          "start": 171.57735483870965,
+          "end": 174.53335483870964,
+          "duration": 2.955999999999989,
+          "y": 1,
+          "p5_keep_fraction": 0.0,
+          "memory_score": 0.12135615944862366,
+          "memory_margin": 0.12096770107746124,
+          "conflict": 0.19596770107746125
+        },
+        {
+          "i": 73,
+          "group": "RJ277473",
+          "fold": 3,
+          "id": "R3-04",
+          "source": "D:\\ASMR\\RJ277473\\01 本編\\05 まきのおもちゃコース.flac",
+          "start": 1075.9354838709678,
+          "end": 1087.9354838709678,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": -0.0393054336309433,
+          "memory_margin": -0.03969389200210571,
+          "conflict": 0.035306107997894284
+        }
+      ],
+      "both_keep": false,
+      "any_keep": true,
+      "max_conflict": 0.19596770107746125,
+      "second_conflict": 0.035306107997894284
+    },
+    "RJ278165": {
+      "query_candidates": [
+        {
+          "i": 35,
+          "group": "RJ278165",
+          "fold": 4,
+          "id": "R3-03",
+          "source": "D:\\ASMR\\RJ278165\\mp3\\07_騎乗位セックスで搾り取ってやる♪～ユズの場合～.wav",
+          "start": 444.90306451612895,
+          "end": 448.25806451612897,
+          "duration": 3.355000000000018,
+          "y": 1,
+          "p5_keep_fraction": 0.0,
+          "memory_score": -0.10576131939888,
+          "memory_margin": -0.09816361963748932,
+          "conflict": -0.02316361963748932
+        },
+        {
+          "i": 283,
+          "group": "RJ278165",
+          "fold": 4,
+          "id": "V29-01",
+          "source": "D:\\ASMR\\RJ278165\\mp3\\03_手コキ＆両耳舐めでも射精我慢だよ.wav",
+          "start": 597.0,
+          "end": 609.0,
+          "duration": 12.0,
+          "y": 1,
+          "p5_keep_fraction": 0.3709677419355349,
+          "memory_score": -0.07430219650268555,
+          "memory_margin": -0.06670449674129486,
+          "conflict": -0.047349658031625094
+        }
+      ],
+      "both_keep": true,
+      "any_keep": true,
+      "max_conflict": -0.02316361963748932,
+      "second_conflict": -0.047349658031625094
+    },
+    "RJ285228": {
+      "query_candidates": [
+        {
+          "i": 24,
+          "group": "RJ285228",
+          "fold": 3,
+          "id": "R2-11",
+          "source": "D:\\ASMR\\RJ285228\\音声ファイル\\BGM有りver(推奨)\\wav(高音質)\\01b_ゆかりママとうちで過ごそう(再来園ver).wav",
+          "start": 2234.3225806451615,
+          "end": 2246.3225806451615,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": -0.13961413502693176,
+          "memory_margin": -0.14000259339809418,
+          "conflict": -0.06500259339809418
+        },
+        {
+          "i": 25,
+          "group": "RJ285228",
+          "fold": 3,
+          "id": "R2-07",
+          "source": "D:\\ASMR\\RJ285228\\音声ファイル\\BGM有りver(推奨)\\wav(高音質)\\01b_ゆかりママとうちで過ごそう(再来園ver).wav",
+          "start": 2724.967741935484,
+          "end": 2736.967741935484,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": -0.27316322922706604,
+          "memory_margin": -0.27355168759822845,
+          "conflict": -0.19855168759822844
+        }
+      ],
+      "both_keep": false,
+      "any_keep": false,
+      "max_conflict": -0.06500259339809418,
+      "second_conflict": -0.19855168759822844
+    },
+    "RJ293049": {
+      "query_candidates": [
+        {
+          "i": 251,
+          "group": "RJ293049",
+          "fold": 4,
+          "id": "V47-06",
+          "source": "D:\\ASMR\\RJ293049\\04_巨乳お姉ちゃんの耳なめてこき_trimmed.flac",
+          "start": 531.0,
+          "end": 543.0,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": -0.09955346584320068,
+          "memory_margin": -0.09195576608181,
+          "conflict": -0.01695576608181
+        }
+      ],
+      "both_keep": false,
+      "any_keep": false,
+      "max_conflict": -0.01695576608181,
+      "second_conflict": null
+    },
+    "RJ297281": {
+      "query_candidates": [
+        {
+          "i": 89,
+          "group": "RJ297281",
+          "fold": 3,
+          "id": "U-93074d681f31",
+          "source": "D:\\ASMR\\RJ297281\\03_炭酸と耳かき.mp3",
+          "start": 267.0,
+          "end": 279.0,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": -0.03597825765609741,
+          "memory_margin": -0.03636671602725983,
+          "conflict": 0.03863328397274017
+        },
+        {
+          "i": 88,
+          "group": "RJ297281",
+          "fold": 3,
+          "id": "U-8c1bfa5d2c66",
+          "source": "D:\\ASMR\\RJ297281\\御崎ひより様フリートーク.mp3",
+          "start": 1185.0,
+          "end": 1197.0,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": -0.11119569838047028,
+          "memory_margin": -0.11158415675163269,
+          "conflict": -0.03658415675163269
+        }
+      ],
+      "both_keep": false,
+      "any_keep": false,
+      "max_conflict": 0.03863328397274017,
+      "second_conflict": -0.03658415675163269
+    },
+    "RJ300651": {
+      "query_candidates": [
+        {
+          "i": 260,
+          "group": "RJ300651",
+          "fold": 0,
+          "id": "CA2-03",
+          "source": "D:\\ASMR\\RJ300651\\mp3\\s51_04_ぐっぽり、ねっとり……お耳を舐めていきますね♪.mp3",
+          "start": 1041.3415806451612,
+          "end": 1046.3225806451612,
+          "duration": 4.9809999999999945,
+          "y": 0,
+          "p5_keep_fraction": 0.08685262060980735,
+          "memory_score": -0.04677876830101013,
+          "memory_margin": -0.058403536677360535,
+          "conflict": 0.0035685702311683554
+        },
+        {
+          "i": 263,
+          "group": "RJ300651",
+          "fold": 0,
+          "id": "U-d8a574fbade3",
+          "source": "D:\\ASMR\\RJ300651\\mp3\\s51_03_丁寧にお掃除していきますね…….mp3",
+          "start": 960.0,
+          "end": 972.0,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": -0.12889185547828674,
+          "memory_margin": -0.14051662385463715,
+          "conflict": -0.06551662385463715
+        }
+      ],
+      "both_keep": false,
+      "any_keep": false,
+      "max_conflict": 0.0035685702311683554,
+      "second_conflict": -0.06551662385463715
+    },
+    "RJ307073": {
+      "query_candidates": [
+        {
+          "i": 41,
+          "group": "RJ307073",
+          "fold": 1,
+          "id": "R2-02",
+          "source": "D:\\ASMR\\RJ307073\\1_WAV\\08_姉弟の溺愛濃厚セックス.wav",
+          "start": 1335.2903225806451,
+          "end": 1341.974322580645,
+          "duration": 6.683999999999969,
+          "y": 1,
+          "p5_keep_fraction": 0.0,
+          "memory_score": 0.03402584791183472,
+          "memory_margin": 0.04907071590423584,
+          "conflict": 0.12407071590423584
+        },
+        {
+          "i": 276,
+          "group": "RJ307073",
+          "fold": 1,
+          "id": "CA4-02",
+          "source": "D:\\ASMR\\RJ307073\\1_WAV\\03_姉さんの好き好き濃厚耳舐め.wav",
+          "start": 174.0,
+          "end": 186.0,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": -0.6265538930892944,
+          "memory_margin": -0.6115090250968933,
+          "conflict": -0.5365090250968934
+        }
+      ],
+      "both_keep": false,
+      "any_keep": true,
+      "max_conflict": 0.12407071590423584,
+      "second_conflict": -0.5365090250968934
+    },
+    "RJ343489": {
+      "query_candidates": [
+        {
+          "i": 313,
+          "group": "RJ343489",
+          "fold": 2,
+          "id": "HV5-04",
+          "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+          "start": 1575.385,
+          "end": 1578.947,
+          "duration": 3.561999999999898,
+          "y": 1,
+          "p5_keep_fraction": 0.0,
+          "memory_score": 0.21405506134033203,
+          "memory_margin": 0.21573355793952942,
+          "conflict": 0.29073355793952943
+        },
+        {
+          "i": 4,
+          "group": "RJ343489",
+          "fold": 2,
+          "id": "R2-08",
+          "source": "D:\\ASMR\\RJ343489\\02 右耳.wav",
+          "start": 1089.483870967742,
+          "end": 1101.483870967742,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": 0.029045969247817993,
+          "memory_margin": 0.03072446584701538,
+          "conflict": 0.10572446584701538
+        }
+      ],
+      "both_keep": false,
+      "any_keep": true,
+      "max_conflict": 0.29073355793952943,
+      "second_conflict": 0.10572446584701538
+    },
+    "RJ352004": {
+      "query_candidates": [
+        {
+          "i": 360,
+          "group": "RJ352004",
+          "fold": 2,
+          "id": "V32-02",
+          "source": "D:\\ASMR\\RJ352004\\mp3版\\01_ランダム舐め責め編\\01_ 右耳キス舐め.mp3",
+          "start": 105.0,
+          "end": 117.0,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": 0.08574545383453369,
+          "memory_margin": 0.08742395043373108,
+          "conflict": 0.1624239504337311
+        },
+        {
+          "i": 424,
+          "group": "RJ352004",
+          "fold": 2,
+          "id": "V47-02",
+          "source": "D:\\ASMR\\RJ352004\\mp3版\\おまけ03_耳を鍛えるトーク.mp3",
+          "start": 381.0,
+          "end": 393.0,
+          "duration": 12.0,
+          "y": 1,
+          "p5_keep_fraction": 0.29032258064512934,
+          "memory_score": 0.09074944257736206,
+          "memory_margin": 0.09242793917655945,
+          "conflict": 0.12387955207979004
+        }
+      ],
+      "both_keep": false,
+      "any_keep": true,
+      "max_conflict": 0.1624239504337311,
+      "second_conflict": 0.12387955207979004
+    },
+    "RJ375969": {
+      "query_candidates": [
+        {
+          "i": 398,
+          "group": "RJ375969",
+          "fold": 3,
+          "id": "V48-05",
+          "source": "D:\\ASMR\\RJ375969\\01_mp3\\track02_リビングで…ナイショのアタック.mp3",
+          "start": 741.0,
+          "end": 753.0,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": 0.03373804688453674,
+          "memory_margin": 0.03334958851337433,
+          "conflict": 0.10834958851337433
+        },
+        {
+          "i": 403,
+          "group": "RJ375969",
+          "fold": 3,
+          "id": "V32-04",
+          "source": "D:\\ASMR\\RJ375969\\01_mp3\\track03_一緒にお風呂…久し振り.mp3",
+          "start": 2001.0,
+          "end": 2013.0,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": 0.018647193908691406,
+          "memory_margin": 0.01825873553752899,
+          "conflict": 0.09325873553752899
+        }
+      ],
+      "both_keep": false,
+      "any_keep": false,
+      "max_conflict": 0.10834958851337433,
+      "second_conflict": 0.09325873553752899
+    },
+    "RJ377583": {
+      "query_candidates": [
+        {
+          "i": 117,
+          "group": "RJ377583",
+          "fold": 4,
+          "id": "FINAL-RJ377583-09",
+          "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY02_trk04.wav",
+          "start": 765.900021,
+          "end": 771.358021,
+          "duration": 5.45799999999997,
+          "y": 1,
+          "p5_keep_fraction": 0.0,
+          "memory_score": 0.18415328860282898,
+          "memory_margin": 0.19175098836421967,
+          "conflict": 0.2667509883642197
+        },
+        {
+          "i": 103,
+          "group": "RJ377583",
+          "fold": 4,
+          "id": "ACTIVE-RJ377583-R3-02",
+          "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY01_trk03.wav",
+          "start": 638.0771612903226,
+          "end": 640.2581612903226,
+          "duration": 2.18100000000004,
+          "y": 1,
+          "p5_keep_fraction": 0.0,
+          "memory_score": -0.07066810131072998,
+          "memory_margin": -0.0630704015493393,
+          "conflict": 0.011929598450660703
+        }
+      ],
+      "both_keep": true,
+      "any_keep": true,
+      "max_conflict": 0.2667509883642197,
+      "second_conflict": 0.011929598450660703
+    },
+    "RJ389425": {
+      "query_candidates": [
+        {
+          "i": 230,
+          "group": "RJ389425",
+          "fold": 2,
+          "id": "CA1-01",
+          "source": "D:\\ASMR\\RJ389425\\音声ファイル\\BGM有り(推奨)\\初来園ver\\01a_密着ラブラブ正常位ベロチューセックス&繋がったまま安眠移行_初来園ver.wav",
+          "start": 1185.0,
+          "end": 1197.0,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": 0.039062172174453735,
+          "memory_margin": 0.04074066877365112,
+          "conflict": 0.11574066877365112
+        },
+        {
+          "i": 231,
+          "group": "RJ389425",
+          "fold": 2,
+          "id": "PILOT2-RJ389425-03",
+          "source": "D:\\ASMR\\RJ389425\\音声ファイル\\BGM有り(推奨)\\初来園ver\\01a_密着ラブラブ正常位ベロチューセックス&繋がったまま安眠移行_初来園ver.wav",
+          "start": 1212.0,
+          "end": 1227.0,
+          "duration": 15.0,
+          "y": 0,
+          "p5_keep_fraction": 0.45161290322582015,
+          "memory_score": -0.03752988576889038,
+          "memory_margin": -0.03585138916969299,
+          "conflict": -0.028593324653566017
+        }
+      ],
+      "both_keep": false,
+      "any_keep": false,
+      "max_conflict": 0.11574066877365112,
+      "second_conflict": -0.028593324653566017
+    },
+    "RJ426098": {
+      "query_candidates": [
+        {
+          "i": 239,
+          "group": "RJ426098",
+          "fold": 2,
+          "id": "U-b7c175f14459",
+          "source": "D:\\ASMR\\RJ426098\\01_mp3\\track01_また今日も来たんだぁ。クスクス♪.mp3",
+          "start": 362.516,
+          "end": 363.0,
+          "duration": 0.48399999999998045,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": 0.16849714517593384,
+          "memory_margin": 0.17017564177513123,
+          "conflict": 0.24517564177513124
+        },
+        {
+          "i": 245,
+          "group": "RJ426098",
+          "fold": 2,
+          "id": "CA1-05",
+          "source": "D:\\ASMR\\RJ426098\\01_mp3\\track02_教え子にハツジョーしちゃうダメせんせー♪.mp3",
+          "start": 423.871,
+          "end": 426.0,
+          "duration": 2.129000000000019,
+          "y": 0,
+          "p5_keep_fraction": 0.22726101910655253,
+          "memory_score": 0.07948455214500427,
+          "memory_margin": 0.08116304874420166,
+          "conflict": 0.12207389587821879
+        }
+      ],
+      "both_keep": false,
+      "any_keep": false,
+      "max_conflict": 0.24517564177513124,
+      "second_conflict": 0.12207389587821879
+    },
+    "幽灵妹": {
+      "query_candidates": [
+        {
+          "i": 326,
+          "group": "幽灵妹",
+          "fold": 4,
+          "id": "MACHINE-GHOST-FD-04",
+          "source": "D:\\ASMR\\幽灵妹\\23.12.11 ♥耳舐めASMR♥(最初少し無料)あまあま奥さんと抱き合って愛のモノづくり…♡ ear licking _귀 핥기_舔耳 (1).mp3",
+          "start": 2766.0,
+          "end": 2769.239,
+          "duration": 3.2390000000000327,
+          "y": 0,
+          "p5_keep_fraction": 0.014032606612937901,
+          "memory_score": -0.040392011404037476,
+          "memory_margin": -0.03279431164264679,
+          "conflict": 0.04010079736541251
+        },
+        {
+          "i": 341,
+          "group": "幽灵妹",
+          "fold": 4,
+          "id": "MACHINE-GHOST-HOLDOUT-12",
+          "source": "D:\\ASMR\\幽灵妹\\23.12.11 ♥耳舐めASMR♥(最初少し無料)あまあま奥さんと抱き合って愛のモノづくり…♡ ear licking _귀 핥기_舔耳 (1).mp3",
+          "start": 3285.0,
+          "end": 3297.0,
+          "duration": 12.0,
+          "y": 0,
+          "p5_keep_fraction": 0.0,
+          "memory_score": -0.09441611170768738,
+          "memory_margin": -0.08681841194629669,
+          "conflict": -0.011818411946296695
+        }
+      ],
+      "both_keep": false,
+      "any_keep": false,
+      "max_conflict": 0.04010079736541251,
+      "second_conflict": -0.011818411946296695
+    }
+  }
+}
