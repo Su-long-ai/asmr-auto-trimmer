@@ -1,0 +1,184 @@
+{
+  "schema": "asmr_nextgen_p15_m2d_to_openflam_teacher_predictability_v1",
+  "authority": "LABEL_FREE_OUTER_ALBUM_GROUP_HELDOUT_SCREEN",
+  "matched_rows": 246,
+  "groups": 22,
+  "student": "frozen existing 3840D M2D interval features -> train-only StandardScaler/PCA128 -> Ridge",
+  "teacher": "OpenFLAM local basic 1536D -> train-only StandardScaler/PCA; no KEEP/DELETE labels used",
+  "dims": {
+    "8": {
+      "fold_r2_mean": 0.4735607263186177,
+      "fold_r2_median": 0.4982348259578748,
+      "component_corr_mean": 0.685912558150048,
+      "component_corr_median_of_folds": 0.7109421380216192
+    },
+    "16": {
+      "fold_r2_mean": 0.45320690910443495,
+      "fold_r2_median": 0.44514257974463234,
+      "component_corr_mean": 0.6079820059250588,
+      "component_corr_median_of_folds": 0.6540890148174354
+    },
+    "32": {
+      "fold_r2_mean": 0.4129594382008685,
+      "fold_r2_median": 0.4059785670921874,
+      "component_corr_mean": 0.4909060164066531,
+      "component_corr_median_of_folds": 0.5011369887434357
+    }
+  },
+  "folds": [
+    {
+      "fold": 0,
+      "held_groups": [
+        "RJ278165",
+        "RJ285228",
+        "RJ293049",
+        "RJ352004"
+      ],
+      "teacher_explained_32": 0.621566891670227,
+      "dims": {
+        "8": {
+          "alpha": 100.0,
+          "held_r2_global": 0.531378913198195,
+          "held_component_corr_mean": 0.6836740363054553,
+          "held_component_corr_median": 0.7368662318654298
+        },
+        "16": {
+          "alpha": 100.0,
+          "held_r2_global": 0.5144009328190479,
+          "held_component_corr_mean": 0.6307947204023523,
+          "held_component_corr_median": 0.6580532881064804
+        },
+        "32": {
+          "alpha": 100.0,
+          "held_r2_global": 0.4718128761904462,
+          "held_component_corr_mean": 0.4929016761730094,
+          "held_component_corr_median": 0.46901955470176926
+        }
+      }
+    },
+    {
+      "fold": 1,
+      "held_groups": [
+        "RJ256636",
+        "RJ375969",
+        "RJ426098"
+      ],
+      "teacher_explained_32": 0.627212405204773,
+      "dims": {
+        "8": {
+          "alpha": 100.0,
+          "held_r2_global": 0.36976330866484897,
+          "held_component_corr_mean": 0.6147990481476404,
+          "held_component_corr_median": 0.6642829062889734
+        },
+        "16": {
+          "alpha": 100.0,
+          "held_r2_global": 0.37596254892261305,
+          "held_component_corr_mean": 0.5580373518703813,
+          "held_component_corr_median": 0.6540890148174354
+        },
+        "32": {
+          "alpha": 100.0,
+          "held_r2_global": 0.3276352873634295,
+          "held_component_corr_mean": 0.4346790863650239,
+          "held_component_corr_median": 0.39706531270932205
+        }
+      }
+    },
+    {
+      "fold": 2,
+      "held_groups": [
+        "RJ01013900",
+        "RJ250582",
+        "RJ259152",
+        "RJ307073",
+        "幽灵妹"
+      ],
+      "teacher_explained_32": 0.6225423812866211,
+      "dims": {
+        "8": {
+          "alpha": 100.0,
+          "held_r2_global": 0.5404937008035042,
+          "held_component_corr_mean": 0.6652469871030322,
+          "held_component_corr_median": 0.6692127529233063
+        },
+        "16": {
+          "alpha": 100.0,
+          "held_r2_global": 0.5175440809123916,
+          "held_component_corr_mean": 0.6014116046870472,
+          "held_component_corr_median": 0.6340912702698703
+        },
+        "32": {
+          "alpha": 100.0,
+          "held_r2_global": 0.47916494857739045,
+          "held_component_corr_mean": 0.4939695282294712,
+          "held_component_corr_median": 0.5047596027744983
+        }
+      }
+    },
+    {
+      "fold": 3,
+      "held_groups": [
+        "RJ01060532",
+        "RJ185287",
+        "RJ273657",
+        "RJ300651",
+        "RJ377583"
+      ],
+      "teacher_explained_32": 0.6214007139205933,
+      "dims": {
+        "8": {
+          "alpha": 100.0,
+          "held_r2_global": 0.42793288296866494,
+          "held_component_corr_mean": 0.7113416050231874,
+          "held_component_corr_median": 0.7109421380216192
+        },
+        "16": {
+          "alpha": 100.0,
+          "held_r2_global": 0.41298440312348994,
+          "held_component_corr_mean": 0.6180107747398011,
+          "held_component_corr_median": 0.5773276923572805
+        },
+        "32": {
+          "alpha": 100.0,
+          "held_r2_global": 0.38020551178088946,
+          "held_component_corr_mean": 0.49980974312621873,
+          "held_component_corr_median": 0.5011369887434357
+        }
+      }
+    },
+    {
+      "fold": 4,
+      "held_groups": [
+        "RJ01562477",
+        "RJ277473",
+        "RJ297281",
+        "RJ343489",
+        "RJ389425"
+      ],
+      "teacher_explained_32": 0.6318094730377197,
+      "dims": {
+        "8": {
+          "alpha": 100.0,
+          "held_r2_global": 0.4982348259578748,
+          "held_component_corr_mean": 0.7545011141709249,
+          "held_component_corr_median": 0.7687805770537257
+        },
+        "16": {
+          "alpha": 100.0,
+          "held_r2_global": 0.44514257974463234,
+          "held_component_corr_mean": 0.6316555779257121,
+          "held_component_corr_median": 0.7081967108711384
+        },
+        "32": {
+          "alpha": 100.0,
+          "held_r2_global": 0.4059785670921874,
+          "held_component_corr_mean": 0.5331700481395427,
+          "held_component_corr_median": 0.5643105989671755
+        }
+      }
+    }
+  ],
+  "elapsed_s": 1.8359558582305908,
+  "next_gate": "Only if teacher axes have meaningful positive heldout predictability; then test distilled teacher coordinates as a P5 residual feature under nested album-heldout classification."
+}

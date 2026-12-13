@@ -1,0 +1,62 @@
+{
+  "schema": "asmr_nextgen_p15_status_v1",
+  "decision": "OPENFLAM_TEACHER_DISTILLATION_FROM_CURRENT_3840D_M2D_SUMMARY_REJECTED",
+  "production_change": false,
+  "baseline_release": "v0.7.5",
+  "input_scope": "246 exact-12 rows aligned between existing M2D interval dataset and OpenFLAM, all 22 groups; current RJ343 A/B labels excluded from fitting/model selection.",
+  "teacher_predictability": {
+    "label_free_m2d_to_openflam_pca8": {
+      "heldout_r2_mean": 0.4735607263186177,
+      "component_corr_mean": 0.685912558150048
+    },
+    "interpretation": "OpenFLAM general semantic axes are partly present in M2D, so distillation is not impossible in principle."
+  },
+  "experiments": {
+    "top_teacher_pca_axes": {
+      "decision": "REJECT",
+      "distilled8_accuracy": 0.7886178861788617,
+      "distilled8_keep": 0.7954545454545454,
+      "distilled8_delete": 0.7848101265822784,
+      "true_teacher8_accuracy": 0.8292682926829268,
+      "reason": "High-variance teacher directions are not the preference-relevant directions."
+    },
+    "teacher_preference_residual": {
+      "decision": "REJECT",
+      "teacher_upper_bound_accuracy": 0.8658536585365854,
+      "teacher_keep": 0.9318181818181818,
+      "teacher_delete": 0.8291139240506329,
+      "student_accuracy": 0.8211382113821138,
+      "student_keep": 0.8522727272727273,
+      "student_delete": 0.8037974683544303,
+      "reason": "Scalar teacher correction is not safely recoverable from current summary with linear Ridge."
+    },
+    "crossmodal_pls_shared_semantics": {
+      "decision": "REJECT",
+      "best_pls4": {
+        "accuracy": 0.8658536585365854,
+        "keep": 0.9204545454545454,
+        "delete": 0.8354430379746836,
+        "worst_keep_quartile": 0.8213333333333332
+      },
+      "same_dim_m2d_pca4": {
+        "accuracy": 0.8780487804878049,
+        "keep": 0.9204545454545454,
+        "delete": 0.8544303797468354,
+        "worst_keep_quartile": 0.7793333333333333
+      },
+      "p5_on_246": {
+        "accuracy": 0.8495934959349594,
+        "keep": 0.9318181818181818,
+        "delete": 0.8037974683544303
+      },
+      "reason": "PLS does not beat the same-dimensional M2D-PCA control and still lowers KEEP versus P5. Cross-modal shared directions show no deployable teacher advantage."
+    }
+  },
+  "verdict": "OpenFLAM has real complementary interval-level information, but the specific discriminative signal that helped P14 is not robustly recoverable from the current 3840D M2D interval summary. Stop adding heads, PLS/CCA variants, or scalar residual regressors over this summary.",
+  "human_labels": "No additional judgments requested.",
+  "next": {
+    "phase": "P16",
+    "direction": "Inspect and reuse existing M2D pre-last / temporal-token features. Run a label-free album-heldout teacher-predictability screen against OpenFLAM temporal embeddings before any preference classifier. Only continue if temporal tokens materially exceed the 3840D-summary teacher predictability baseline.",
+    "promotion_gate": "First gate is teacher transfer only; no KEEP/DELETE optimization. If it fails, do not train another preference head."
+  }
+}

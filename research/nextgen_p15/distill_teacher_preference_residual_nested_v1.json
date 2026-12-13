@@ -1,0 +1,382 @@
+{
+  "schema": "asmr_nextgen_p15_distill_teacher_preference_residual_nested_v1",
+  "authority": "OUTER_ALBUM_FOLD_HELDOUT; TEACHER_HEAD_AND_STUDENT_LAMBDA_SELECTED_TRAIN_ONLY; STUDENT_CROSSFIT_TARGET_IS_TEACHER_OOF_RESIDUAL",
+  "matched_rows": 246,
+  "p5": {
+    "accuracy": 0.8495934959349594,
+    "keep_recall": 0.9318181818181818,
+    "delete_recall": 0.8037974683544303,
+    "tp": 82,
+    "tn": 127,
+    "fp": 31,
+    "fn": 6
+  },
+  "teacher_upper_bound": {
+    "accuracy": 0.8658536585365854,
+    "keep_recall": 0.9318181818181818,
+    "delete_recall": 0.8291139240506329,
+    "tp": 82,
+    "tn": 131,
+    "fp": 27,
+    "fn": 6
+  },
+  "student": {
+    "accuracy": 0.8211382113821138,
+    "keep_recall": 0.8409090909090909,
+    "delete_recall": 0.810126582278481,
+    "tp": 74,
+    "tn": 128,
+    "fp": 30,
+    "fn": 14
+  },
+  "student_delta": {
+    "accuracy": -0.028455284552845517,
+    "keep_recall": -0.09090909090909083,
+    "delete_recall": 0.006329113924050667
+  },
+  "folds": [
+    {
+      "fold": 0,
+      "held_groups": [
+        "RJ300651"
+      ],
+      "keep_floor_train": 0.927710843373494,
+      "teacher": {
+        "pca": 8,
+        "C": 0.03,
+        "lambda": 0.75,
+        "train": {
+          "accuracy": 0.8675213675213675,
+          "keep_recall": 0.927710843373494,
+          "delete_recall": 0.8344370860927153,
+          "tp": 77,
+          "tn": 126,
+          "fp": 25,
+          "fn": 6
+        },
+        "held": {
+          "accuracy": 0.8333333333333334,
+          "keep_recall": 1.0,
+          "delete_recall": 0.7142857142857143,
+          "tp": 5,
+          "tn": 5,
+          "fp": 2,
+          "fn": 0
+        }
+      },
+      "student": {
+        "ridge_alpha": 100.0,
+        "train_residual_mse": 2.379314303715173,
+        "train_residual_corr": 0.22931935466464337,
+        "held_residual_r2": 0.7340421490906315,
+        "held_residual_corr": 0.8692417496416304,
+        "lambda": 2.0,
+        "train": {
+          "accuracy": 0.8632478632478633,
+          "keep_recall": 0.9397590361445783,
+          "delete_recall": 0.8211920529801324,
+          "tp": 78,
+          "tn": 124,
+          "fp": 27,
+          "fn": 5
+        },
+        "held": {
+          "accuracy": 0.8333333333333334,
+          "keep_recall": 0.8,
+          "delete_recall": 0.8571428571428571,
+          "tp": 4,
+          "tn": 6,
+          "fp": 1,
+          "fn": 1
+        }
+      },
+      "p5_held": {
+        "accuracy": 0.8333333333333334,
+        "keep_recall": 1.0,
+        "delete_recall": 0.7142857142857143,
+        "tp": 5,
+        "tn": 5,
+        "fp": 2,
+        "fn": 0
+      }
+    },
+    {
+      "fold": 1,
+      "held_groups": [
+        "RJ250582",
+        "RJ273657",
+        "RJ307073"
+      ],
+      "keep_floor_train": 0.925,
+      "teacher": {
+        "pca": 16,
+        "C": 0.01,
+        "lambda": 1.0,
+        "train": {
+          "accuracy": 0.8733624454148472,
+          "keep_recall": 0.925,
+          "delete_recall": 0.8456375838926175,
+          "tp": 74,
+          "tn": 126,
+          "fp": 23,
+          "fn": 6
+        },
+        "held": {
+          "accuracy": 0.7647058823529411,
+          "keep_recall": 1.0,
+          "delete_recall": 0.5555555555555556,
+          "tp": 8,
+          "tn": 5,
+          "fp": 4,
+          "fn": 0
+        }
+      },
+      "student": {
+        "ridge_alpha": 100.0,
+        "train_residual_mse": 3.5175118348094125,
+        "train_residual_corr": 0.2519493383721376,
+        "held_residual_r2": 0.7597067560964283,
+        "held_residual_corr": 0.9542164868479869,
+        "lambda": 2.0,
+        "train": {
+          "accuracy": 0.868995633187773,
+          "keep_recall": 0.9625,
+          "delete_recall": 0.8187919463087249,
+          "tp": 77,
+          "tn": 122,
+          "fp": 27,
+          "fn": 3
+        },
+        "held": {
+          "accuracy": 0.6470588235294118,
+          "keep_recall": 1.0,
+          "delete_recall": 0.3333333333333333,
+          "tp": 8,
+          "tn": 3,
+          "fp": 6,
+          "fn": 0
+        }
+      },
+      "p5_held": {
+        "accuracy": 0.7647058823529411,
+        "keep_recall": 1.0,
+        "delete_recall": 0.5555555555555556,
+        "tp": 8,
+        "tn": 5,
+        "fp": 4,
+        "fn": 0
+      }
+    },
+    {
+      "fold": 2,
+      "held_groups": [
+        "RJ01562477",
+        "RJ259152",
+        "RJ343489",
+        "RJ352004",
+        "RJ389425",
+        "RJ426098"
+      ],
+      "keep_floor_train": 0.9347826086956522,
+      "teacher": {
+        "pca": 8,
+        "C": 0.3,
+        "lambda": 0.3,
+        "train": {
+          "accuracy": 0.877906976744186,
+          "keep_recall": 0.9347826086956522,
+          "delete_recall": 0.8571428571428571,
+          "tp": 43,
+          "tn": 108,
+          "fp": 18,
+          "fn": 3
+        },
+        "held": {
+          "accuracy": 0.8648648648648649,
+          "keep_recall": 0.9285714285714286,
+          "delete_recall": 0.78125,
+          "tp": 39,
+          "tn": 25,
+          "fp": 7,
+          "fn": 3
+        }
+      },
+      "student": {
+        "ridge_alpha": 100.0,
+        "train_residual_mse": 1.5509551612214558,
+        "train_residual_corr": 0.1272422780025331,
+        "held_residual_r2": 0.657993012408642,
+        "held_residual_corr": 0.7811550021040992,
+        "lambda": 0.75,
+        "train": {
+          "accuracy": 0.872093023255814,
+          "keep_recall": 0.9347826086956522,
+          "delete_recall": 0.8492063492063492,
+          "tp": 43,
+          "tn": 107,
+          "fp": 19,
+          "fn": 3
+        },
+        "held": {
+          "accuracy": 0.7837837837837838,
+          "keep_recall": 0.7619047619047619,
+          "delete_recall": 0.8125,
+          "tp": 32,
+          "tn": 26,
+          "fp": 6,
+          "fn": 10
+        }
+      },
+      "p5_held": {
+        "accuracy": 0.8513513513513513,
+        "keep_recall": 0.9285714285714286,
+        "delete_recall": 0.75,
+        "tp": 39,
+        "tn": 24,
+        "fp": 8,
+        "fn": 3
+      }
+    },
+    {
+      "fold": 3,
+      "held_groups": [
+        "RJ01013900",
+        "RJ01060532",
+        "RJ277473",
+        "RJ285228",
+        "RJ297281",
+        "RJ375969"
+      ],
+      "keep_floor_train": 0.948051948051948,
+      "teacher": {
+        "pca": 8,
+        "C": 0.3,
+        "lambda": 0.5,
+        "train": {
+          "accuracy": 0.8538011695906432,
+          "keep_recall": 0.948051948051948,
+          "delete_recall": 0.776595744680851,
+          "tp": 73,
+          "tn": 73,
+          "fp": 21,
+          "fn": 4
+        },
+        "held": {
+          "accuracy": 0.8933333333333333,
+          "keep_recall": 0.8181818181818182,
+          "delete_recall": 0.90625,
+          "tp": 9,
+          "tn": 58,
+          "fp": 6,
+          "fn": 2
+        }
+      },
+      "student": {
+        "ridge_alpha": 100.0,
+        "train_residual_mse": 1.265078699968913,
+        "train_residual_corr": 0.01875692562826438,
+        "held_residual_r2": 0.5207529570746616,
+        "held_residual_corr": 0.6112122044479955,
+        "lambda": 0.3,
+        "train": {
+          "accuracy": 0.8538011695906432,
+          "keep_recall": 0.948051948051948,
+          "delete_recall": 0.776595744680851,
+          "tp": 73,
+          "tn": 73,
+          "fp": 21,
+          "fn": 4
+        },
+        "held": {
+          "accuracy": 0.88,
+          "keep_recall": 0.8181818181818182,
+          "delete_recall": 0.890625,
+          "tp": 9,
+          "tn": 57,
+          "fp": 7,
+          "fn": 2
+        }
+      },
+      "p5_held": {
+        "accuracy": 0.88,
+        "keep_recall": 0.8181818181818182,
+        "delete_recall": 0.890625,
+        "tp": 9,
+        "tn": 57,
+        "fp": 7,
+        "fn": 2
+      }
+    },
+    {
+      "fold": 4,
+      "held_groups": [
+        "RJ185287",
+        "RJ256636",
+        "RJ278165",
+        "RJ293049",
+        "RJ377583",
+        "幽灵妹"
+      ],
+      "keep_floor_train": 0.9242424242424242,
+      "teacher": {
+        "pca": 8,
+        "C": 0.03,
+        "lambda": 0.75,
+        "train": {
+          "accuracy": 0.8651685393258427,
+          "keep_recall": 0.9242424242424242,
+          "delete_recall": 0.8303571428571429,
+          "tp": 61,
+          "tn": 93,
+          "fp": 19,
+          "fn": 5
+        },
+        "held": {
+          "accuracy": 0.8676470588235294,
+          "keep_recall": 0.9545454545454546,
+          "delete_recall": 0.8260869565217391,
+          "tp": 21,
+          "tn": 38,
+          "fp": 8,
+          "fn": 1
+        }
+      },
+      "student": {
+        "ridge_alpha": 100.0,
+        "train_residual_mse": 3.0516111942873327,
+        "train_residual_corr": 0.008143023431125669,
+        "held_residual_r2": 0.7244442872302772,
+        "held_residual_corr": 0.8933928008333603,
+        "lambda": 0.0,
+        "train": {
+          "accuracy": 0.8539325842696629,
+          "keep_recall": 0.9242424242424242,
+          "delete_recall": 0.8125,
+          "tp": 61,
+          "tn": 91,
+          "fp": 21,
+          "fn": 5
+        },
+        "held": {
+          "accuracy": 0.8382352941176471,
+          "keep_recall": 0.9545454545454546,
+          "delete_recall": 0.782608695652174,
+          "tp": 21,
+          "tn": 36,
+          "fp": 10,
+          "fn": 1
+        }
+      },
+      "p5_held": {
+        "accuracy": 0.8382352941176471,
+        "keep_recall": 0.9545454545454546,
+        "delete_recall": 0.782608695652174,
+        "tp": 21,
+        "tn": 36,
+        "fp": 10,
+        "fn": 1
+      }
+    }
+  ],
+  "elapsed_s": 13.913226842880249
+}
