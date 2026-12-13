@@ -1,0 +1,30 @@
+{
+  "schema": "asmr_nextgen_p7_status_v1",
+  "production_change": false,
+  "production_baseline": {
+    "version": "v0.7.5",
+    "accuracy": 0.8651410841430189,
+    "keep_recall": 0.9122145405663826,
+    "delete_recall": 0.8171963630439396
+  },
+  "findings": [
+    {
+      "name": "domain_adversarial_adapter",
+      "verdict": "REJECT",
+      "evidence": "Gradient-reversal album-identity removal on 3136 unlabeled cached windows failed strict heldout fixed-DP. Best tested fixed-DP accuracy 82.77%, far below P5 86.51%; global album removal discarded useful content signal."
+    },
+    {
+      "name": "cross_album_supervised_contrastive_adapter",
+      "verdict": "REJECT",
+      "evidence": "Same-label cross-album SupCon in a 64d adapter over frozen 3840d M2D features failed strict heldout fixed-DP. Best tested accuracy 83.07%, KEEP 87.17%, both below P5."
+    }
+  ],
+  "decision": "FROZEN_FEATURE_ADAPTER_SPACE_REJECTED",
+  "next_experiment": {
+    "name": "last_block_lora_domain_adaptation",
+    "rationale": "Move adaptation inside the M2D backbone while preserving the first 11 transformer blocks. Production 3840d features are the 5 frequency-patch stacks of final 768d ViT patch embeddings.",
+    "trainable_scope": "LoRA only on transformer block 12 qkv/proj/MLP plus a small preference head; base weights frozen.",
+    "screen": "strict existing album folds on pure in-label 2s crops; only if it beats the head-only frozen-block control will full-track fixed-DP be run.",
+    "human_labels": 0
+  }
+}
