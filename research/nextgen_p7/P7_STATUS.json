@@ -17,14 +17,25 @@
       "name": "cross_album_supervised_contrastive_adapter",
       "verdict": "REJECT",
       "evidence": "Same-label cross-album SupCon in a 64d adapter over frozen 3840d M2D features failed strict heldout fixed-DP. Best tested accuracy 83.07%, KEEP 87.17%, both below P5."
+    },
+    {
+      "name": "lastblock_joint_lora",
+      "verdict": "REJECT",
+      "evidence": "Strict 5-fold unseen-album 2s crop screen: head-only 81.03% / KEEP 87.50% / DELETE 76.74%; rank4 79.76 / 78.86 / 80.36; rank8 79.95 / 78.18 / 81.12. Joint head+LoRA shifted toward over-delete and materially damaged key weak albums."
+    },
+    {
+      "name": "lastblock_residual_lora",
+      "verdict": "REJECT_NO_GENERALIZATION_GAIN",
+      "evidence": "With fold-specific head frozen, zero-init rank4 LoRA only, and cosine feature anchor, the most conservative config exactly matched head-only overall 81.03% / KEEP 87.50% / DELETE 76.74% while slightly worsening album-equal metrics; stronger configs reduced KEEP. No qualification for full-track DP."
     }
   ],
-  "decision": "FROZEN_FEATURE_ADAPTER_SPACE_REJECTED",
+  "decision": "SUPERVISED_LASTBLOCK_ADAPTATION_REJECTED",
   "next_experiment": {
-    "name": "last_block_lora_domain_adaptation",
-    "rationale": "Move adaptation inside the M2D backbone while preserving the first 11 transformer blocks. Production 3840d features are the 5 frequency-patch stacks of final 768d ViT patch embeddings.",
-    "trainable_scope": "LoRA only on transformer block 12 qkv/proj/MLP plus a small preference head; base weights frozen.",
-    "screen": "strict existing album folds on pure in-label 2s crops; only if it beats the head-only frozen-block control will full-track fixed-DP be run.",
+    "phase": "P8",
+    "name": "unlabeled_m2d_domain_adaptive_pretraining",
+    "goal": "continue M2D masked-model self-supervised pretraining on unlabeled ASMR audio, then freeze the adapted backbone and re-evaluate preference heads; avoid KEEP/DELETE gradients modifying the backbone",
+    "first_step": "inspect upstream M2D pretraining/resume path and checkpoint compatibility; run a tiny ASMR DAPT smoke before any broad training",
+    "promotion_gate": "adapted frozen representation must improve strict album-heldout preference evaluation first; full-track fixed-DP only after that",
     "human_labels": 0
   }
 }
