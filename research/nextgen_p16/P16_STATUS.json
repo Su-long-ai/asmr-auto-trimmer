@@ -1,0 +1,30 @@
+{
+  "schema": "asmr_nextgen_p16_status_v1",
+  "decision": "M2D_PRELAST_TEMPORAL_TOKEN_ROUTE_REJECTED",
+  "production_change": false,
+  "baseline_release": "v0.7.5",
+  "scope": "246 exact-12 rows, 22 groups, label-free teacher-predictability only",
+  "same_fold_summary3840": {
+    "r2_mean": 0.5235356095916475,
+    "corr_mean": 0.6769926752684576
+  },
+  "simple_prelast": {
+    "cls_r2": 0.3640389406381656,
+    "patchmean_r2": 0.4254546185987679,
+    "cls_patch_r2": 0.37515119020398824,
+    "patch_moments_r2": 0.43049066745346753
+  },
+  "structured_time": {
+    "time16_r2": 0.4455105809273017,
+    "time16_corr": 0.5551043821868665,
+    "time32_r2": 0.4479234568870944,
+    "time32_corr": 0.5621024584167357
+  },
+  "verdict": "Pre-last temporal tokens, including frequency-pooled absolute-time structured token sequences, do not exceed the current 3840D M2D summary in cross-album OpenFLAM teacher predictability. Do not train another preference head on these token summaries.",
+  "human_labels": "No additional judgments requested.",
+  "next": {
+    "phase": "P17",
+    "direction": "Exploit the already extracted 3380 unlabeled OpenFLAM candidate-band windows as a much larger teacher corpus. Extract aligned M2D window features with the existing frozen runtime and re-test teacher predictability/distillation across album groups. This isolates data scarcity from backbone insufficiency before considering a new student backbone.",
+    "gate": "No KEEP/DELETE labels in first screen. Must materially exceed the 246-row teacher-predictability baseline before any preference evaluation."
+  }
+}

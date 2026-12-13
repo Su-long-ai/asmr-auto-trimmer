@@ -1,0 +1,92 @@
+{
+  "schema": "asmr_nextgen_p17_status_v1",
+  "decision": "LARGE_UNLABELED_STUDENT_PASSES_EXACT12_BUT_FAILS_STRICT_FULLTRACK_PROMOTION",
+  "production_change": false,
+  "baseline_release": "v0.7.5",
+  "unlabeled_scaling": {
+    "paired_windows": 3380,
+    "groups": 21,
+    "r2_256": 0.4308269885075198,
+    "r2_512": 0.5851401793359169,
+    "r2_1024": 0.6299270307179794,
+    "r2_2048": 0.6553489970537036,
+    "r2_all": 0.6671344057057988,
+    "corr_all": 0.7424566057848494
+  },
+  "exact12_groupbalanced_student": {
+    "accuracy": 0.8685258964143426,
+    "keep_recall": 0.9565217391304348,
+    "delete_recall": 0.8176100628930818,
+    "album_equal_accuracy": 0.8758559622195986,
+    "album_equal_keep_recall": 0.9280000000000002,
+    "album_equal_delete_recall": 0.7961363636363636,
+    "worst_keep_quartile_recall": 0.712,
+    "keep_groups_below_0_80": 2
+  },
+  "p5_exact12": {
+    "accuracy": 0.848605577689243,
+    "keep_recall": 0.9239130434782609,
+    "delete_recall": 0.8050314465408805,
+    "album_equal_keep_recall": 0.9115,
+    "worst_keep_quartile_recall": 0.646
+  },
+  "m2d_pca8_control": {
+    "accuracy": 0.8685258964143426,
+    "keep_recall": 0.9130434782608695,
+    "delete_recall": 0.8427672955974843,
+    "album_equal_keep_recall": 0.8989999999999998,
+    "worst_keep_quartile_recall": 0.596
+  },
+  "true_teacher8_upper_bound": {
+    "accuracy": 0.8605577689243028,
+    "keep_recall": 0.9347826086956522,
+    "delete_recall": 0.8176100628930818,
+    "album_equal_keep_recall": 0.9239999999999998,
+    "worst_keep_quartile_recall": 0.696
+  },
+  "interpretation": "Equal-per-album unlabeled distillation removes the student tail failure: aggregate accuracy ties the stronger M2D-PCA control while KEEP, album-equal KEEP, and worst-quartile KEEP are substantially safer. It also exceeds the true-teacher PCA8 benchmark on KEEP, consistent with useful regularization. This is exact-12 evidence only, not a production result.",
+  "next": {
+    "phase": "P18",
+    "direction": "Broaden unlabeled teacher coverage across all 91 exact sources / 22 groups with uniform full-track sampling, especially outside the P5 KEEP candidate band. Reuse OpenFLAM offline + frozen M2D caches, group/region-balance the distillation, then repeat label-free transfer before exact/full-track preference tests.",
+    "rule": "No more lambda/gating tweaks on the narrow candidate-band corpus."
+  },
+  "fulltrack": {
+    "ungated": {
+      "accuracy": 0.848605577689243,
+      "keep_recall": 0.9021739130434783,
+      "delete_recall": 0.8176100628930818,
+      "album_equal_keep": 0.8915,
+      "worst_keep_quartile": 0.566,
+      "fixes": 2,
+      "harms": 2,
+      "failure_group": "RJ375969"
+    },
+    "support_gated_to_teacher_domain": {
+      "accuracy": 0.848605577689243,
+      "keep_recall": 0.9021739130434783,
+      "delete_recall": 0.8176100628930818,
+      "album_equal_keep": 0.8915,
+      "worst_keep_quartile": 0.566,
+      "fixes": 2,
+      "harms": 2,
+      "failure_group": "RJ375969"
+    },
+    "p5": {
+      "accuracy": 0.848605577689243,
+      "keep_recall": 0.9239130434782609,
+      "delete_recall": 0.8050314465408805,
+      "album_equal_keep": 0.9115,
+      "worst_keep_quartile": 0.646
+    },
+    "fold_selection": {
+      "0": 0.0,
+      "1": 0.3,
+      "2": 0.0,
+      "3": 0.0,
+      "4_ungated": 0.0,
+      "4_support_gated": 0.2
+    },
+    "independent_AB": "A remains KEEP and B remains DELETE under strict cross-fitted global DP; interval-level A correction does not survive current full-track integration.",
+    "verdict": "Do not promote. Exact-12 student gains are real but current paired teacher corpus is too narrow for stable full-track calibration; one unseen album can be over-tightened badly."
+  }
+}
