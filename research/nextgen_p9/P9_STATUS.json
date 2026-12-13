@@ -1,0 +1,36 @@
+{
+  "schema": "asmr_nextgen_p9_status_v1",
+  "decision": "BEATS_STRONG_REJECTED",
+  "production_change": false,
+  "candidate": "BEATs_strong_1",
+  "protocol": "251 exact-12 truth rows; 22 album groups; nested album-group CV; frozen representation; StandardScaler + L2 logistic; P5 same-row comparator",
+  "candidate_metrics": {
+    "accuracy": 0.8247011952191236,
+    "keep_recall": 0.9021739130434783,
+    "delete_recall": 0.779874213836478,
+    "auc": 0.9114711512168444,
+    "album_equal_accuracy": 0.8269219862134303,
+    "album_equal_keep_recall": 0.7783333333333333,
+    "album_equal_delete_recall": 0.7435173160173161,
+    "worst_keep_quartile_recall": 0.21333333333333332
+  },
+  "p5_same_rows": {
+    "accuracy": 0.848605577689243,
+    "keep_recall": 0.9239130434782609,
+    "delete_recall": 0.8050314465408805,
+    "album_equal_accuracy": 0.8507992453179619,
+    "album_equal_keep_recall": 0.9115,
+    "album_equal_delete_recall": 0.784150432900433,
+    "worst_keep_quartile_recall": 0.646
+  },
+  "tail_evidence": "Heldout fold containing RJ278165/RJ375969 reached only 58.33% KEEP; fold containing RJ377583 reached 50% KEEP. BEATs does not solve weak-album overdelete.",
+  "direct_rescue": {
+    "p5_delete_pool": 135,
+    "p5_false_negative_keep": 7,
+    "true_delete": 128,
+    "zero_harm_rescue": false,
+    "best_nontrivial": "threshold 0.71-0.72 fixes 1 KEEP but harms 2 DELETE (net -1); every threshold that fixes anything has negative net"
+  },
+  "verdict": "Reject BEATs Strong as replacement and direct rescue. Do not alter production v0.7.5.",
+  "next": "Run one final strict screen for ASiT-Strong, the remaining materially different strong pretrained representation already supported by the local PretrainedSED stack."
+}
