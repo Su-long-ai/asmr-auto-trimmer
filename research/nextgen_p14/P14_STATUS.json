@@ -1,0 +1,90 @@
+{
+  "schema": "asmr_nextgen_p14_status_v1",
+  "decision": "OPENFLAM_TEACHER_HAS_COMPLEMENTARY_SIGNAL_BUT_DIRECT_FULLTRACK_FUSION_REJECTED",
+  "production_change": false,
+  "baseline_release": "v0.7.5",
+  "motivation": "P11 found a real P5 false keep that lives inside a KEEP-like M2D neighborhood. Fixed event vocabularies and local hard-negative objectives failed; P14 tests a genuinely different frame-wise audio-language representation as an offline teacher.",
+  "teacher": {
+    "name": "OpenFLAM v1-base",
+    "role": "offline research teacher only",
+    "product_dependency": false,
+    "checkpoint_policy": "external research only; no weights committed",
+    "license_note": "non-commercial/research constraints prevent direct product dependency"
+  },
+  "exact12_nested5": {
+    "p5_accuracy": 0.848605577689243,
+    "p5_keep_recall": 0.9239130434782609,
+    "p5_delete_recall": 0.8050314465408805,
+    "best_p5_plus_openflam_accuracy": 0.8565737051792829,
+    "best_keep_recall": 0.9239130434782609,
+    "best_delete_recall": 0.8176100628930818,
+    "verdict": "positive complementary semantic signal"
+  },
+  "exact12_leave_one_album": {
+    "candidate_accuracy": 0.8605577689243028,
+    "candidate_keep_recall": 0.9239130434782609,
+    "candidate_delete_recall": 0.8238993710691824,
+    "p5_accuracy": 0.848605577689243,
+    "p5_keep_recall": 0.9239130434782609,
+    "p5_delete_recall": 0.8050314465408805,
+    "disagreements": 5,
+    "fixes": 4,
+    "harms": 1,
+    "album_bootstrap_p_delta_gt0": 0.8736,
+    "ci95_crosses_zero": true
+  },
+  "independent_new_AB": {
+    "human_truth": {
+      "A": "DELETE",
+      "B": "DELETE"
+    },
+    "frozen_old251_head": {
+      "A": "DELETE",
+      "B": "DELETE"
+    },
+    "leave_all_RJ343_out_head": {
+      "A": "DELETE",
+      "B": "DELETE"
+    },
+    "note": "Current A/B labels were not used for teacher model selection or fitting."
+  },
+  "fulltrack_screens": {
+    "hard_10s_cut": {
+      "decision": "REJECT",
+      "accuracy_delta": -0.003984063745019917,
+      "keep_delta": -0.06521739130434778,
+      "delete_delta": 0.03144654088050314,
+      "fixes": 5,
+      "harms": 6
+    },
+    "stride10_soft_residual_dp": {
+      "decision": "REJECT",
+      "outer_folds_selecting_lambda_zero": 5,
+      "outer_folds": 5,
+      "final_delta": 0.0
+    },
+    "stride5_soft_residual_dp": {
+      "decision": "REJECT",
+      "outer_folds_selecting_lambda_zero": 5,
+      "outer_folds": 5,
+      "final_delta": 0.0
+    }
+  },
+  "performance_research": {
+    "candidate_band": "frozen P5 KEEP +/-10s only",
+    "full_source_hours": 31.3229,
+    "candidate_band_hours_approx": 4.8986,
+    "stride10_windows": 1812,
+    "stride5_windows": 3380,
+    "fast_seek_validation": "WAV/FLAC exact; MP3 waveform corr >=0.999832; OpenFLAM embedding frame cosine mean 0.997585",
+    "batch32_inference_s": 5.29,
+    "stride5_extract_after_model_load_s": 120.6,
+    "stride5_failures": 0
+  },
+  "verdict": "OpenFLAM contains useful fine-grained semantic information that P5/M2D lacks, including on a newly adjudicated independent false keep, but direct full-track fusion cannot preserve KEEP under strict held-out selection. Do not ship or directly fuse OpenFLAM. Preserve the signal only as a teacher candidate.",
+  "human_labels": "No additional judgments requested.",
+  "next": {
+    "phase": "P15",
+    "direction": "Teacher distillation / representation transfer: predict low-dimensional OpenFLAM semantic residual or embedding components from existing M2D features using train groups only, then test whether the distilled signal improves frozen P5 under album-heldout evaluation without OpenFLAM at runtime. Do not use global SupCon/class-collapse objectives already rejected in P7."
+  }
+}

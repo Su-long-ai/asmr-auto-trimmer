@@ -1,0 +1,36 @@
+{
+  "schema": "asmr_nextgen_p14_RJ343_AB_openflam_frozenhead_holdout_v1",
+  "authority": "FROZEN_ON_OLD_251_BEFORE_READING_AB_LABELS",
+  "model_selection": {
+    "pca": 8,
+    "C": 0.01,
+    "threshold": 0.5149999999999999,
+    "cv_metrics": {
+      "accuracy": 0.8685258964143426,
+      "keep_recall": 0.9239130434782609,
+      "delete_recall": 0.8364779874213837
+    },
+    "cv_auc": 0.9105140825813508
+  },
+  "clips": [
+    {
+      "clip": "A",
+      "start_s": 1434.967741935484,
+      "end_s": 1446.967741935484,
+      "p5_keep_fraction": 0.5403225806415245,
+      "frozen_model_probability": 0.46794571251740286,
+      "frozen_threshold": 0.5149999999999999,
+      "prediction": "DELETE"
+    },
+    {
+      "clip": "B",
+      "start_s": 1524.0,
+      "end_s": 1536.0,
+      "p5_keep_fraction": 0.21774193547999707,
+      "frozen_model_probability": 0.3180328555121147,
+      "frozen_threshold": 0.5149999999999999,
+      "prediction": "DELETE"
+    }
+  ],
+  "note": "No A/B human labels are loaded or used by this script."
+}

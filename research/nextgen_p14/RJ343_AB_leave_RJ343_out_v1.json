@@ -1,0 +1,25 @@
+{
+  "schema": "asmr_nextgen_p14_RJ343_AB_leave_RJ343_out_v1",
+  "authority": "TRAINING_EXCLUDES_ALL_RJ343489_OLD_LABELS_AND_CURRENT_AB_LABELS",
+  "model": {
+    "pca": 16,
+    "C": 0.01,
+    "threshold": 0.51
+  },
+  "clips": [
+    {
+      "clip": "A",
+      "p5_fraction": 0.5403225806415245,
+      "probability": 0.45415664442484377,
+      "threshold": 0.51,
+      "prediction": "DELETE"
+    },
+    {
+      "clip": "B",
+      "p5_fraction": 0.21774193547999707,
+      "probability": 0.33899833579123356,
+      "threshold": 0.51,
+      "prediction": "DELETE"
+    }
+  ]
+}

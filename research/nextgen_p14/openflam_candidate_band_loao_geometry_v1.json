@@ -1,0 +1,347 @@
+{
+  "schema": "asmr_nextgen_p14_openflam_candidate_band_loao_geometry_v1",
+  "authority": "STRICT_GROUP_HELDOUT_OPENFLAM_HEADS; CONSERVATIVE_GEOMETRY_SCREEN; CURRENT_AB_LABELS_NOT_USED_FOR_FIT_OR_SCORING",
+  "policy": "Score stride10 windows only in frozen P5 KEEP±10s band using per-group LOAO heads. Candidate DELETE subtracts its 10s window from existing P5 keep; never opens P5 delete regions. This is a research geometry screen, not production policy or final DP integration.",
+  "p5_direct": {
+    "accuracy": 0.848605577689243,
+    "keep_recall": 0.9239130434782609,
+    "delete_recall": 0.8050314465408805,
+    "tp": 85,
+    "tn": 128,
+    "fp": 31,
+    "fn": 7
+  },
+  "candidate": {
+    "accuracy": 0.8446215139442231,
+    "keep_recall": 0.8586956521739131,
+    "delete_recall": 0.8364779874213837,
+    "tp": 79,
+    "tn": 133,
+    "fp": 26,
+    "fn": 13
+  },
+  "delta": {
+    "accuracy": -0.003984063745019917,
+    "keep_recall": -0.06521739130434778,
+    "delete_recall": 0.03144654088050314
+  },
+  "geometry": {
+    "p5_keep_hours": 3.8301075268817937,
+    "corrected_keep_hours": 3.548347970934966,
+    "removed_hours": 0.28175955594682767,
+    "removed_fraction": 0.07356439838027645,
+    "p5_segments": 425,
+    "corrected_segments": 358
+  },
+  "window_summary": {
+    "n": 1812,
+    "delete_windows": 663,
+    "keep_windows": 1149
+  },
+  "changes": {
+    "n": 11,
+    "fixes": 5,
+    "harms": 6,
+    "rows": [
+      {
+        "id": "R3-05",
+        "group": "RJ307073",
+        "kind": "DELETE",
+        "source": "D:\\ASMR\\RJ307073\\1_WAV\\08_姉弟の溺愛濃厚セックス.wav",
+        "base_fraction": 0.5645161290322752,
+        "corrected_fraction": 0.0,
+        "base_pred": "KEEP",
+        "corrected_pred": "DELETE",
+        "fix": true,
+        "harm": false
+      },
+      {
+        "id": "ACTIVE-RJ377583-R3-04",
+        "group": "RJ377583",
+        "kind": "DELETE",
+        "source": "D:\\ASMR\\RJ377583\\01_通常ver\\えっちがきらい!! な宇佐美ちゃん_DAY04_trk07.wav",
+        "base_fraction": 0.5645161290322752,
+        "corrected_fraction": 0.4838673581397946,
+        "base_pred": "KEEP",
+        "corrected_pred": "DELETE",
+        "fix": true,
+        "harm": false
+      },
+      {
+        "id": "CA1-RJ352004-02",
+        "group": "RJ352004",
+        "kind": "KEEP",
+        "source": "D:\\ASMR\\RJ352004\\mp3版\\01_ランダム舐め責め編\\01_ 右耳キス舐め.mp3",
+        "base_fraction": 0.8413978494623819,
+        "corrected_fraction": 0.4650535583496094,
+        "base_pred": "KEEP",
+        "corrected_pred": "DELETE",
+        "fix": false,
+        "harm": true
+      },
+      {
+        "id": "U-669d43529856",
+        "group": "RJ375969",
+        "kind": "KEEP",
+        "source": "D:\\ASMR\\RJ375969\\01_mp3\\track03_一緒にお風呂…久し振り.mp3",
+        "base_fraction": 0.9677419354881067,
+        "corrected_fraction": 0.4301045735677083,
+        "base_pred": "KEEP",
+        "corrected_pred": "DELETE",
+        "fix": false,
+        "harm": true
+      },
+      {
+        "id": "U-105a693b973b",
+        "group": "RJ352004",
+        "kind": "KEEP",
+        "source": "D:\\ASMR\\RJ352004\\mp3版\\01_ランダム舐め責め編\\03_ 右耳耳咥え舐め.mp3",
+        "base_fraction": 0.758064516129032,
+        "corrected_fraction": 0.4032258064516121,
+        "base_pred": "KEEP",
+        "corrected_pred": "DELETE",
+        "fix": false,
+        "harm": true
+      },
+      {
+        "id": "U-1cc8724900fb",
+        "group": "RJ259152",
+        "kind": "DELETE",
+        "source": "D:\\ASMR\\RJ259152\\01 mp3\\添い寝フレンドと行く温泉旅行 -おもちゃえっちつき-\\01 本編\\4-3 すっとぼけ性感マッサージ.mp3",
+        "base_fraction": 0.9112903225853112,
+        "corrected_fraction": 0.4005330403645833,
+        "base_pred": "KEEP",
+        "corrected_pred": "DELETE",
+        "fix": true,
+        "harm": false
+      },
+      {
+        "id": "U-7046b2222df5",
+        "group": "RJ256636",
+        "kind": "KEEP",
+        "source": "D:\\ASMR\\RJ256636\\脳内Trance-白目を剥くほど気持ちいい音のドラッグ_データ\\wav\\03_ナビゲーターによる優しい前戯.wav",
+        "base_fraction": 0.7177419354847672,
+        "corrected_fraction": 0.3951619466145833,
+        "base_pred": "KEEP",
+        "corrected_pred": "DELETE",
+        "fix": false,
+        "harm": true
+      },
+      {
+        "id": "V29-04",
+        "group": "RJ343489",
+        "kind": "DELETE",
+        "source": "D:\\ASMR\\RJ343489\\03 左耳.wav",
+        "base_fraction": 0.5080645161327008,
+        "corrected_fraction": 0.3736572265625,
+        "base_pred": "KEEP",
+        "corrected_pred": "DELETE",
+        "fix": true,
+        "harm": false
+      },
+      {
+        "id": "V31-06",
+        "group": "RJ185287",
+        "kind": "DELETE",
+        "source": "D:\\ASMR\\RJ185287\\1_mp3_48k\\05.mp3",
+        "base_fraction": 0.5645161290322752,
+        "corrected_fraction": 0.0,
+        "base_pred": "KEEP",
+        "corrected_pred": "DELETE",
+        "fix": true,
+        "harm": false
+      },
+      {
+        "id": "V32-07",
+        "group": "RJ352004",
+        "kind": "KEEP",
+        "source": "D:\\ASMR\\RJ352004\\mp3版\\おまけ03_耳を鍛えるトーク.mp3",
+        "base_fraction": 0.6129032258064863,
+        "corrected_fraction": 0.0,
+        "base_pred": "KEEP",
+        "corrected_pred": "DELETE",
+        "fix": false,
+        "harm": true
+      },
+      {
+        "id": "V33-10",
+        "group": "RJ352004",
+        "kind": "KEEP",
+        "source": "D:\\ASMR\\RJ352004\\mp3版\\おまけ03_耳を鍛えるトーク.mp3",
+        "base_fraction": 0.6612903225806311,
+        "corrected_fraction": 0.41935475667317706,
+        "base_pred": "KEEP",
+        "corrected_pred": "DELETE",
+        "fix": false,
+        "harm": true
+      }
+    ]
+  },
+  "independent_AB": [
+    {
+      "clip": "A",
+      "known_human_truth": "DELETE",
+      "base_fraction": 0.5403225806415245,
+      "corrected_fraction": 0.5403212680611583,
+      "base_pred": "KEEP",
+      "corrected_pred": "KEEP"
+    },
+    {
+      "clip": "B",
+      "known_human_truth": "DELETE",
+      "base_fraction": 0.21774193547999707,
+      "corrected_fraction": 0.21774193547999707,
+      "base_pred": "DELETE",
+      "corrected_pred": "DELETE"
+    }
+  ],
+  "groups": {
+    "RJ01013900": {
+      "n_windows": 61,
+      "pca": 8,
+      "C": 0.01,
+      "threshold": 0.5199999999999999,
+      "delete_windows": 39
+    },
+    "RJ01060532": {
+      "n_windows": 13,
+      "pca": 8,
+      "C": 0.01,
+      "threshold": 0.5049999999999999,
+      "delete_windows": 9
+    },
+    "RJ01562477": {
+      "n_windows": 45,
+      "pca": 8,
+      "C": 0.03,
+      "threshold": 0.4799999999999999,
+      "delete_windows": 31
+    },
+    "RJ185287": {
+      "n_windows": 72,
+      "pca": 8,
+      "C": 0.03,
+      "threshold": 0.49999999999999994,
+      "delete_windows": 35
+    },
+    "RJ250582": {
+      "n_windows": 147,
+      "pca": 8,
+      "C": 0.01,
+      "threshold": 0.49999999999999994,
+      "delete_windows": 30
+    },
+    "RJ256636": {
+      "n_windows": 45,
+      "pca": 8,
+      "C": 0.03,
+      "threshold": 0.49499999999999994,
+      "delete_windows": 19
+    },
+    "RJ259152": {
+      "n_windows": 32,
+      "pca": 8,
+      "C": 0.01,
+      "threshold": 0.5199999999999999,
+      "delete_windows": 18
+    },
+    "RJ273657": {
+      "n_windows": 48,
+      "pca": 8,
+      "C": 0.01,
+      "threshold": 0.5149999999999999,
+      "delete_windows": 32
+    },
+    "RJ277473": {
+      "n_windows": 98,
+      "pca": 8,
+      "C": 0.01,
+      "threshold": 0.5149999999999999,
+      "delete_windows": 23
+    },
+    "RJ278165": {
+      "n_windows": 78,
+      "pca": 8,
+      "C": 0.01,
+      "threshold": 0.5099999999999999,
+      "delete_windows": 54
+    },
+    "RJ285228": {
+      "n_windows": 10,
+      "pca": 16,
+      "C": 0.01,
+      "threshold": 0.5099999999999999,
+      "delete_windows": 7
+    },
+    "RJ297281": {
+      "n_windows": 27,
+      "pca": 8,
+      "C": 0.03,
+      "threshold": 0.49999999999999994,
+      "delete_windows": 13
+    },
+    "RJ300651": {
+      "n_windows": 325,
+      "pca": 32,
+      "C": 0.03,
+      "threshold": 0.39499999999999996,
+      "delete_windows": 26
+    },
+    "RJ307073": {
+      "n_windows": 77,
+      "pca": 8,
+      "C": 0.01,
+      "threshold": 0.5199999999999999,
+      "delete_windows": 41
+    },
+    "RJ343489": {
+      "n_windows": 74,
+      "pca": 16,
+      "C": 0.01,
+      "threshold": 0.5099999999999999,
+      "delete_windows": 48
+    },
+    "RJ352004": {
+      "n_windows": 303,
+      "pca": 16,
+      "C": 0.03,
+      "threshold": 0.48999999999999994,
+      "delete_windows": 90
+    },
+    "RJ375969": {
+      "n_windows": 69,
+      "pca": 8,
+      "C": 0.01,
+      "threshold": 0.5399999999999999,
+      "delete_windows": 44
+    },
+    "RJ377583": {
+      "n_windows": 69,
+      "pca": 32,
+      "C": 0.3,
+      "threshold": 0.24999999999999994,
+      "delete_windows": 39
+    },
+    "RJ389425": {
+      "n_windows": 3,
+      "pca": 16,
+      "C": 0.01,
+      "threshold": 0.5149999999999999,
+      "delete_windows": 3
+    },
+    "RJ426098": {
+      "n_windows": 66,
+      "pca": 8,
+      "C": 0.3,
+      "threshold": 0.35999999999999993,
+      "delete_windows": 34
+    },
+    "幽灵妹": {
+      "n_windows": 150,
+      "pca": 32,
+      "C": 0.1,
+      "threshold": 0.3499999999999999,
+      "delete_windows": 28
+    }
+  }
+}
