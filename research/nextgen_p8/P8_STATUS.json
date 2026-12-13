@@ -1,0 +1,59 @@
+{
+  "schema": "asmr_nextgen_p8_status_v1",
+  "decision": "UNLABELED_M2D_DAPT_REJECTED_FOR_PROMOTION",
+  "production_change": false,
+  "baseline_release": "v0.7.5",
+  "goal": "test whether label-free ASMR-domain M2D adaptation improves unseen-album preference separability without preference-gradient overdelete",
+  "data": {
+    "unlabeled_10s_windows": 784,
+    "labeled_2s_crops": 1102,
+    "album_groups": 22,
+    "protocol": "5-fold album-heldout; heldout albums excluded even from unlabeled DAPT"
+  },
+  "mechanics": {
+    "warmstart": "production M2D backbone; target encoder exact copy of online encoder; fresh M2D decoder",
+    "checkpoint_audit": "151 production encoder keys shape-matched, zero shape mismatch",
+    "one_step_smoke": {
+      "strict_load": true,
+      "loss": 1.9931727647781372,
+      "finite": true,
+      "encoder_grad_norm": 0.16661106712539803,
+      "decoder_grad_norm": 3.599294515530555,
+      "patch_grad_norm": 0.07723826938130446,
+      "gpu_peak_mb": 2504.1
+    }
+  },
+  "crop_screen": {
+    "baseline": {
+      "accuracy": 0.808529945553539,
+      "keep_recall": 0.8681818181818182,
+      "delete_recall": 0.7688821752265861,
+      "album_equal_keep_recall": 0.8421924790822638,
+      "worst_keep_quartile": 0.5867296446243814
+    },
+    "dapt_12_steps": {
+      "accuracy": 0.809437386569873,
+      "keep_recall": 0.8704545454545455,
+      "delete_recall": 0.7688821752265861,
+      "album_equal_keep_recall": 0.8487714264506848,
+      "worst_keep_quartile": 0.5867296446243814
+    },
+    "dapt_48_steps": {
+      "accuracy": 0.809437386569873,
+      "keep_recall": 0.8704545454545455,
+      "delete_recall": 0.7688821752265861,
+      "album_equal_keep_recall": 0.8480111925325561,
+      "worst_keep_quartile": 0.5867296446243814
+    }
+  },
+  "dose_response": "No downstream dose response from 12 to 48 steps despite substantially lower self-supervised loss and ~4x larger encoder parameter delta.",
+  "tail_evidence": {
+    "dapt_12": "Only RJ307073 improved in hard crop decisions; core weak-tail albums unchanged.",
+    "dapt_48": "RJ307073 and RJ352004 slightly improved, RJ426098 KEEP worsened; RJ343489/RJ375969/RJ278165 unchanged; worst-quartile unchanged."
+  },
+  "verdict": "Self-supervised ASMR-domain M2D DAPT is mechanically valid but does not provide meaningful cross-album preference information at this data scale. Do not increase DAPT duration or alter production.",
+  "next": {
+    "rule": "stop representation adaptation that lacks target-specific information; investigate genuinely new information sources rather than more posthoc calibration or backbone tuning",
+    "human_labels": "0 by default; tiny high-information judgments remain allowed only if they can disambiguate a new route"
+  }
+}
