@@ -5,30 +5,6 @@
   "truth_sha256": "e10c6323b93e3273a5095282c883788551e74fa0ac7ab18c43e3dd4107766666",
   "truth_rows": 353,
   "segments": 437,
-  "groups": [
-    "RJ01013900",
-    "RJ01060532",
-    "RJ01562477",
-    "RJ185287",
-    "RJ250582",
-    "RJ256636",
-    "RJ259152",
-    "RJ273657",
-    "RJ277473",
-    "RJ278165",
-    "RJ285228",
-    "RJ293049",
-    "RJ297281",
-    "RJ300651",
-    "RJ307073",
-    "RJ343489",
-    "RJ352004",
-    "RJ375969",
-    "RJ377583",
-    "RJ389425",
-    "RJ426098",
-    "幽灵妹"
-  ],
   "feature_dim": 3840,
   "pool_s": 2.0,
   "stride_s": 1.0,
@@ -49,5 +25,6 @@
     "average_precision": 0.866617829446795,
     "balanced_accuracy": 0.835103598691385
   },
-  "npz": "nextgen_v7_head_v1.npz"
+  "npz": "nextgen_v7_head_v1.npz",
+  "training_group_count": 22
 }

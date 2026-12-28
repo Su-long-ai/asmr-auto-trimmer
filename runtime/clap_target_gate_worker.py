@@ -611,7 +611,7 @@ class ClapGate:
                     ):
                         last=max(0.0,float(duration)-WIN)
                         # Phase-lock the fine grid to absolute track time.
-                        # In the RJ297281/09 regression, inheriting a region
+                        # In the a historical regression regression, inheriting a region
                         # phase of .417 s found only one strict-positive window,
                         # while the equivalent global .0/.5 grid found two.
                         # A global phase makes the gate stable under small
@@ -733,7 +733,7 @@ class ClapGate:
                 }
 
             # A zero-shot positive that does not resemble the confirmed target
-            # sound is exactly the failure mode seen in RJ293049/01. Give such
+            # sound is exactly the failure mode seen in a historical regression. Give such
             # files a denser second grid, but require stronger accumulated
             # reference evidence before allowing them through.
             if (

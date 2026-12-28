@@ -13,6 +13,8 @@ models/*
 !models/.gitkeep
 vendor/*
 !vendor/.gitkeep
+!vendor/PretrainedSED/
+!vendor/PretrainedSED/**
 runtime/*
 !runtime/.gitkeep
 advanced_assets/*
@@ -28,3 +30,7 @@ ASMRAutoTrimmer.exe
 .v10_preference_policy_cache/
 .dual_vocal_gate_cache/
 .pytest_cache/
+
+vendor/PretrainedSED/**/__pycache__/
+vendor/PretrainedSED/**/*.pyc
+vendor/PretrainedSED/*.pyc

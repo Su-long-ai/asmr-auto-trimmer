@@ -1,0 +1,1 @@
+Vendored minimal ATST runtime subset from https://github.com/fschmid56/PretrainedSED at revision 1aa47e482f7e89904cba2338999345025d8b4e36. MIT license. The large ATST-F_strong_1.pt checkpoint is NOT bundled; install it explicitly with runtime/install_precise_model_pack.ps1.

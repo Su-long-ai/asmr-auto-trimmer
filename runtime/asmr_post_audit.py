@@ -926,7 +926,7 @@ class PostAuditor:
                 # Build deletion islands from verified speech groups instead of
                 # spanning one cut across every pause in an intermittent block.
                 # A >=2.5 s gap can be a real licking island (observed in the
-                # RJ343489 human review), so preserve it and let later speech
+                # a historical regression human review), so preserve it and let later speech
                 # become its own candidate.  Short pauses remain inside a speech
                 # island so the output does not become needlessly choppy.
                 components=[]
@@ -1277,7 +1277,7 @@ class PostAuditor:
         """Repeat the independent residual pass until a no-edit pass.
 
         A residual cut changes the local timeline and can expose another short
-        spoken phrase.  One pass was not sufficient on the RJ343489 final FLACs
+        spoken phrase.  One pass was not sufficient on the a historical regression final FLACs
         (7 right-ear and 4 left-ear Small-confirmed candidates remained).
         Keep the same CPU-Base -> Small authority on every pass, stop
         immediately on a no-edit pass, and cap the loop for safety.
@@ -2398,7 +2398,7 @@ class PostAuditor:
             ca=float(c["start"]); cb=float(c["end"])
             # Rescue only a very specific mixed-content topology:
             # sustained Mouth/licking immediately BEFORE and AFTER a >=3 s
-            # strong Speech island.  Human review of RJ343489 showed this is
+            # strong Speech island.  Human review of a historical regression showed this is
             # the useful case ("lick -> speech -> lick").  A pure speech block
             # followed by licking, or fragmented speech/mouth alternation, stays
             # conservative when Small rejected it.
@@ -3296,7 +3296,7 @@ class PostAuditor:
         speech_removed=float(post.get("removed_seconds",0.0))
         if not post.get("applied",False):
             # The independent CPU residual view must itself converge. A single
-            # residual pass left verified speech in both RJ343489 final FLACs.
+            # residual pass left verified speech in both a historical regression final FLACs.
             secondary=self.converge_secondary_vad_residual(path)
             for pidx,prec0 in enumerate(secondary.get("passes",[]) or [],start=2):
                 prec=dict(prec0)
@@ -3513,7 +3513,7 @@ class PostAuditor:
         # Dense-speech convergence is not the final speech authority anymore:
         # the independent CPU-int8 VAD view found human-confirmed short
         # residuals, and one residual pass still left verified speech in both
-        # RJ343489 final FLACs.  Converge this independent view too.
+        # a historical regression final FLACs.  Converge this independent view too.
         final_secondary=None
         if converged:
             final_secondary=self.converge_secondary_vad_residual(path)

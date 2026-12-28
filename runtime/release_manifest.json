@@ -1,21 +1,22 @@
 {
   "schema": "asmr_auto_trimmer_release_manifest_v2",
-  "version": "0.7.5",
-  "base_git_commit": "01f126b",
-  "release_line": "NextGen Continuous Good Segments",
-  "display_name": "ASMR Auto Trimmer v0.7.5 (NextGen Performance)",
+  "release_line": "NextGen Continuous Good Segments + Precise Guard",
   "default_mode": "nextgen",
   "bootstrap": {
-    "runtime_release_url": "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.5/runtime-v0.7.5.zip",
-    "managed_runtime_root": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/0.7.2 (legacy 0.7.0 root reused in-place when present)",
+    "runtime_release_url": "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.6/runtime-v0.7.6.zip",
+    "managed_runtime_root": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/0.7.6 (legacy 0.7.0 root reused in-place when present)",
     "reuse_profile": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/reuse-profile.env",
     "external_asset_env": [
       "ASMR_PYTHON",
       "ASMR_MODEL_ROOT",
       "ASMR_M2D_REPO",
       "ASMR_M2D_CHECKPOINT",
-      "ASMR_AUDIOSETFIT_SRC"
-    ]
+      "ASMR_AUDIOSETFIT_SRC",
+      "ASMR_M2D_TORCHSCRIPT",
+      "ASMR_ATST_REPO",
+      "ASMR_ATST_CHECKPOINT"
+    ],
+    "runtime_identity": "embedded SHA-256 inventory and verified ZIP; preserves external/local environment reuse"
   },
   "runtime": {
     "python": "3.11.18",
@@ -74,520 +75,126 @@
       "default_enabled_in_production": true
     }
   },
-  "validation": {
-    "machine_only_truth_rows": 353,
-    "binary_segments": 437,
-    "group_held_out_candidate_replay": {
-      "n": 62,
-      "keep": 15,
-      "delete": 47,
-      "rescued_keep": 9,
-      "wrong_rescue": 0
-    },
-    "pca_seed_stability": {
-      "seeds": [
-        42,
-        2024,
-        2025,
-        2026,
-        2027
-      ],
-      "q091": "5/5 => 9 TP / 0 FP"
-    },
-    "runtime_feature_equivalence": "PASS",
-    "v9_nonregression": "PASS",
-    "v10_worker_smoke": "PASS",
-    "sanitized_release_bridge_smoke": "PASS",
-    "verify_install": "PASS",
-    "negative_full_core_e2e": "PASS_SAME_SEMANTIC_OUTCOME_AS_V9",
-    "positive_machine_only_rescue_e2e": "PASS_SUCCESS_1_REJECT_0_FAILED_0_BLIND_FILES_0",
-    "scope_note": "The 9/0 result is ranker replay evidence, not an end-to-end accuracy claim.",
-    "v11_model_temporal": "V68 PASS",
-    "v11_runtime_boundary": "V66 PASS",
-    "v11_protected_subtraction": "V73 PASS",
-    "v11_source_full_batch_e2e": "V74 PASS",
-    "v11_release_promotion_gate": "V78 PASS",
-    "v11_packaged_engine_e2e": "V77 PASS",
-    "v11_final_artifact_audit": "V79 PASS",
-    "rc1_exact12_runtime_geometry": {
-      "n": 175,
-      "baseline_accuracy": 0.8457142857142858,
-      "candidate_accuracy": 0.8685714285714285,
-      "baseline_delete_recall": 0.7857142857142857,
-      "candidate_delete_recall": 0.8333333333333334,
-      "keep_recall_unchanged": true
-    },
-    "rc1_product_grid_runtime_geometry": {
-      "n": 53,
-      "baseline_accuracy": 0.8301886792452831,
-      "candidate_accuracy": 0.8867924528301887,
-      "baseline_delete_recall": 0.6666666666666666,
-      "candidate_delete_recall": 0.8095238095238095,
-      "keep_recall_unchanged": true
-    },
-    "rc1_v12_v13_runtime_equivalence": "30/30 features+decisions; mismatch=0",
-    "boundary_v2_raw1": "research-only: median boundary abs error 0.154827s; 95.95% estimated <=1s",
-    "rc1_package_gate": "PASS_FINAL_FRESH_EXTRACT_VERIFY_PACKAGED_BRIDGE_3OF3_FULL_SOURCE_E2E_PLUS_ADDITIONAL_TWO_SOURCE_AB",
-    "rc1_promotion_status": "PROMOTED_TO_PRODUCTION",
-    "rc1_full_source_v31_09": {
-      "v11_truth_accuracy": 0.3333333333333333,
-      "rc1_truth_accuracy": 0.6666666666666666,
-      "keep_regression_count": 0,
-      "delete_improvement_count": 1,
-      "v31_09_delete_keep_fraction_v11": 1.0,
-      "v31_09_delete_keep_fraction_rc1": 0.0,
-      "v11_final_duration_s": 178.693417,
-      "rc1_final_duration_s": 148.953417
-    },
-    "rc1_full_source_v31_04_keep_stress": {
-      "known_keep_s": 24.0,
-      "known_delete_s": 24.0,
-      "new_residual_keep_overlap_s": 0.0,
-      "downstream_incremental_keep_loss_s": 0.0,
-      "target_v31_04_final_keep_fraction": 0.0,
-      "preexisting_v11_base_keep_damage_s": 5.7,
-      "preexisting_damage_reason": [
-        "discontinuous_activity",
-        "low_volume_non_target"
-      ],
-      "pipeline_status": "OK"
-    },
-    "production_release": "v0.7.5 NextGen Performance",
-    "rc1_additional_two_source_packaged_ab": {
-      "truth_s": 108.0,
-      "v11_duration_weighted_accuracy": 0.24797222222222542,
-      "v060_duration_weighted_accuracy": 0.719620370370404,
-      "keep_truth_s": 43.78099999999995,
-      "v11_keep_survival": 0.5957150362029228,
-      "v060_keep_survival": 0.6863708001188195,
-      "delete_truth_s": 64.21900000000005,
-      "v11_delete_removal": 0.010900200875133768,
-      "v060_delete_removal": 0.7422881078808701,
-      "local_keep_regression": {
-        "id": "CA3-04",
-        "lost_keep_s": 7.780999999999949
-      },
-      "local_keep_rescue": {
-        "id": "V31-03",
-        "rescued_keep_s": 11.750000000001819
-      },
-      "batch_product_gate": "2/2 accepted_by_clap; ok=2 rejected=0 fail=0",
-      "evidence": "metadata/rc1_packaged_fullsource_ab_v1.json",
-      "interpretation": "global product gain; local KEEP trade-off explicitly retained"
-    },
-    "v070_frozen_runtime_boundary": {
-      "partial_rows": 56,
-      "boundaries_total": 84,
-      "boundaries_estimated": 82,
-      "coverage": 0.9761904761904762,
-      "median_abs_error_s": 0.1785527506775395,
-      "p90_abs_error_s": 0.6409448701899578,
-      "within_0p5s": 0.7682926829268293,
-      "within_1s": 0.926829268292683
-    },
-    "v070_rj259152_standard_pipeline_ab": {
-      "truth_s": 60.0,
-      "v060_accuracy": 0.7786500000000539,
-      "v070_accuracy": 0.8735577424756836,
-      "delta_accuracy": 0.09490774247562972,
-      "v060_keep_survival": 0.5940043476063823,
-      "v070_keep_survival": 0.8818798113613895,
-      "v060_delete_removal": 0.8694646808722587,
-      "v070_delete_removal": 0.8694646808722587,
-      "net_correct_gain_s": 5.6944645485377805
-    },
-    "v070_rj352004_negative_control": "PASS: V13 regions=2, shrink_count=0",
-    "v070_package_gate": "PASS_FRESH_EXTRACT_FULL_E2E_AND_COLD_WARM_EXACT_DECISION_PARITY",
-    "candidate_release": "PROMOTED_TO_PRODUCTION",
-    "v070_g5_packaged_e2e": {
-      "evidence": "D:/ASMR/_CURRENT_ASMR_PROJECT/metadata/v070_g5_packaged_e2e_v1.json",
-      "fresh_extract_verify_install": "PASS",
-      "full_standard_e2e": {
-        "status": "OK",
-        "ok": 1,
-        "rejected": 0,
-        "failed": 0,
-        "cold_elapsed_s": 674.742,
-        "final_duration_s": 580.617,
-        "output_bytes": 91939354
-      },
-      "boundary": {
-        "v13_regions": 10,
-        "shrinks": 4,
-        "proposed_rescue_s": 26.72148534469852
-      },
-      "cache_parity": {
-        "v13_regions_exact": true,
-        "production_cuts_exact": true,
-        "candidate_cuts_exact": true,
-        "shadow_exact_except_timing": true,
-        "all_raw_cache_hit": true
-      },
-      "determinism_fix": "fresh raw frames quantized to persisted float16 representation before first-use",
-      "regression_tests": "81 run: 80 PASS, 1 pre-existing data-dependent skip"
-    },
-    "output_root_routing_fix": {
-      "status": "PASS_ENGINE_E2E_ROUTING_SMOKE_PLUS_FULL_REGRESSION",
-      "evidence": "D:/ASMR/_CURRENT_ASMR_PROJECT/metadata/v070_output_root_engine_smoke_v1.json",
-      "contract": "ASMR_OUTPUT_ROOT honored; single file -> selected root; folder scan -> selected root / relative source parent; no override -> legacy _ASMR_processed",
-      "fresh_extract_verify_install": "PASS",
-      "engine_smokes": 2,
-      "engine_exit_codes": [
-        0,
-        0
-      ],
-      "source_adjacent_output_created": false,
-      "custom_reports_and_summaries_present": true,
-      "content_gate_outcome": "both short routing clips were normally rejected by final CLAP gate; routing remained correct",
-      "routing_unit_tests": 2,
-      "full_regression": "83 run: 82 PASS, 1 pre-existing data-dependent skip",
-      "audio_decision_change": false
-    },
-    "v071_installer_ux": {
-      "audio_decision_change": false,
-      "environment_check_network_side_effects": "NONE_BY_DESIGN",
-      "separate_install_action": true,
-      "pause_continue_cancel": true,
-      "direct_download_resume": "curl .part + -C -",
-      "cache_reuse": [
-        "uv",
-        "HuggingFace",
-        "legacy 0.7.0 runtime/models/venv"
-      ],
-      "start_processing_auto_install": false,
-      "status": "PASS_READY_FOR_PRODUCTION",
-      "launcher_compile": "PASS",
-      "check_method_network_token_scan": "PASS_NO_NETWORK_OR_INSTALL_CALLS",
-      "setup_powershell_parse": "PASS",
-      "direct_resume_smoke": {
-        "partial_bytes": 100000,
-        "final_bytes": 1012209,
-        "sha256": "ea4933851efa3e95ff0bdff63089cf118c59c04c0ef1f9e5fda9cdd1c3d26593",
-        "expected_match": true
-      },
-      "process_tree_pause_smoke": {
-        "root_process_killed": true,
-        "child_process_killed": true
-      },
-      "audio_core_diff_vs_v0.7.0": "NONE",
-      "fresh_extract_verify_install": "PASS",
-      "validation_summary": "check-only/no-network + separate install + pause/continue/cancel + resumable direct download + process-tree stop + fresh-extract VERIFY_OK"
-    },
-    "v072_existing_environment_reuse": {
-      "audio_decision_change": false,
-      "profile_shipped_in_release": false,
-      "check_is_offline_read_only": true,
-      "external_model_root_support": true,
-      "external_python_support": true,
-      "reuse_validation": [
-        "torch==2.13.0+cu126",
-        "torchvision==0.28.0+cu126",
-        "scikit-learn==1.9.0",
-        "joblib==1.5.3",
-        "CUDA available",
-        "required model files",
-        "M2D checkpoint exact bytes"
-      ],
-      "fallback": "v0.7.1 resumable managed install",
-      "status": "PASS_READY_FOR_PRODUCTION",
-      "m2d_revision": "3d0c4de9447c404a8d3f9f37e04f53bc902e09b3",
-      "audiosetfit_revision": "85dd7e5ab2f4e912cd5a3dec8e4a510b3cf8a1f3",
-      "launcher_profile_reflection": "PASS_PROFILE_VALID_TRUE",
-      "source_runtime_external_verify": "PASS_VERIFY_OK",
-      "fresh_package_external_verify": {
-        "status": "PASS_VERIFY_OK",
-        "package_local_models": "only .gitkeep; no shipped model weights",
-        "python": "D:/cpod/venv_new/Scripts/python.exe",
-        "model_root": "external reusable profile"
-      },
-      "external_engine_e2e": {
-        "status": "PASS",
-        "input": "30s keep_smoke routing clip",
-        "exit_code": 0,
-        "ok": 0,
-        "rejected": 1,
-        "failed": 0,
-        "final_clap_gate": "ACTIVE_NO_FAIL_OPEN",
-        "interpretation": "normal content rejection; external model/worker path operational"
-      },
-      "first_e2e_detected_worker_import_regression": "FOUND_AND_FIXED_BEFORE_RELEASE",
-      "standalone_worker_fix": "workers read ASMR_MODEL_ROOT directly; no runtime_paths import dependency",
-      "core_audio_policy_diff_vs_v0.7.1": "ZERO for asmr_batch_trim/V13/V070 artifact+shadow/asmr_v2_shadow",
-      "redundant_v0.7.0_installer_stopped": true,
-      "local_reuse_profile_written": true,
-      "local_reuse_profile_path": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/reuse-profile.env"
-    },
-    "v073_output_layout": {
-      "audio_decision_change": false,
-      "layouts": [
-        "tracks",
-        "album",
-        "both"
-      ],
-      "default": "tracks",
-      "album_input_scope": "selected folder recursively",
-      "include_policy": "batch_summary status=OK only",
-      "ordering": "natural relative-path order",
-      "format": "FLAC compression level 8",
-      "mixed_format_policy": "normalize to max input sample rate and max input channel count before merge",
-      "album_only_delete_after_merge_success": true,
-      "merge_failure_preserves_individual_products": true,
-      "reports_retained": true,
-      "synthetic_merge_test": {
-        "status": "PASS",
-        "track_names": [
-          "1.wav",
-          "2.wav",
-          "10.wav"
-        ],
-        "expected_order": [
-          "1.wav",
-          "2.wav",
-          "10.wav"
-        ],
-        "mixed_formats": true,
-        "expected_duration_s": 1.05,
-        "actual_duration_s": 1.05,
-        "both_individuals_remain": true,
-        "album_only_individual_count_after": 0,
-        "summary_kept": true,
-        "album_merge_report_kept": true
-      },
-      "status": "PASS_READY_FOR_PRODUCTION",
-      "launcher_compile": "PASS",
-      "launcher_output_selector": {
-        "item_count": 3,
-        "items": [
-          "单轨 FLAC（默认）",
-          "合并专辑 FLAC",
-          "单轨 + 合并专辑"
-        ],
-        "default_index": 0
-      },
-      "fresh_package_verify_install": "PASS_VERIFY_OK",
-      "fresh_package_models": "only .gitkeep; no bundled model weights",
-      "fresh_package_merge_test": {
-        "status": "PASS",
-        "merged_name": "Album 10_merged.flac",
-        "duration_s": 0.9,
-        "ordered_sources": [
-          "1.wav",
-          "2.wav",
-          "10.wav"
-        ],
-        "normalized_for_compatibility": true,
-        "tracks_kept_in_both_mode": true
-      },
-      "core_audio_policy_diff_vs_v0.7.2": "ZERO"
-    },
-    "v074_long_track_fast": {
-      "scope": "standard mode products >= 1200 seconds",
-      "legacy_short_track_path_unchanged": true,
-      "primary_authority": "existing CUDA/no-VAD Base -> Small",
-      "secondary_authority": "existing CPU-int8/VAD Base -> Small",
-      "small_verification_sequential": true,
-      "single_combined_speech_render": true,
-      "post_edit_verification": "local joins only",
-      "rollback_env": [
-        "ASMR_LONG_TRACK_FAST=0",
-        "ASMR_LONG_TRACK_PARALLEL_DISCOVERY=0"
-      ],
-      "live_launcher_logs": true,
-      "timing_telemetry": true,
-      "final_cleanup_short_edit_cap": 3,
-      "final_cleanup_long_edit_cap": 4,
-      "final_cleanup_mandatory_final_verify": true,
-      "real_89min_old_v073": {
-        "status": "ERROR",
-        "elapsed_s_approx": 978,
-        "error": "standard fast speech audit exhausted adaptive full-track passes; 4 dense-speech candidates remain"
-      },
-      "real_long_first_v074_sequential_probe": {
-        "status": "ERROR_AFTER_POST_AUDIT",
-        "note": "long speech post-audit converged; legacy final cleanup stopped one confirmed discontinuity before convergence"
-      },
-      "real_final_cleanup_extension_probe": {
-        "status": "PASS",
-        "remaining_cut_s": [
-          2072.5,
-          2100.0
-        ],
-        "removed_s": 27.5,
-        "elapsed_s": 51.225,
-        "join_removed_s": 0.0,
-        "converged": true
-      },
-      "parallel_real_benchmark": "RUNNING",
-      "policy_regression": {
-        "tests": 72,
-        "fail": 0,
-        "error": 0,
-        "skip": 1
-      },
-      "long_fast_structural_tests": 4,
-      "final_cleanup_budget_tests": 3,
-      "status": "PENDING_PARALLEL_BENCHMARK"
-    },
-    "v074_long_track_final_fresh_e2e": {
-      "source_duration_s": 5352.213333,
-      "fresh_output_directory": "D:/ASMR/_V074_SPEED_FINAL_FRESH_20261211",
-      "elapsed_s": 1004.2,
-      "elapsed_human": "16m44s",
-      "status": "PASS",
-      "ok": 1,
-      "rejected": 0,
-      "failed": 0,
-      "final_duration_s": 3132.06,
-      "old_same_input_baseline": {
-        "elapsed_s": 1466.0,
-        "status": "FAILED_NEAR_FINAL_CLEANUP",
-        "wall_reduction_fraction": 0.315007
-      },
-      "v12_fulltrack": {
-        "old_s": 373.1,
-        "new_s": 116.3,
-        "decision_parity": "890/890",
-        "production_cut_geometry_equal": true
-      },
-      "post_audit": {
-        "total_s": 502.534905,
-        "base_discovery_wall_s": 220.861605,
-        "primary_verify_s": 77.190875,
-        "secondary_verify_s": 12.554094,
-        "render_s": 101.830203,
-        "join_verify_s": 67.788227,
-        "speech_removed_s": 677.62,
-        "join_removed_s": 15.52
-      },
-      "final_cleanup": {
-        "engine": "final_quiet_auditok_discontinuity_proxy_converge_v1",
-        "passes": 2,
-        "total_s": 84.823179,
-        "removed_s": 368.7,
-        "single_pass_default": false,
-        "single_pass_rejected_reason": "real baseline missed a later-pass ~60 s low-value region"
-      },
-      "final_gates": {
-        "clap_batch": 16,
-        "clap_batch8_vs16_max_numeric_delta": 0.0,
-        "semantic_vocal_sample24_reuse": "EXACT_SHARED_AUDIO_ONLY",
-        "vocal_worker_skipped_nonboundary": true
-      },
-      "cpu_residual_thread_ab": {
-        "production_threads": 6,
-        "threads_6_wall_s": 36.429537,
-        "threads_12_wall_s": 36.181055,
-        "threads_12_candidate_parity": false,
-        "threads_18_wall_s": 36.735274,
-        "threads_18_candidate_parity": true,
-        "decision": "KEEP_6_THREADS"
-      },
-      "critical_regression": {
-        "long_track_fast_tests": "9/9 PASS",
-        "v11_reuse": "1/1 PASS",
-        "final_gate_reuse": "4/4 PASS",
-        "verify_install": "VERIFY_OK"
-      }
-    },
-    "v074_nextgen_product": {
-      "labeled_segments": 422,
-      "unique_sources": 98,
-      "exact_oof_sourcewide_dp": {
-        "duration_weighted_accuracy": 0.8651230142135065,
-        "keep_recall": 0.9121382301283634,
-        "delete_recall": 0.8174032091003886,
-        "targets": "PASS_85_90_80"
-      },
-      "real_cold_75p8min_decision_s": 28.7,
-      "real_cached_89p2min_plan_s": 1.25,
-      "real_89p2min_engine_smoke": {
-        "returncode": 0,
-        "ok": 1,
-        "rejected": 0,
-        "failed": 0,
-        "wall_s": 20.56,
-        "decision_s": 4.1,
-        "flac_render_s": 13.1,
-        "keep_segments": 41
-      },
-      "m4a_geometry_abs_error_s": 0.000194,
-      "relevant_regression_tests": "48/48 PASS",
-      "fresh_extracted_runtime_verify": "VERIFY_OK",
-      "packaged_assets_present": true,
-      "default_gui_mode": "nextgen",
-      "single_track_formats": [
-        "flac",
-        "wav",
-        "m4a",
-        "mp3"
-      ]
-    }
-  },
-  "privacy": {
-    "source_audio_in_release": false,
-    "human_label_store_in_release": false,
-    "blind_review_audio_in_release": false,
-    "training_source_mappings_in_v10_model": false,
-    "user_specific_development_paths_in_release_text": false,
-    "v10_model": "sanitized inference-only artifact"
-  },
   "upstream": {
     "m2d_commit": "3d0c4de9447c404a8d3f9f37e04f53bc902e09b3",
     "audiosetfit_commit": "85dd7e5ab2f4e912cd5a3dec8e4a510b3cf8a1f3",
     "m2d_release": "v0.5.0"
   },
+  "nextgen_product_policy": {
+    "authority": "PRODUCTION_DEFAULT_OOF_GATED",
+    "architecture": "M2D decision features -> frozen dual preference heads -> 2/6/12s local + 60s relative context -> exact global DP -> one source render",
+    "selector": {
+      "alpha_local": 0.15,
+      "alpha_interval": 0.85,
+      "beta_contrast60": 0.25,
+      "bias": 0.25,
+      "segment_cost": 4.0,
+      "min_keep_s": 6.0
+    },
+    "heads_npz_sha256": "b0552bf75e4628f394f2f499ad8be5ce77b51474dff55e6282d54dce1e24dba8",
+    "heads_meta_sha256": "e3e6554039766a133b6da2e8bb8e52bbbe38be3b1fe963c89e56a4667e26e005",
+    "legacy_fallback_modes": [
+      "standard",
+      "aggressive"
+    ]
+  },
+  "nextgen_precise": {
+    "default_enabled": false,
+    "gui_label": "NextGen 精确强化（更慢）",
+    "cli_flag": "--nextgen-precise",
+    "authority": "GUARDED_FULL_DELETE_ONLY",
+    "partial_actions": "SHADOW_ONLY",
+    "optional_model_pack": {
+      "installer": "runtime/install_precise_model_pack.ps1",
+      "normal_setup_downloads_checkpoint": false,
+      "checkpoint": "ATST-F_strong_1.pt",
+      "checkpoint_bytes": 344480550,
+      "checkpoint_sha256": "fbf2577958e3648d55ee8cea7e0e5260c4505fb0c13964e1ec81bc367cee5eda",
+      "upstream_release": "https://github.com/fschmid56/PretrainedSED/releases/tag/v0.0.1",
+      "source_revision": "1aa47e482f7e89904cba2338999345025d8b4e36",
+      "source_license": "MIT"
+    },
+    "fail_safe": "Missing/error optional assets preserve original NextGen KEEP and emit installer guidance.",
+    "rollback": "Exact original KEEP and keep_s stored in guarded_full_delete_candidate metadata.",
+    "inference_ensemble_sha256": "8ef6ed659056f273baf2186c8d9a1323a2b4680278b951d011602705194146ba",
+    "inference_only_metadata": true
+  },
+  "version": "0.7.6",
+  "display_name": "ASMR Auto Trimmer v0.7.6 (NextGen Precise)",
+  "base_git_commit": "6f3c514216989ed0df08721006d49bc5a58928df",
+  "privacy": {
+    "user_audio_shipped": false,
+    "human_verdicts_shipped": false,
+    "local_profile_shipped": false,
+    "upstream_checkpoints_shipped": false,
+    "learned_heads_inference_only": true,
+    "research_data_added": false
+  },
+  "validation": {
+    "scope": "Default NextGen decision policy retained; engineering and optional Precise release verification recorded separately. No population accuracy claim is made from targeted tests."
+  },
+  "candidate_status": "PRODUCTION",
+  "created_at_utc": "2026-12-28T09:57:07.084372+00:00",
   "artifacts": {
-    "LICENSE": {
-      "sha256": "a6f0f3af91c1dd6898b1b0355f355451d46d65c847bd6b8319948eb287f9933c",
-      "bytes": 1146
+    "runtime/.gitignore": {
+      "sha256": "06aa0f19be1c39b35bc3f4ab2e4446232197aa12fd103620e822cc4ea55d00d6",
+      "bytes": 600
     },
-    "README.md": {
-      "sha256": "d7ada19b5a70d4ee45b4e63b168d861b4d4934a738b127a5865c7b5040b7104e",
-      "bytes": 1068
-    },
-    "RELEASE_NOTES.md": {
-      "sha256": "8ce795a888f05f27822b0089c460bbbecc81e23d28e57098d4e8569621531454",
-      "bytes": 867
-    },
-    "THIRD_PARTY.md": {
-      "sha256": "ae5dae87a75ca4e21c617f3c09c84c2d365d5070813ccb8bdf56d1d91be844ef",
-      "bytes": 1758
-    },
-    "build.ps1": {
-      "sha256": "076d52d553a51b598caeb456ab4756773e71fa89e729ca5654860b3d84556839",
-      "bytes": 2904
-    },
-    "launcher/Program.cs": {
-      "sha256": "9527d691964b3ff8011517f8e783fa12dd0eef8cf431239f2ff40aed881ba669",
-      "bytes": 38622
+    "runtime/LICENSE": {
+      "sha256": "97759e1ba1bc3da1650fbc19158833c498d700f1762a9a20ecf401ef9bb67705",
+      "bytes": 1088
     },
     "runtime/README.md": {
-      "sha256": "5583c218f2a4d20e9258d674c697dddbc4f543932910855b8f5df2673db339b3",
-      "bytes": 408
+      "sha256": "e392e21bf364e6316d41d30d438090b845e1201dfe9076e7be9560b863337b47",
+      "bytes": 1945
     },
     "runtime/THIRD_PARTY.md": {
-      "sha256": "ae5dae87a75ca4e21c617f3c09c84c2d365d5070813ccb8bdf56d1d91be844ef",
-      "bytes": 1758
+      "sha256": "d5b113f5594e824e8222a50592997d984ffe680bac362ff781ba4f447420c02f",
+      "bytes": 2340
     },
     "runtime/VERSION": {
-      "sha256": "9c788a838dc1f6bfd80fa39757a95f94260071c35011c9a05301da1c73507657",
-      "bytes": 6
+      "sha256": "66c44072d28ff3172a120bada945bbb874055e04563ba9f48a24eef71199bef0",
+      "bytes": 7
+    },
+    "runtime/absolute_quiet_shadow.py": {
+      "sha256": "e46d56060244c8e362c5b95225f7dde76b435178a9a0ee36cf3e5cff01abb8af",
+      "bytes": 6083
+    },
+    "runtime/advanced_assets/README.md": {
+      "sha256": "c7a3982c51bf5adb2c344ddf90327b082584517af82f3d79ae661f42d7ee7085",
+      "bytes": 581
     },
     "runtime/asmr_batch_trim.py": {
-      "sha256": "dc92903b62f64d3beaa4dfa7a5231fe151c421f3bcb5cdd583fee0561ad1050a",
-      "bytes": 211241
+      "sha256": "ef5c4ac1e318fc3abd10909431b0df08035c5bfeba2ff2fb87564748eb317266",
+      "bytes": 258496
     },
     "runtime/asmr_post_audit.py": {
-      "sha256": "a1583d731766821faae344bf1b5fcddca72ee645d98c4699267324bceb714c1a",
-      "bytes": 130958
+      "sha256": "9805772553e9ecd5c59033c7b3043a5a8045fa5a98a1528f61aede59d39597e9",
+      "bytes": 176640
+    },
+    "runtime/asmr_product_launcher.py": {
+      "sha256": "335b62a5610ff8ab2a5eae54030644be2032fdfd22a433670c2be95a9dc9f52c",
+      "bytes": 4651
+    },
+    "runtime/asmr_product_launcher.pyw": {
+      "sha256": "cd6cff5acd058e2233a7f5439100c152ce1752241cd20e4457efe5fb8f247f73",
+      "bytes": 80
+    },
+    "runtime/asmr_sed_gate_bridge.py": {
+      "sha256": "7b48bb819c68fa9e1b7189df05b16e3846016fa44d3309b6b450b57ece7b8f6d",
+      "bytes": 7912
+    },
+    "runtime/asmr_sed_gate_worker.py": {
+      "sha256": "981a10df77c55cb339507a63eca17763309ea5d2974a93d631d6574d0ac37e77",
+      "bytes": 13948
     },
     "runtime/asmr_v2_runtime.py": {
-      "sha256": "597f7e7556e2807669647481e6e5224d2d34fad5cc45c3dce38304304d181e95",
-      "bytes": 3470
+      "sha256": "cda5bc2d90258251843c7f67e52b4eb8ff59a17326ce08955357a8fe16407e1d",
+      "bytes": 3735
     },
     "runtime/asmr_v2_shadow.py": {
-      "sha256": "b0d398b14996eac00622f49f2f5f204f44d47cbe920641330066f6c20914d7c0",
-      "bytes": 14831
+      "sha256": "31b5c2d4e841e732921b84abf594cc7702cd8a8a178bfcaf76bd684371c245b8",
+      "bytes": 20763
     },
     "runtime/clap_reference_bank.npz": {
       "sha256": "96b55b85dee617f86b91d5635cb1e771ffceebdcb97ea035a20a01b8152d8160",
@@ -598,16 +205,28 @@
       "bytes": 9437
     },
     "runtime/clap_target_gate_worker.py": {
-      "sha256": "e92dc4fee25b67e5474976f1e518423b171536a92aa3ea9b15b812d01d54fdd2",
-      "bytes": 46763
+      "sha256": "2e41b4a2754fc07a7a2951113f7fb1d37ef69d26ba8d9a32a722d3ac2c139b97",
+      "bytes": 47891
+    },
+    "runtime/dual_vocal_gate_bridge.py": {
+      "sha256": "eb848882597b237d0873038ec45e22963136638df8bf3a218bda0c416e2ae905",
+      "bytes": 5508
+    },
+    "runtime/dual_vocal_gate_worker.py": {
+      "sha256": "026a9de92c04b017a738e7e97ce54611922bc86e1c3c2341ade4c02ce624b0e2",
+      "bytes": 16817
+    },
+    "runtime/dual_vocal_shared_heads.py": {
+      "sha256": "99dd1e47c17571e272ba8b2c33a214003aba2b285435f1fe70926d777c7c1ddf",
+      "bytes": 11997
     },
     "runtime/engine.py": {
-      "sha256": "6f52f74b12cec97485b7c789e0e57eb0f4f455acc21bff140089f62aeb75c1bd",
-      "bytes": 9223
+      "sha256": "986b8b9f0c3c8552ecb5038b6a30f9ee7e9a34faf61e5a239458681286e941b5",
+      "bytes": 10356
     },
     "runtime/fresh_preference_ranker_final_v7.joblib": {
-      "sha256": "4a582c0c30809b4f688f2f439130de45fd8ed9ecf7c47bd3ee3bb1c5b6358978",
-      "bytes": 110236
+      "sha256": "f890f8b98d07c224458b86fc66db5d170ceab6d6ba6a497ad46e5c82c434b75d",
+      "bytes": 100384
     },
     "runtime/fresh_preference_ranker_final_v8_composite.py": {
       "sha256": "a9af9e76200d2d01eadbfccc91b9af110437787a835919974762c84be11d7905",
@@ -621,49 +240,137 @@
       "sha256": "8102f4c1b625948a1552c27909d65b7adc57cc5df931187b7e49b93c308d4cdd",
       "bytes": 595714
     },
+    "runtime/install_precise_model_pack.ps1": {
+      "sha256": "91792e5dcd7d0eebbccea2c9349753fbe921f9dde05057057999ce0c4e033cae",
+      "bytes": 4207
+    },
+    "runtime/models/.gitkeep": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "runtime/nextgen_atst_shadow.py": {
+      "sha256": "f4ce8c4ca89d7815bb6cf0c1cb3e7f268ba7a4bf8cdaf1a7cebfb5ad210473b5",
+      "bytes": 42138
+    },
+    "runtime/nextgen_hybrid_shadow.py": {
+      "sha256": "f2d56b7e0552be02a7a705c1d07a23d9cafd31a65b3c0882a6dba98299bcf22e",
+      "bytes": 10582
+    },
+    "runtime/nextgen_hybrid_shadow_v1.json": {
+      "sha256": "73fd91e7c35c3958a3d291c56e4a74aea43acc29edc12e88be15fb06582540e6",
+      "bytes": 1163
+    },
+    "runtime/nextgen_product.py": {
+      "sha256": "fa1d7add5cd9eaddddd9c66c4e2edb460ff6debf6441378bf1f53ee163c3bf25",
+      "bytes": 4581
+    },
+    "runtime/nextgen_runtime_heads_v1.json": {
+      "sha256": "e3e6554039766a133b6da2e8bb8e52bbbe38be3b1fe963c89e56a4667e26e005",
+      "bytes": 819
+    },
+    "runtime/nextgen_runtime_heads_v1.npz": {
+      "sha256": "b0552bf75e4628f394f2f499ad8be5ce77b51474dff55e6282d54dce1e24dba8",
+      "bytes": 2350569
+    },
+    "runtime/nextgen_selector.py": {
+      "sha256": "f8b76159642c1922a0f736a379d9e29b36fb5e5b1521a26bd4c460d84a7c8224",
+      "bytes": 15835
+    },
+    "runtime/nextgen_v7_head_v1.json": {
+      "sha256": "477ccbcbe236c0b89ee109b6cf902a79fe3ac7529c8382045259de54c07496e8",
+      "bytes": 1006
+    },
+    "runtime/nextgen_v7_head_v1.npz": {
+      "sha256": "fb6bb8407381146a6b4bdaf3c80d6aab8cd55661c5d6ece5f3a17b2749fadbfb",
+      "bytes": 74696
+    },
     "runtime/prefetch_models.py": {
-      "sha256": "4f23af84950830e79cf91b18571bc96256e423d01b9589c039ed16bfd3271562",
-      "bytes": 2218
+      "sha256": "bffbe870ff4db2a67c655600abe01b2da6f0f30555bfc03a2be6bce11c7a2f34",
+      "bytes": 2297
+    },
+    "runtime/prepare_m2d_runtime_checkpoint.py": {
+      "sha256": "408cafafd73331734baef94f0595a0a9b8dd501a578b7b5613343acb2e96b04d",
+      "bytes": 4932
+    },
+    "runtime/product_quality_candidate_gate.py": {
+      "sha256": "d60e084150e7cd095e8de96890e2c7d4e0dbc083bb309fd0a5d73ca432feb45a",
+      "bytes": 6011
+    },
+    "runtime/product_quality_quiet_island.py": {
+      "sha256": "4103404ef300e38062b65968d85ab45e6f16642502cfad9a0028545848684759",
+      "bytes": 5924
+    },
+    "runtime/product_quality_short_island.py": {
+      "sha256": "df3117ce8e61f97f817cf110ec9ad85f8a2453b95c562047281afa2844b5969f",
+      "bytes": 1004
+    },
+    "runtime/product_quality_terminal_tail.py": {
+      "sha256": "91ba5f75908859e52f456ec403ab265efc64fe0989bf50cd6919dfafd1a1d5ac",
+      "bytes": 4959
     },
     "runtime/requirements-core.txt": {
       "sha256": "caf7e8c728a65c3ee6910f1c37e25a8490a1b2463e5f1206e160d40ed58abb7d",
       "bytes": 371
     },
+    "runtime/resources/atst_good_island_meta_ensemble_v1.joblib": {
+      "sha256": "8ef6ed659056f273baf2186c8d9a1323a2b4680278b951d011602705194146ba",
+      "bytes": 334432
+    },
+    "runtime/resources/atst_partial_shadow_v1.npz": {
+      "sha256": "ff14b9f1729ada02a2313b314d15b71b137359f8683507357371332d23395b20",
+      "bytes": 11142
+    },
     "runtime/runtime_paths.py": {
-      "sha256": "aa42dba587ea2ca2a64961232a7c89d55e6b5822a6a062c804e5015dd1312704",
-      "bytes": 5483
+      "sha256": "6c0abccab1a877ed489df3b4b599069efa47da8309e256d524d504797e9323d9",
+      "bytes": 7033
+    },
+    "runtime/semantic_target_evidence.py": {
+      "sha256": "711c1a4bc08bfadea7bba829c96b1030e13e325a7c03bf0d009e79bf890f6c55",
+      "bytes": 5988
+    },
+    "runtime/semantic_target_evidence_bridge.py": {
+      "sha256": "4e5aa8cffcd7aa46f5d996e93ed710cf0c19aeff893d6276ea1c0d435b87919d",
+      "bytes": 8828
+    },
+    "runtime/semantic_target_evidence_worker.py": {
+      "sha256": "56428002548bd106eaf2cfbaf04c6bfc2226597e034f561fe942f583b8f35c2d",
+      "bytes": 15016
     },
     "runtime/setup.ps1": {
-      "sha256": "752b6f0b8b6ff443e5f4f7bb5f2762821a49c0520e9e4f7c189e3fdcc36d390c",
-      "bytes": 8640
+      "sha256": "69b1dec33fffaf761f82b3ef41e40a83739da06c1549eb67db6fcb342b322b14",
+      "bytes": 9565
     },
     "runtime/stereo_pair_preference_head_v4_textonly.joblib": {
       "sha256": "a7e71d1174201f1a26169c0a9a20260d79e83ef18a2a06a994aee372643bac86",
       "bytes": 18060
     },
     "runtime/stereo_semantic_gate_v4.py": {
-      "sha256": "65dbc3b9335df093ed197035fbe571ba0e0bf399ce057db67e0559e99ac971da",
-      "bytes": 4259
+      "sha256": "0b5525a25045460a08ba84d06f8cc92042db7e68ebb504abc52290d525feed75",
+      "bytes": 4359
+    },
+    "runtime/target_content_gate.py": {
+      "sha256": "289f29ea0c76be8438a9bf75d5d1ab140d089b114f1640ddd7d92aa72b946257",
+      "bytes": 6753
     },
     "runtime/v070_boundary_raw1_head_v1.json": {
-      "sha256": "476d6542331728ed00ee64e3be67a8331262e8df4dab0876bd3ab7c8863ad4c7",
-      "bytes": 3386
+      "sha256": "2a9cb2ddf49865cc8f2351bf881d21318f5056bc32507e6a679fe01c332e1642",
+      "bytes": 3447
     },
     "runtime/v070_boundary_raw1_head_v1.npz": {
       "sha256": "d4fa9eac9d0409a897092846176154d177faee14f66a67358cce1a9abdca9d25",
       "bytes": 92718
     },
     "runtime/v070_boundary_raw1_shadow.py": {
-      "sha256": "91ee8cee65ad7576e5d84fc01df64f6d61ee47ef40c2aa22ba54156cd14e3eed",
-      "bytes": 9335
+      "sha256": "8f2571894e60b7ec6a6a36f33a801723493f0ecaecd8d58b6853bd7cb2ff0b03",
+      "bytes": 9571
     },
     "runtime/v10_preference_policy_bridge.py": {
       "sha256": "b62639b2fd9b8d47117f6960acbacaa145a07b738d5a00154f4e8c34977c74ec",
       "bytes": 5637
     },
     "runtime/v10_preference_policy_worker.py": {
-      "sha256": "779976d3516d43ae85a0dc1dcece4e54f50ad1c0aee6492980bab3e0559f0567",
-      "bytes": 4426
+      "sha256": "db568cc79d1daf029cca4968ee9b67606b6dafa453556deaed3091b94f0b8376",
+      "bytes": 4475
     },
     "runtime/v11_breath_guard.py": {
       "sha256": "ced995c15fc1813de1d9c5664839a19ce6c804bf7a7229bbbeeccd5cb83ae2dd",
@@ -674,8 +381,8 @@
       "bytes": 5521
     },
     "runtime/v11_preference_guard_worker.py": {
-      "sha256": "8184306cae79338a0f3914ee01433aa793d1bd876a080af5b63bb769ec2abd50",
-      "bytes": 4763
+      "sha256": "7d15bbb5ccdea11ca1edc9111dcec1d59725c702fcfd0a951eaa56ff22df74df",
+      "bytes": 5315
     },
     "runtime/v12_preference_stereoasym_dualphase_bridge.py": {
       "sha256": "5d637aeeb1ff8657c863116bb1da8764a0f4f5cda0cc9b34d9b387a4b80caef6",
@@ -694,41 +401,81 @@
       "bytes": 1718
     },
     "runtime/v13_second_family_dualphase_bridge.py": {
-      "sha256": "abd39a985a4b6c9d5d4a68129380fc79b59bc047cb66717162041e5231b8bb0b",
-      "bytes": 8052
+      "sha256": "e1b12b1897ca74980d650c291188a75800d4f45f613a1c668b47e69910e202d1",
+      "bytes": 8226
     },
     "runtime/v9_preference_veto_bridge.py": {
       "sha256": "0fbf672773b971343ff575d31353d9e05fd4dc5c7b586c71af15a3d8544a8083",
       "bytes": 5442
     },
     "runtime/v9_preference_veto_worker.py": {
-      "sha256": "15f0439a5c51d23c093aef59b03de491fa19a4c83d1a5c42156dd51f586e26a9",
-      "bytes": 7670
+      "sha256": "0a0b4a29bc072e6193b99d95ca20521d3af41919995feada882c6c15625a135a",
+      "bytes": 13188
+    },
+    "runtime/vendor/.gitkeep": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "runtime/vendor/PretrainedSED/LICENSE": {
+      "sha256": "ba2755847e424977f4a13ab8400cd61b3047359703061283afe5e20c13cd135c",
+      "bytes": 1092
+    },
+    "runtime/vendor/PretrainedSED/README-ASMR.txt": {
+      "sha256": "14e67f88d57696e8fcd13fe4b175f10e80718874f8f01c75e770186a154034b9",
+      "bytes": 276
+    },
+    "runtime/vendor/PretrainedSED/UPSTREAM_REVISION": {
+      "sha256": "df412c39e10d8db78b8b62e69cd0be805631b0a06623ae8fe2e2ff5454d91356",
+      "bytes": 40
+    },
+    "runtime/vendor/PretrainedSED/config.py": {
+      "sha256": "60516dd131bd86d6abd11fb3c21ea1361a52ccc5edb932288c76caaba4462ad9",
+      "bytes": 1399
+    },
+    "runtime/vendor/PretrainedSED/models/atstframe/ATSTF_wrapper.py": {
+      "sha256": "7bc7ef5fddca75fde3db32d0bbe1e3be0959b68220b37952690a19b8aa50e649",
+      "bytes": 3489
+    },
+    "runtime/vendor/PretrainedSED/models/atstframe/audio_transformer.py": {
+      "sha256": "8af16604477156de3676961697d1b11e33021d73a84da21e8e831db3eeef6951",
+      "bytes": 10858
+    },
+    "runtime/vendor/PretrainedSED/models/atstframe/transformer.py": {
+      "sha256": "08ce172db930fa27f4cdaf83d929e78da72360c02a54c31c65df257bb0767fb4",
+      "bytes": 4091
+    },
+    "runtime/vendor/PretrainedSED/models/prediction_wrapper.py": {
+      "sha256": "b8e3d121d2d638c2d010a999251a75ea2baf58145a5d67dc968f09c21f08e0e1",
+      "bytes": 10598
+    },
+    "runtime/vendor/PretrainedSED/models/seq_models.py": {
+      "sha256": "bca5df08e5bd731df57319c22c0d1bdf9e8aa9bd945328bb27e0cd015a523654",
+      "bytes": 1203
+    },
+    "runtime/vendor/PretrainedSED/models/transformer_wrapper.py": {
+      "sha256": "0de9e7685a2a74c5fbc2cc722ca8153268a9d30cc9e45309ac3626e8c478efa0",
+      "bytes": 524
     },
     "runtime/verify_install.py": {
-      "sha256": "486250a6ded88e8b2f818f65e95475b19eb45969d701958139044ebd0ca5946d",
-      "bytes": 5059
+      "sha256": "49210ff576df9a9fcb2483425cc8df04d0b32184d43494b91f7a035f9a72c67c",
+      "bytes": 6080
+    },
+    "runtime/virtual_timeline.py": {
+      "sha256": "5ede53ecd2b35197e7fee4a2af6f415ae2c138725bde9c0ccaf5712d5073e6cf",
+      "bytes": 6340
+    },
+    "runtime/vocal_prominence_gate_bridge.py": {
+      "sha256": "9f116a8488914cf613931a2a71f8635afc5188a33c5cd439101ad95efdb1b54c",
+      "bytes": 7123
+    },
+    "runtime/vocal_prominence_gate_worker.py": {
+      "sha256": "9b4a51d813dc9b1702715488fdda20baa10fc195eeb680ccce7d76fcc0508337",
+      "bytes": 16594
+    },
+    "runtime/voiceclap_audio_only.py": {
+      "sha256": "aa7b7e5426053f2108cf3dd45a21ef2958518ff097a8bf1f65d8b779f6f0330a",
+      "bytes": 11234
     }
   },
-  "created_at_local": "2026-12-05T18:13:34+08:00",
-  "candidate_status": "PRODUCTION",
-  "promotion_status": "PRODUCTION",
-  "nextgen_product_policy": {
-    "authority": "PRODUCTION_DEFAULT_OOF_GATED",
-    "architecture": "M2D decision features -> frozen dual preference heads -> 2/6/12s local + 60s relative context -> exact global DP -> one source render",
-    "selector": {
-      "alpha_local": 0.15,
-      "alpha_interval": 0.85,
-      "beta_contrast60": 0.25,
-      "bias": 0.25,
-      "segment_cost": 4.0,
-      "min_keep_s": 6.0
-    },
-    "heads_npz_sha256": "b0552bf75e4628f394f2f499ad8be5ce77b51474dff55e6282d54dce1e24dba8",
-    "heads_meta_sha256": "e3e6554039766a133b6da2e8bb8e52bbbe38be3b1fe963c89e56a4667e26e005",
-    "legacy_fallback_modes": [
-      "standard",
-      "aggressive"
-    ]
-  }
+  "promotion_status": "VERIFIED_RELEASE_GATE"
 }

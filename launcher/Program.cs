@@ -5,6 +5,9 @@ using System.Drawing;
 using System.IO;
 using System.IO.Compression;
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -12,8 +15,9 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyDescription("Preference-trained automatic ASMR ear-licking trimmer")]
 [assembly: System.Reflection.AssemblyCompany("Su-long-ai")]
 [assembly: System.Reflection.AssemblyProduct("ASMR Auto Trimmer")]
-[assembly: System.Reflection.AssemblyVersion("0.7.5.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.7.5.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.7.6")]
+[assembly: System.Reflection.AssemblyVersion("0.7.6.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.7.6.0")]
 
 namespace ASMRAutoTrimmer
 {
@@ -27,6 +31,9 @@ namespace ASMRAutoTrimmer
         public string M2dRepo = "";
         public string M2dCheckpoint = "";
         public string AudioSetFitSrc = "";
+        public string M2dTorchScript = "";
+        public string AtstRepo = "";
+        public string AtstCheckpoint = "";
         public string Source = "";
 
         public Dictionary<string, string> EnvironmentMap()
@@ -38,6 +45,11 @@ namespace ASMRAutoTrimmer
             d["ASMR_M2D_REPO"] = M2dRepo;
             d["ASMR_M2D_CHECKPOINT"] = M2dCheckpoint;
             d["ASMR_AUDIOSETFIT_SRC"] = AudioSetFitSrc;
+            if (File.Exists(M2dTorchScript)) d["ASMR_M2D_TORCHSCRIPT"] = M2dTorchScript;
+            if (Directory.Exists(AtstRepo)) d["ASMR_ATST_REPO"] = AtstRepo;
+            if (File.Exists(AtstCheckpoint)) d["ASMR_ATST_CHECKPOINT"] = AtstCheckpoint;
+            d["PYTHONDONTWRITEBYTECODE"] = "1";
+            d["HF_DATASETS_OFFLINE"] = "1";
             d["HF_HUB_OFFLINE"] = "1";
             d["TRANSFORMERS_OFFLINE"] = "1";
             d["HF_HUB_DISABLE_PROGRESS_BARS"] = "1";
@@ -48,9 +60,9 @@ namespace ASMRAutoTrimmer
 
     public class MainForm : Form
     {
-        const string AppVersion = "0.7.5";
+        const string AppVersion = "0.7.6";
         const string LegacyRuntimeVersion = "0.7.0";
-        const string RuntimeUrl = "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.5/runtime-v0.7.5.zip";
+        const string RuntimeUrl = "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.6/runtime-v0.7.6.zip";
         const long ExpectedM2dWeightBytes = 1694677655L;
 
         readonly string AppBase;
@@ -64,6 +76,7 @@ namespace ASMRAutoTrimmer
         readonly ComboBox processingModeBox = new ComboBox();
         readonly ComboBox outputFormatBox = new ComboBox();
         readonly CheckBox gpuCheck = new CheckBox();
+        readonly CheckBox nextgenPreciseCheck = new CheckBox();
         readonly Button checkButton = new Button();
         readonly Button installButton = new Button();
         readonly Button pauseButton = new Button();
@@ -98,7 +111,7 @@ namespace ASMRAutoTrimmer
             Font = new Font("Microsoft YaHei UI", 9F);
 
             var title = new Label();
-            title.Text = "ASMR Auto Trimmer · v0.7.5 · NextGen";
+            title.Text = "ASMR Auto Trimmer · v0.7.6 · NextGen Precise";
             title.Font = new Font(Font.FontFamily, 15F, FontStyle.Bold);
             title.AutoSize = true;
             title.Left = 22;
@@ -171,6 +184,15 @@ namespace ASMRAutoTrimmer
             outputFormatBox.SelectedIndex = 0;
             Controls.Add(outputFormatBox);
 
+            nextgenPreciseCheck.Text = "精确增强（可选）";
+            nextgenPreciseCheck.Left = 605;
+            nextgenPreciseCheck.Top = 205;
+            nextgenPreciseCheck.AutoSize = true;
+            nextgenPreciseCheck.Checked = false;
+            Controls.Add(nextgenPreciseCheck);
+            processingModeBox.SelectedIndexChanged += delegate { RefreshPreciseAvailability(); };
+            RefreshPreciseAvailability();
+
             checkButton.Text = "检查环境";
             checkButton.Left = 80; checkButton.Top = 238; checkButton.Width = 105; checkButton.Height = 34;
             checkButton.Click += delegate { CheckEnvironmentAsync(); };
@@ -224,6 +246,13 @@ namespace ASMRAutoTrimmer
             Append("处理模式默认 NextGen：主动寻找连续好段；Standard / Aggressive 保留作回退。");
             Append("NextGen 单轨格式可选：FLAC / WAV / M4A / MP3；合并专辑仍输出 FLAC。");
             Append("处理均在本地完成，不上传源音频。");
+        }
+
+        void RefreshPreciseAvailability()
+        {
+            bool available = processingModeBox.SelectedIndex == 0;
+            if (!available) nextgenPreciseCheck.Checked = false;
+            nextgenPreciseCheck.Enabled = available;
         }
 
         void AddLabel(string text, int x, int y)
@@ -340,7 +369,7 @@ namespace ASMRAutoTrimmer
 
             string[] keys = new string[] {
                 "ASMR_PYTHON", "ASMR_MODEL_ROOT", "ASMR_M2D_REPO",
-                "ASMR_M2D_CHECKPOINT", "ASMR_AUDIOSETFIT_SRC"
+                "ASMR_M2D_CHECKPOINT", "ASMR_AUDIOSETFIT_SRC", "ASMR_M2D_TORCHSCRIPT", "ASMR_ATST_REPO", "ASMR_ATST_CHECKPOINT"
             };
             foreach (var key in keys)
             {
@@ -381,6 +410,9 @@ namespace ASMRAutoTrimmer
             p.M2dRepo = m2dRepo;
             p.M2dCheckpoint = m2dCheckpoint;
             p.AudioSetFitSrc = audioSetFit;
+            d.TryGetValue("ASMR_M2D_TORCHSCRIPT", out p.M2dTorchScript);
+            d.TryGetValue("ASMR_ATST_REPO", out p.AtstRepo);
+            d.TryGetValue("ASMR_ATST_CHECKPOINT", out p.AtstCheckpoint);
             p.Source = File.Exists(ReuseProfilePath) ? ReuseProfilePath : "process environment";
 
             if (!File.Exists(p.Python)) return null;
@@ -450,15 +482,113 @@ namespace ASMRAutoTrimmer
                 psi.EnvironmentVariables[kv.Key] = kv.Value;
         }
 
-        bool RuntimeFilesCurrent()
+        static string HashBytes(byte[] data)
         {
-            var versionFile = Path.Combine(RuntimeRoot, "VERSION");
-            if (!File.Exists(versionFile)) return false;
-            var v = File.ReadAllText(versionFile).Trim();
-            return v == AppVersion &&
-                   File.Exists(Path.Combine(RuntimeRoot, "setup.ps1")) &&
-                   File.Exists(Path.Combine(RuntimeRoot, "engine.py")) &&
-                   File.Exists(Path.Combine(RuntimeRoot, "verify_install.py"));
+            using (var sha = SHA256.Create())
+                return BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").ToLowerInvariant();
+        }
+
+        static string HashFile(string path)
+        {
+            using (var sha = SHA256.Create())
+            using (var stream = File.OpenRead(path))
+                return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
+        }
+
+        // The build embeds this exact manifest in the launcher EXE. A copied
+        // VERSION or a sparse old runtime with matching filenames is insufficient.
+        internal static bool RuntimePayloadMatches(string root)
+        {
+            try
+            {
+                if (!Directory.Exists(root)) return false;
+                var ver = Path.Combine(root, "VERSION");
+                var index = Path.Combine(root, "runtime.identity.tsv");
+                if (!File.Exists(ver) || File.ReadAllText(ver).Trim() != AppVersion ||
+                    !File.Exists(index)) return false;
+                byte[] expected;
+                using (var res = Assembly.GetExecutingAssembly().GetManifestResourceStream("ASMRRuntimeIdentity"))
+                {
+                    if (res == null) return false;
+                    using (var m = new MemoryStream()) { res.CopyTo(m); expected = m.ToArray(); }
+                }
+                if (HashBytes(expected) != HashFile(index)) return false;
+                string[] lines = new UTF8Encoding(false, true).GetString(expected).Split(new char[] {'\n'}, StringSplitOptions.RemoveEmptyEntries);
+                if (lines.Length < 2 || lines[0].TrimEnd('\r') != "VERSION\t" + AppVersion) return false;
+                string fullRoot = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                for (int i = 1; i < lines.Length; i++)
+                {
+                    var parts = lines[i].TrimEnd('\r').Split('\t');
+                    if (parts.Length != 2 || parts[0].Length != 64) return false;
+                    string relative = parts[1];
+                    if (relative.Length == 0 || Path.IsPathRooted(relative) || relative.Contains(":") ||
+                        relative.Contains("\\") || Array.Exists(relative.Split('/'), x => x.Length == 0 || x == "." || x == "..")) return false;
+                    if (!paths.Add(relative)) return false;
+                    var target = Path.GetFullPath(Path.Combine(fullRoot, relative.Replace('/', Path.DirectorySeparatorChar)));
+                    if (!target.StartsWith(fullRoot, StringComparison.OrdinalIgnoreCase) ||
+                        !File.Exists(target) || HashFile(target) != parts[0]) return false;
+                }
+                return paths.Contains("VERSION") && paths.Contains("engine.py") &&
+                    paths.Contains("asmr_batch_trim.py") && paths.Contains("nextgen_selector.py") &&
+                    paths.Contains("nextgen_atst_shadow.py") && paths.Contains("verify_install.py");
+            }
+            catch { return false; }
+        }
+
+        bool RuntimeFilesCurrent() { return RuntimePayloadMatches(RuntimeRoot); }
+
+        internal static void ApplyVerifiedRuntimeArchive(string zipPath, string root)
+        {
+            byte[] raw;
+            using (var embedded = Assembly.GetExecutingAssembly().GetManifestResourceStream("ASMRRuntimeIdentity"))
+            {
+                if (embedded == null) throw new InvalidDataException("Missing embedded runtime identity.");
+                using (var mem = new MemoryStream()) { embedded.CopyTo(mem); raw = mem.ToArray(); }
+            }
+            string[] lines = new UTF8Encoding(false, true).GetString(raw).Split(new char[] {'\n'}, StringSplitOptions.RemoveEmptyEntries);
+            if (lines.Length < 2 || lines[0].TrimEnd('\r') != "VERSION\t" + AppVersion) throw new InvalidDataException("Invalid embedded version.");
+            var expected = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 1; i < lines.Length; i++)
+            {
+                string[] part = lines[i].TrimEnd('\r').Split('\t');
+                if (part.Length != 2 || part[0].Length != 64 || !ArchiveMemberSafe(part[1])) throw new InvalidDataException("Invalid embedded member.");
+                expected.Add(part[1], part[0]);
+            }
+            expected.Add("runtime.identity.tsv", HashBytes(raw));
+            string fullRoot = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            using (var archive = ZipFile.OpenRead(zipPath))
+            {
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var entry in archive.Entries)
+                {
+                    // Our release contains only exact file entries and no unlisted material.
+                    string wanted;
+                    if (!ArchiveMemberSafe(entry.FullName) || !expected.TryGetValue(entry.FullName, out wanted) || !seen.Add(entry.FullName))
+                        throw new InvalidDataException("Unknown or duplicate runtime archive member.");
+                    string observed;
+                    using (var sha = SHA256.Create())
+                    using (var stream = entry.Open()) observed = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
+                    if (observed != wanted) throw new InvalidDataException("Runtime archive member hash mismatch: " + entry.FullName);
+                }
+                if (seen.Count != expected.Count) throw new InvalidDataException("Runtime archive is incomplete.");
+                // Only verified paths and bytes are copied, preserving installed venv, model caches and local configuration.
+                Directory.CreateDirectory(root);
+                foreach (var entry in archive.Entries)
+                {
+                    var target = Path.GetFullPath(Path.Combine(fullRoot, entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
+                    if (!target.StartsWith(fullRoot, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Unsafe runtime destination.");
+                    Directory.CreateDirectory(Path.GetDirectoryName(target));
+                    entry.ExtractToFile(target, true);
+                }
+            }
+            if (!RuntimePayloadMatches(root)) throw new InvalidDataException("Installed runtime identity does not match launcher.");
+        }
+
+        static bool ArchiveMemberSafe(string name)
+        {
+            return !String.IsNullOrEmpty(name) && !Path.IsPathRooted(name) && !name.Contains(":") && !name.Contains("\\") &&
+                !Array.Exists(name.Split('/'), x => x.Length == 0 || x == "." || x == "..");
         }
 
         void CheckEnvironmentAsync()
@@ -499,7 +629,7 @@ namespace ASMRAutoTrimmer
                         if (runtimeCurrent)
                             Append("[check] 总状态: READY；现有环境可以直接接入。");
                         else
-                            Append("[check] 总状态: 现有环境完整；只需更新约 1 MB runtime adapter。");
+                            Append("[check] 总状态: 现有环境完整；只需更新约 4 MB runtime adapter。");
                         SetStatus(runtimeCurrent ? "已有环境可直接复用" : "已有环境完整，仅需小更新");
                     }
                     else
@@ -658,11 +788,15 @@ namespace ASMRAutoTrimmer
             {
                 var reuse = LoadReusableProfile(true, false);
                 var msg = reuse != null
-                    ? "已发现完整兼容的现有环境，但 v0.7.5 runtime 尚未接入。\n\n请点击“安装 / 接入环境”。这只会更新小型 runtime adapter，不会重复下载大模型。"
+                    ? "已发现完整兼容的现有环境，但 v0.7.6 runtime 尚未接入。\n\n请点击“安装 / 接入环境”。这只会更新小型 runtime adapter，不会重复下载大模型。"
                     : "运行环境尚未准备完整。\n\n“检查环境”不会下载；请点击“安装 / 接入环境”完成缺失项。";
                 MessageBox.Show(this, msg, "ASMR Auto Trimmer");
                 return;
             }
+
+            string mode, format, outputLayout;
+            string args = CaptureEngineArguments(out mode, out format, out outputLayout);
+            string output = outputBox.Text.Trim();
 
             checkButton.Enabled = false;
             installButton.Enabled = false;
@@ -672,7 +806,7 @@ namespace ASMRAutoTrimmer
             {
                 try
                 {
-                    RunEngine();
+                    RunEngine(args, output, mode, format, outputLayout);
                     Append("[done] 全部完成。");
                     SetStatus("就绪");
                 }
@@ -707,23 +841,13 @@ namespace ASMRAutoTrimmer
         {
             if (RuntimeFilesCurrent()) return;
 
-            Append("[bootstrap] 更新 runtime-v" + AppVersion + ".zip（约 1 MB，可断点续传）...");
+            Append("[bootstrap] 更新 runtime-v" + AppVersion + ".zip（约 4 MB，可断点续传）...");
             Directory.CreateDirectory(RuntimeRoot);
             var zip = Path.Combine(Path.GetTempPath(), "asmr-auto-trimmer-runtime-" + AppVersion + ".zip");
             DownloadFileResumable(RuntimeUrl, zip);
             CheckInterrupted();
 
-            using (var archive = ZipFile.OpenRead(zip))
-            {
-                foreach (var entry in archive.Entries)
-                {
-                    if (String.IsNullOrEmpty(entry.Name)) continue;
-                    var target = Path.Combine(RuntimeRoot, entry.FullName.Replace('/', Path.DirectorySeparatorChar));
-                    var parent = Path.GetDirectoryName(target);
-                    if (!Directory.Exists(parent)) Directory.CreateDirectory(parent);
-                    entry.ExtractToFile(target, true);
-                }
-            }
+            ApplyVerifiedRuntimeArchive(zip, RuntimeRoot);
             File.Delete(zip);
 
             if (!RuntimeFilesCurrent())
@@ -803,9 +927,33 @@ namespace ASMRAutoTrimmer
             if (rc != 0) throw new Exception("运行环境安装失败，退出码 " + rc + "，请查看日志。");
         }
 
-        void RunEngine()
+        string CaptureEngineArguments(out string mode, out string format, out string outputLayout)
         {
-            Directory.CreateDirectory(outputBox.Text.Trim());
+            var engine = Path.Combine(RuntimeRoot, "engine.py");
+            outputLayout = "tracks";
+            if (outputModeBox.SelectedIndex == 1) outputLayout = "album";
+            else if (outputModeBox.SelectedIndex == 2) outputLayout = "both";
+
+            mode = "nextgen";
+            if (processingModeBox.SelectedIndex == 1) mode = "standard";
+            else if (processingModeBox.SelectedIndex == 2) mode = "aggressive";
+
+            format = "flac";
+            if (outputFormatBox.SelectedIndex == 1) format = "wav";
+            else if (outputFormatBox.SelectedIndex == 2) format = "m4a";
+            else if (outputFormatBox.SelectedIndex == 3) format = "mp3";
+
+            string args = "\"" + engine + "\" --input \"" + inputBox.Text.Trim() +
+                "\" --output \"" + outputBox.Text.Trim() +
+                "\" --mode " + mode + " --format " + format +
+                " --output-layout " + outputLayout;
+            if (mode == "nextgen" && nextgenPreciseCheck.Checked) args += " --nextgen-precise";
+            return args;
+        }
+
+        void RunEngine(string args, string output, string mode, string format, string outputLayout)
+        {
+            Directory.CreateDirectory(output);
             var reuse = LoadReusableProfile(false, false);
             string py;
             if (reuse != null)
@@ -813,26 +961,8 @@ namespace ASMRAutoTrimmer
             else
                 py = Path.Combine(RuntimeRoot, ".venv", "Scripts", "python.exe");
 
-            var engine = Path.Combine(RuntimeRoot, "engine.py");
             if (!File.Exists(py)) throw new Exception("Python runtime 不存在：" + py);
 
-            string outputLayout = "tracks";
-            if (outputModeBox.SelectedIndex == 1) outputLayout = "album";
-            else if (outputModeBox.SelectedIndex == 2) outputLayout = "both";
-
-            string mode = "nextgen";
-            if (processingModeBox.SelectedIndex == 1) mode = "standard";
-            else if (processingModeBox.SelectedIndex == 2) mode = "aggressive";
-
-            string format = "flac";
-            if (outputFormatBox.SelectedIndex == 1) format = "wav";
-            else if (outputFormatBox.SelectedIndex == 2) format = "m4a";
-            else if (outputFormatBox.SelectedIndex == 3) format = "mp3";
-
-            var args = "\"" + engine + "\" --input \"" + inputBox.Text.Trim() +
-                "\" --output \"" + outputBox.Text.Trim() +
-                "\" --mode " + mode + " --format " + format +
-                " --output-layout " + outputLayout;
             Append("[processing] mode=" + mode + " format=" + format);
             Append("[output] layout=" + outputLayout);
             var rc = RunProcess(py, args, RuntimeRoot, false, reuse);
@@ -852,7 +982,7 @@ namespace ASMRAutoTrimmer
             p.StartInfo.RedirectStandardError = true;
             string[] profileKeys = new string[] {
                 "ASMR_PYTHON", "ASMR_V9_PYTHON", "ASMR_MODEL_ROOT",
-                "ASMR_M2D_REPO", "ASMR_M2D_CHECKPOINT", "ASMR_AUDIOSETFIT_SRC"
+                "ASMR_M2D_REPO", "ASMR_M2D_CHECKPOINT", "ASMR_AUDIOSETFIT_SRC", "ASMR_M2D_TORCHSCRIPT", "ASMR_ATST_REPO", "ASMR_ATST_CHECKPOINT"
             };
             foreach (var key in profileKeys) p.StartInfo.EnvironmentVariables.Remove(key);
             ApplyProfileEnvironment(p.StartInfo, reuse);

@@ -1,6 +1,10 @@
-# ASMR Auto Trimmer v0.7.5 — NextGen Performance
+# ASMR Auto Trimmer v0.7.6 — NextGen Precise
 
-v0.7.5 keeps the v0.7.4 KEEP geometry frozen and makes the same NextGen decisions substantially faster: bit-identical traced M2D loading, exact f32 streaming decode/encode, shared temporal prefix sums, and one-file-ahead batch planning during render.
+This release also bounds selector memory, defers heavy imports on warm cache paths, improves source-clock handling, and excludes prior outputs from recursive rescans. The installable launcher checks the complete embedded runtime identity before use. The normal installer and reusable-environment path are retained.
+
+v0.7.6 keeps the v0.7.5 default NextGen decision policy unchanged and adds an explicit NextGen 精确强化 option. Precise mode may apply only guarded FULL_DELETE actions that survive the frozen good-island rescue ensemble; PARTIAL remains shadow-only. The optional ATST checkpoint is never downloaded by normal setup, and missing assets safely fall back to the original NextGen KEEP plan.
+
+v0.7.5 performance work remains the default execution baseline: bit-identical traced M2D loading, exact f32 streaming decode/encode, shared temporal prefix sums, and one-file-ahead batch planning during render.
 
 v0.7.4 changes the default product architecture. Instead of repeatedly asking
 which windows should be deleted, NextGen scores the whole track for the user's
@@ -16,6 +20,15 @@ learned preference and globally selects continuous regions worth keeping.
 
 There is no iterative Whisper -> cut -> Whisper loop in the NextGen path.
 Standard and Aggressive remain available as explicit legacy fallbacks.
+
+## NextGen precise mode
+
+- GUI: enable NextGen 精确强化（更慢）.
+- CLI: add --nextgen-precise to runtime/engine.py (launcher adapter) or asmr_batch_trim.py. The option is off by default and ignored outside NextGen mode.
+- First use: explicitly run runtime/install_precise_model_pack.ps1 after normal setup.
+- Optional checkpoint: ATST-F_strong_1.pt, 344,480,550 bytes, pinned SHA256 fbf2577958e3648d55ee8cea7e0e5260c4505fb0c13964e1ec81bc367cee5eda.
+- Missing or broken optional assets: fail-safe to the unchanged default NextGen KEEP geometry.
+- Every applied guarded FULL_DELETE plan stores exact original KEEP intervals for rollback.
 
 ## Frozen product gate
 
@@ -37,6 +50,12 @@ Representative local measurements on the project RTX 4060 Laptop environment:
 
 Exact times depend on hardware and codec. M4A/AAC is much slower than FLAC on the current FFmpeg build, so FLAC remains the default.
 
+For large NextGen batches, advanced CLI users can opt into two simultaneous
+exports with PowerShell: `$env:ASMR_NEXTGEN_RENDER_WORKERS = '2'`. Analysis
+still uses one planner, and both the batch summary and album composition
+keep input order. The default remains one export at a time. A shared output
+or report target forces single-export mode rather than writing concurrently.
+
 ## Output
 
 The Windows launcher defaults to **NextGen 连续好段（推荐）** and exposes:
@@ -49,4 +68,4 @@ Source files are never overwritten. Album-only deletion of individual products s
 
 ## Environment and packaging
 
-The EXE remains a small Windows bootstrapper. It downloads the matching `runtime-v0.7.5.zip` and reuses an already validated CUDA/Python/model environment when available. Large third-party model weights are not bundled in the release.
+The EXE remains a small Windows bootstrapper. It downloads the matching `runtime-v0.7.6.zip` and reuses an already validated CUDA/Python/model environment when available. Large third-party model weights are not bundled in the release.

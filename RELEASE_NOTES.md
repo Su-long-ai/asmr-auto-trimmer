@@ -1,3 +1,12 @@
+# v0.7.6 — NextGen Precise and reliability
+
+- The default NextGen preference heads, thresholds and KEEP optimization objective are unchanged.
+- Optional Precise mode now connects through the actual Windows launcher and CLI. Only guarded FULL_DELETE can change a KEEP plan, with exact original-plan rollback; missing optional assets fall back to the default.
+- Warm cache processing avoids unnecessary Torch/Silero imports; bounded rolling temporal features reduce peak memory without changing scores. Native source-sample timing and bounded Precise decoding are corrected; two-worker render remains opt-in with collision fallback.
+- Recursive album scans ignore generated products and configured nested output trees; explicit single-file input is still supported.
+- The installable launcher validates the complete versioned runtime inventory before use and checks downloaded archive contents before updating the local runtime. The ordinary installation, resumable download and compatible-environment reuse flow remains available.
+- Optional ATST checkpoint is not bundled or downloaded during normal setup. Its explicit installer uses the pinned upstream release, size and SHA-256.
+
 # v0.7.5 — NextGen Performance
 
 v0.7.5 freezes the v0.7.4 KEEP-first decision geometry and changes only the execution path. On the 90-minute cold benchmark, the NextGen decision path improved from 65.26 s to 34.09 s (1.91×) while preserving all 41 KEEP intervals and the exact 0.1949148409341625 keep ratio.

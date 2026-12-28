@@ -234,7 +234,7 @@ def _export_album(inp: Path, out: Path, mode: str, layout: str):
 
 
 def main():
-    ap=argparse.ArgumentParser(description="ASMR Auto Trimmer v0.7.5 Boundary Refiner adapter")
+    ap=argparse.ArgumentParser(description="ASMR Auto Trimmer v0.7.6 Boundary Refiner adapter")
     ap.add_argument("--input",required=True)
     ap.add_argument("--output",required=True)
     ap.add_argument("--mode",choices=("standard","aggressive","nextgen"),default="nextgen")
@@ -245,7 +245,14 @@ def main():
         default="tracks",
         help="tracks=individual FLACs, album=merged FLAC only, both=individual + merged",
     )
+    ap.add_argument(
+        "--nextgen-precise", action="store_true",
+        help="Enable guarded FULL_DELETE enhancement only in NextGen (default off).",
+    )
     args=ap.parse_args()
+    precise=bool(args.nextgen_precise and args.mode=="nextgen")
+    if args.nextgen_precise and not precise:
+        print("[precise] ignored outside NextGen mode.",flush=True)
 
     inp=Path(args.input).expanduser().resolve()
     out=Path(args.output).expanduser().resolve()
@@ -260,7 +267,8 @@ def main():
     def live_log(message):
         print(message,flush=True)
     ok,rejected,failed=batch(
-        [str(inp)],log=live_log,mode=args.mode,output_format=args.format
+        [str(inp)],log=live_log,mode=args.mode,output_format=args.format,
+        nextgen_precise=precise
     )
     print(f"[summary] ok={ok} rejected={rejected} failed={failed}",flush=True)
     if failed:

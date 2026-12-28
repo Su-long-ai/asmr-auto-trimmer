@@ -14,6 +14,14 @@ Pinned source dependencies:
   - source commit: `85dd7e5ab2f4e912cd5a3dec8e4a510b3cf8a1f3`
   - license: Apache-2.0
 
+- PretrainedSED / ATST-Frame (optional NextGen precise mode only): https://github.com/fschmid56/PretrainedSED
+  - source revision: 1aa47e482f7e89904cba2338999345025d8b4e36
+  - source license: MIT; a minimal runtime subset and the upstream LICENSE are vendored under runtime/vendor/PretrainedSED/
+  - checkpoint: upstream release v0.0.1, asset ATST-F_strong_1.pt
+  - checkpoint is not bundled; it is downloaded only by the explicit runtime/install_precise_model_pack.ps1 action
+  - pinned checkpoint SHA256: fbf2577958e3648d55ee8cea7e0e5260c4505fb0c13964e1ec81bc367cee5eda
+
+
 Pinned model snapshots:
 
 - LAION CLAP `laion/clap-htsat-unfused`

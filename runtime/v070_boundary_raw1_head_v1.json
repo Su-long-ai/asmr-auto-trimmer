@@ -21,7 +21,7 @@
     },
     "classifier": {
       "type": "SGDClassifier_log_loss",
-      "alpha": 0.00003,
+      "alpha": 3e-05,
       "class_weight": "balanced",
       "max_iter": 500,
       "tol": 0.001,
@@ -79,7 +79,7 @@
         "delete_precision": 0.92740232312566
       }
     },
-    "source": "D:\\ASMR\\_CURRENT_ASMR_PROJECT\\metadata\\boundary_v2_rawframe_rp_groupheldout_v1.json"
+    "source": "local group-held-out calibration (path omitted)"
   },
   "runtime_contract": {
     "input": "M2D-CLAP-2025 raw frame vectors from m2d_fulltrack_frames_v2-compatible extractor",

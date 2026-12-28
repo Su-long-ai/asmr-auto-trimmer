@@ -436,7 +436,7 @@ def main():
     ap.add_argument("input",nargs="+")
     ap.add_argument("--exclude-group",default="")
     ap.add_argument("--dp-cost",type=float,default=DEFAULT_DP_COST)
-    ap.add_argument("--out-dir",default=r"D:\ASMR\_V2_SHADOW_20261125")
+    ap.add_argument("--out-dir",default=str(Path.cwd()/"_ASMR_shadow"))
     ap.add_argument("--render",action="store_true")
     args=ap.parse_args()
     batch_t=time.perf_counter()

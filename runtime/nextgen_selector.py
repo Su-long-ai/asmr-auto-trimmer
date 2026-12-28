@@ -130,6 +130,41 @@ def _rolling_units(features, centers, spans_s):
     return out
 
 
+def _rolling_units_serial(features, centers, spans_s, *,block_rows=128):
+    """Yield one C-ordered rolling view at a time from the stock float32 prefix.
+
+    Working temporaries contain at most block_rows rows. Keep stock division
+    promotion and row normalization order; do not replace with a reciprocal
+    multiplication. Caller should release each view after its fitted projection.
+    """
+    if type(block_rows) is not int or block_rows<1:
+        raise ValueError("block_rows must be a positive integer")
+    F=np.asarray(features,dtype=np.float32)
+    c=np.asarray(centers,dtype=np.float64)
+    spans=tuple(float(x) for x in spans_s)
+    n=len(F)
+    if n==0:
+        for _ in spans:yield F.copy()
+        return
+    stride=float(np.median(np.diff(c))) if n>1 else 1.0
+    cs=np.empty((n+1,F.shape[1]),dtype=np.float32,order="C")
+    cs[0]=0.
+    np.cumsum(F,axis=0,dtype=np.float32,out=cs[1:])
+    for seconds in spans:
+        view=np.empty(F.shape,dtype=np.float32,order="C")
+        half=max(0,int(round((seconds/stride-1.0)/2.0)))
+        for lo in range(0,n,block_rows):
+            hi=min(n,lo+block_rows)
+            i=np.arange(lo,hi)
+            a=np.maximum(0,i-half)
+            b=np.minimum(n,i+half+1)
+            value=(cs[b]-cs[a])/(b-a)[:,None]
+            view[lo:hi]=_unit_rows(value)
+            del value
+        yield view
+        del view
+
+
 def _moving_mean(x, n):
     x = np.asarray(x, dtype=np.float64)
     if n <= 1:
@@ -232,16 +267,10 @@ class NextgenSelector:
         ).astype(np.float64)
         p_interval = _sigmoid(ilogit)
 
-        F6, F12 = _rolling_units(F, c, (6.0, 12.0))
-        parts = []
-        for name, A in (("local2", F), ("local6", F6), ("local12", F12)):
-            parts.append(
-                self._pca(
-                    A,
-                    self.z[f"{name}_mean"],
-                    self.z[f"{name}_components"],
-                )
-            )
+        parts = [self._pca(F, self.z["local2_mean"], self.z["local2_components"])]
+        for name, view in zip(("local6", "local12"), _rolling_units_serial(F, c, (6.0, 12.0))):
+            parts.append(self._pca(view, self.z[f"{name}_mean"], self.z[f"{name}_components"]))
+            del view
         W = np.concatenate(parts, axis=1).astype(np.float32)
         W = (
             W - self.z["local_scaler_mean"].astype(np.float32)
@@ -345,7 +374,7 @@ class NextgenSelector:
             },
         }
 
-    def plan_source(self, source):
+    def plan_source(self, source, *, guarded_full_delete_candidate=None):
         source = Path(source)
         cached=_load_decision_cache(source)
         if cached is not None:
@@ -364,6 +393,27 @@ class NextgenSelector:
         )
         out["feature_cache_hit"] = bool(timing.get("cache_hit"))
         out["feature_cache_kind"] = timing.get("cache_kind")
+        shadow_enabled = os.environ.get(
+            "ASMR_NEXTGEN_ATST_SHADOW", "0"
+        ).strip().lower() in ("1", "true", "yes", "on")
+        if guarded_full_delete_candidate is None:
+            candidate_enabled = os.environ.get(
+                "ASMR_NEXTGEN_GUARDED_FULLDELETE_CANDIDATE", "0"
+            ).strip().lower() in ("1", "true", "yes", "on")
+        else:
+            candidate_enabled = bool(guarded_full_delete_candidate)
+        if shadow_enabled or candidate_enabled:
+            from nextgen_atst_shadow import (
+                maybe_attach_shadow,
+                maybe_apply_guarded_full_delete_candidate,
+            )
+            out = maybe_attach_shadow(
+                source, out, enabled=(shadow_enabled or candidate_enabled)
+            )
+            if candidate_enabled:
+                out = maybe_apply_guarded_full_delete_candidate(
+                    out, enabled=True
+                )
         return out
 
 

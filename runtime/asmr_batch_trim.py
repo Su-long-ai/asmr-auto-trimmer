@@ -4,8 +4,6 @@ from pathlib import Path
 from typing import Iterable
 from datetime import datetime, timezone
 import numpy as np
-import torch
-from silero_vad import load_silero_vad, get_speech_timestamps
 
 def run_hidden(*args, **kwargs):
     if os.name == "nt":
@@ -1699,26 +1697,35 @@ def _cleanup_keep_intervals(duration,cuts):
 
 
 def _proxy_keep_to_source_segments(source_segments,keep):
-    """Map keep spans on the current proxy clock back to the pre-cleanup clock."""
-    out=[]
-    cursor=0.0
-    keep=[(float(a),float(b)) for a,b in keep]
-    for sa,sb in source_segments:
-        seg_len=max(0.0,float(sb)-float(sa))
-        ca=cursor; cb=cursor+seg_len
+    """Map a hard-joined analysis proxy using the same clock as its audio slices.
+
+    This helper is only for the no-crossfade Standard proxy. A crossfaded
+    render can have two contributors at the same output sample; it is kept as
+    a chained filter graph, not projected through this one-to-one map.
+    """
+    sr=SR_ANALYSIS
+    keep=sorted(
+        (max(0,int(round(float(a)*sr))),max(0,int(round(float(b)*sr))))
+        for a,b in keep
+    )
+    spans=[]
+    cursor=0
+    for a,b in source_segments:
+        sa=max(0,int(round(float(a)*sr)))
+        sb=max(sa,int(round(float(b)*sr)))
+        next_cursor=cursor+sb-sa
         for ka,kb in keep:
-            lo=max(ca,ka); hi=min(cb,kb)
-            if hi-lo>1e-6:
-                out.append([float(sa)+(lo-ca),float(sa)+(hi-ca)])
-        cursor=cb
-    # Adjacent source pieces can be restored to one interval.
-    merged=[]
-    for a,b in out:
-        if not merged or a>merged[-1][1]+1e-6:
-            merged.append([a,b])
-        else:
-            merged[-1][1]=max(merged[-1][1],b)
-    return merged
+            lo=max(cursor,ka)
+            hi=min(next_cursor,kb)
+            if hi>lo:
+                left=sa+lo-cursor
+                right=sa+hi-cursor
+                if spans and left<=spans[-1][1]:
+                    spans[-1][1]=max(spans[-1][1],right)
+                else:
+                    spans.append([left,right])
+        cursor=next_cursor
+    return [[a/sr,b/sr] for a,b in spans]
 
 
 def _proxy_audio_keep(audio,keep):
@@ -2316,6 +2323,10 @@ class Processor:
         self.vad=None
 
     def detect(self, audio):
+        # Only Aggressive mode grants the Silero path authority. Ordinary
+        # NextGen can consume a verified decision cache without touching Torch.
+        import torch
+        from silero_vad import load_silero_vad, get_speech_timestamps
         if self.vad is None:
             self.vad=load_silero_vad(onnx=True)
         x=torch.from_numpy(audio.copy())
@@ -2629,7 +2640,7 @@ class Processor:
             # If a broad CLAP prefix ends only a few seconds after the measured
             # sparse->continuous transition, cap the semantic prefix at that
             # transition.  This preserves the start of a human-labelled oil
-            # texture while leaving ordinary prefixes (e.g. RJ297281/04) alone.
+            # texture while leaving ordinary file-number prefixes alone.
             if mode=="standard" and a<=1e-6 and discontinuous_regions:
                 nearby=[
                     d for d in discontinuous_regions
@@ -2966,6 +2977,7 @@ class Processor:
         return rep
 
 GENERATED_INPUT_DIR_PREFIXES=(
+    "_ASMR_local_trial_",
     "_FINAL_PRODUCTS",
     "_manual_review",
     "_sandbox",
@@ -2992,25 +3004,34 @@ def _is_generated_folder_input(path:Path,scan_root:Path):
     except ValueError:
         return False
     for part in rel.parts[:-1]:
-        if part=="_ASMR_processed":
+        if part.casefold()=="_asmr_processed":
             return True
-        if any(part.startswith(prefix) for prefix in GENERATED_INPUT_DIR_PREFIXES):
+        if any(part.casefold().startswith(prefix.casefold()) for prefix in GENERATED_INPUT_DIR_PREFIXES):
             return True
     return False
 
 def collect_inputs(paths: Iterable[str]):
     files=[]
-    roots=[]
+    # The launcher/engine passes the actual destination via this same override.
+    # Exclude a nested output tree, not its unrelated siblings or all sources
+    # when the user deliberately chooses the input root as the output root.
+    override=os.environ.get("ASMR_OUTPUT_ROOT", "").strip()
+    output_base=Path(override).expanduser().resolve() if override else None
     for raw in paths:
         p=Path(raw).expanduser().resolve()
         if p.is_file() and p.suffix.lower() in SUPPORTED:
             files.append((p,p.parent))
         elif p.is_dir():
-            roots.append(p)
+            nested_output=(output_base if output_base is not None
+                           and output_base!=p and output_base.is_relative_to(p)
+                           else None)
             for f in p.rglob("*"):
                 if not f.is_file() or f.suffix.lower() not in SUPPORTED:
                     continue
                 if _is_generated_folder_input(f,p):
+                    continue
+                if nested_output is not None and (f.is_relative_to(nested_output)
+                        or f.resolve().is_relative_to(nested_output)):
                     continue
                 # Legacy products may live beside sources instead of under an
                 # _ASMR_processed directory.  Do not recursively re-ingest
@@ -3018,7 +3039,9 @@ def collect_inputs(paths: Iterable[str]):
                 # single-file selection above.
                 _stem=f.stem.lower()
                 if (_stem.endswith("_trimmed")
-                        or _stem.endswith("_aggressive_trimmed")):
+                        or _stem.endswith("_aggressive_trimmed")
+                        or _stem.endswith("_nextgen")
+                        or _stem.endswith("_nextgen_merged")):
                     continue
                 files.append((f,p))
     # de-dup
@@ -3224,7 +3247,10 @@ def apply_short_gap_sed_confirmation(pairs, clap_targets, clap_gaps, log=print):
                 log(f"轨内短无目标区间: SED 确认 {confirmed}/{len(checks)} 个候选可删")
 
 
-def batch(paths, log=print, mode="standard", output_format="flac"):
+def batch(
+    paths, log=print, mode="standard", output_format="flac",
+    nextgen_precise=False,
+):
     log=make_unicode_safe_log(log)
     mode=str(mode).strip().lower()
     if mode not in ("standard","aggressive","nextgen"):
@@ -3248,6 +3274,27 @@ def batch(paths, log=print, mode="standard", output_format="flac"):
                 not in ("0","false","off","no")
         )
         selector=get_nextgen_selector()
+        precise_runtime_enabled=False
+        precise_pack_status=None
+        if nextgen_precise:
+            from nextgen_atst_shadow import precise_model_pack_status
+            precise_pack_status=precise_model_pack_status()
+            precise_runtime_enabled=bool(precise_pack_status.get("ready"))
+            if precise_runtime_enabled:
+                log(
+                    "NextGen 精确强化: guarded FULL_DELETE 守门已启用；"
+                    "PARTIAL 仍仅 shadow，不会应用。"
+                )
+            else:
+                installer=precise_pack_status.get("installer") or (
+                    Path(__file__).resolve().parent /
+                    "install_precise_model_pack.ps1"
+                )
+                log(
+                    "NextGen 精确强化模型包未就绪，本次安全回退到默认 "
+                    "NextGen KEEP，不会偷偷下载大模型。"
+                )
+                log(f"如需启用，请主动运行: {installer}")
         log(
             "NextGen 连续好段模式: M2D 偏好特征 -> 双头时序评分 -> "
             "全局 DP -> 原源文件单次渲染"
@@ -3259,7 +3306,12 @@ def batch(paths, log=print, mode="standard", output_format="flac"):
             t0=time.perf_counter()
             try:
                 return {
-                    "plan":selector.plan_source(src),
+                    "plan":selector.plan_source(
+                        src,
+                        guarded_full_delete_candidate=bool(
+                            precise_runtime_enabled
+                        ),
+                    ),
                     "decision_wall_s":time.perf_counter()-t0,
                     "error":None,
                     "traceback":"",
@@ -3272,71 +3324,117 @@ def batch(paths, log=print, mode="standard", output_format="flac"):
                     "traceback":traceback.format_exc(),
                 }
 
-        current_plan=plan_one(pairs[0][0])
-        with ThreadPoolExecutor(max_workers=1) as planner_pool:
-            for idx,(src,root) in enumerate(pairs):
-                # Only overlap when this file will actually render.  A 0-KEEP
-                # item has no useful work to hide the next planning pass behind.
-                current_keep=(current_plan.get("plan") or {}).get("keep") or []
-                next_future=None
-                if pipeline_enabled and current_keep and idx+1<len(pairs):
-                    next_future=planner_pool.submit(plan_one,pairs[idx+1][0])
+        def render_one(src,root,current_plan):
+            if current_plan.get("error") is not None:
+                raise current_plan["error"]
+            out_dir=output_dir_for(src,root)
+            return run_nextgen_product(
+                src,out_dir,output_format=fmt,xfade_s=.08,plan_only=False,
+                precomputed_plan=current_plan.get("plan"),
+                precomputed_decision_wall_s=current_plan.get("decision_wall_s"),
+            )
 
-                try:
-                    if current_plan.get("error") is not None:
-                        raise current_plan["error"]
-                    out_dir=output_dir_for(src,root)
-                    result=run_nextgen_product(
-                        src,out_dir,output_format=fmt,xfade_s=.08,plan_only=False,
-                        precomputed_plan=current_plan.get("plan"),
-                        precomputed_decision_wall_s=current_plan.get("decision_wall_s"),
-                    )
-                    plan=result.get("plan") or {}
-                    render=result.get("render")
-                    if not plan.get("keep") or not render:
-                        rejected+=1
-                        rows.append({
-                            "source":str(src),"output":"","status":"REJECT_NO_KEEP",
-                            "mode":"nextgen","output_format":fmt,
-                        })
-                        log(f"NextGen 无可保留连续好段: {src.name}")
-                    else:
-                        ok+=1
-                        rows.append({
-                            "source":str(src),"output":str(render.get("output") or ""),
-                            "status":"OK","mode":"nextgen","output_format":fmt,
-                            "keep_segments":len(plan.get("keep") or []),
-                            "keep_ratio":float(plan.get("keep_ratio",0.0)),
-                            "decision_wall_s":float(result.get("decision_wall_s",0.0)),
-                            "render_s":float(render.get("render_s",0.0)),
-                        })
-                        log(
-                            f"NextGen 完成: {src.name} | "
-                            f"KEEP {len(plan.get('keep') or [])} 段 / "
-                            f"{float(plan.get('keep_ratio',0.0))*100:.1f}% | "
-                            f"决策 {float(result.get('decision_wall_s',0.0)):.1f}s + "
-                            f"渲染 {float(render.get('render_s',0.0)):.1f}s"
-                        )
-                except Exception as e:
-                    fail+=1
+        def consume(src,current_plan,finish_result):
+            nonlocal ok,rejected,fail
+            try:
+                result=finish_result()
+                plan=result.get("plan") or {}
+                render=result.get("render")
+                if not plan.get("keep") or not render:
+                    rejected+=1
                     rows.append({
-                        "source":str(src),"output":"","status":"ERROR",
-                        "mode":"nextgen","output_format":fmt,"error":str(e),
+                        "source":str(src),"output":"","status":"REJECT_NO_KEEP",
+                        "mode":"nextgen","output_format":fmt,
                     })
-                    log(f"NextGen 失败: {src.name}: {e}")
-                    if current_plan.get("traceback"):
-                        log(current_plan["traceback"])
-                    else:
-                        log(traceback.format_exc())
-
-                if idx+1<len(pairs):
-                    # If current had no render, start the next plan now rather
-                    # than creating pointless planner/render contention.
-                    current_plan=(
-                        next_future.result()
-                        if next_future is not None
-                        else plan_one(pairs[idx+1][0])
+                    log(f"NextGen 无可保留连续好段: {src.name}")
+                else:
+                    ok+=1
+                    rows.append({
+                        "source":str(src),"output":str(render.get("output") or ""),
+                        "status":"OK","mode":"nextgen","output_format":fmt,
+                        "keep_segments":len(plan.get("keep") or []),
+                        "keep_ratio":float(plan.get("keep_ratio",0.0)),
+                        "decision_wall_s":float(result.get("decision_wall_s",0.0)),
+                        "render_s":float(render.get("render_s",0.0)),
+                        "nextgen_precise":bool(nextgen_precise),
+                        "nextgen_precise_active":bool(
+                            precise_runtime_enabled
+                        ),
+                        "guarded_full_delete_removed_s":float(
+                            (plan.get("guarded_full_delete_candidate") or {}).get(
+                                "removed_s",0.0
+                            ) or 0.0
+                        ),
+                    })
+                    log(
+                        f"NextGen 完成: {src.name} | "
+                        f"KEEP {len(plan.get('keep') or [])} 段 / "
+                        f"{float(plan.get('keep_ratio',0.0))*100:.1f}% | "
+                        f"决策 {float(result.get('decision_wall_s',0.0)):.1f}s + "
+                        f"渲染 {float(render.get('render_s',0.0)):.1f}s"
                     )
+            except Exception as e:
+                fail+=1
+                rows.append({
+                    "source":str(src),"output":"","status":"ERROR",
+                    "mode":"nextgen","output_format":fmt,"error":str(e),
+                })
+                log(f"NextGen 失败: {src.name}: {e}")
+                if current_plan.get("traceback"):
+                    log(current_plan["traceback"])
+                else:
+                    log(traceback.format_exc())
+
+        two_export_workers=(
+            pipeline_enabled
+            and os.environ.get("ASMR_NEXTGEN_RENDER_WORKERS","1").strip()=="2"
+        )
+        if two_export_workers:
+            # Source names may share a stem across formats. Only distinct
+            # output/report targets may publish independently.
+            try:
+                target_keys=[
+                    os.path.normcase(str((output_dir_for(src,root)/
+                        f"{src.stem}_nextgen_report.json").resolve()))
+                    for src,root in pairs
+                ]
+                two_export_workers=len(set(target_keys))==len(target_keys)
+            except (OSError, RuntimeError):
+                two_export_workers=False
+        if two_export_workers:
+            pending=[]
+            with ThreadPoolExecutor(max_workers=2) as exports_pool:
+                for src,root in pairs:
+                    current=plan_one(src)
+                    # One planner, two in-flight renders; observe input order
+                    # even when file sizes and completion times differ.
+                    if len(pending)==2:
+                        prev,state,future=pending.pop(0)
+                        consume(prev,state,future.result)
+                    pending.append((src,current,exports_pool.submit(render_one,src,root,current)))
+                for prev,state,future in pending:
+                    consume(prev,state,future.result)
+        else:
+            current_plan=plan_one(pairs[0][0])
+            with ThreadPoolExecutor(max_workers=1) as planner_pool:
+                for idx,(src,root) in enumerate(pairs):
+                    # Only overlap when this file will actually render.  A 0-KEEP
+                    # item has no useful work to hide the next planning pass behind.
+                    current_keep=(current_plan.get("plan") or {}).get("keep") or []
+                    next_future=None
+                    if pipeline_enabled and current_keep and idx+1<len(pairs):
+                        next_future=planner_pool.submit(plan_one,pairs[idx+1][0])
+
+                    consume(src,current_plan,lambda:render_one(src,root,current_plan))
+
+                    if idx+1<len(pairs):
+                        # If current had no render, start the next plan now rather
+                        # than creating pointless planner/render contention.
+                        current_plan=(
+                            next_future.result()
+                            if next_future is not None
+                            else plan_one(pairs[idx+1][0])
+                        )
 
         base=output_dir_for(pairs[0][0],pairs[0][1])
         base.mkdir(parents=True,exist_ok=True)
@@ -4973,14 +5071,29 @@ def gui(initial_paths=None):
     format_var=tk.StringVar(value="flac")
     tk.OptionMenu(format_frame,format_var,"flac","wav","m4a","mp3").pack(side="left",padx=(6,0))
 
+    precise_var=tk.BooleanVar(value=False)
+    precise_check=tk.Checkbutton(
+        mode_frame,
+        text="NextGen 精确强化（更慢）：启用 guarded FULL_DELETE 守门删除",
+        variable=precise_var,
+    )
+    precise_check.pack(anchor="w",padx=8,pady=(0,1))
+    tk.Label(
+        mode_frame,
+        text="首次使用需主动安装可选精确模型包（约 344MB）；缺失时自动回退默认 NextGen，不会隐式下载。",
+        anchor="w", justify="left",
+    ).pack(anchor="w",padx=28,pady=(0,5))
+
     def update_mode_info(*_):
         if mode_var.get()=="nextgen":
+            precise_check.config(state="normal")
             info_var.set(
                 "NextGen：不再从‘哪些该删’出发，而是一次提取预训练 M2D 音频特征，按你的历史裁决做个人偏好评分，"
                 "结合 2/6/12 秒局部时序与 60 秒上下文，再用全局 DP 主动寻找值得保留的连续好段。"
                 "最终直接从原始音频一次渲染，避免旧版多轮 ASR→剪辑→再 ASR 的重复工作；不会覆盖源文件。"
             )
         elif mode_var.get()=="aggressive":
+            precise_check.config(state="disabled")
             info_var.set(
                 "激进目标净化（宽目标族）：先用 CLAP + 必要时 ASMR-SED 做整轨目标 gate。它能拒绝炭酸/耳搔等部分 hard-negative，"
                 "但目标族仍包含部分油声、湿口腔声等，并不等于“只保留舔耳”。通过 gate 后尽量删掉所有可靠真实说话，包括短句/短词；"
@@ -4988,6 +5101,7 @@ def gui(initial_paths=None):
                 "所有候选寻找自然边界并使用最高 650ms qsin crossfade，再反复整轨复查说话直到收敛。输出 *_aggressive_trimmed.flac。"
             )
         else:
+            precise_check.config(state="disabled")
             info_var.set(
                 "标准 v3/v4：先做内容无关的持续安静、Auditok 确认不连续和密集真实语言清理；"
                 "剪辑结束后用 CLAP 做保守目标内容二审。随后用 VoiceCLAP/vocal-burst 做廉价人声筛查，"
@@ -5198,7 +5312,11 @@ def gui(initial_paths=None):
             try:
                 selected_mode=mode_var.get()
                 ok,rejected,fail=batch(
-                    list(paths),log,mode=selected_mode,output_format=format_var.get()
+                    list(paths),log,mode=selected_mode,
+                    output_format=format_var.get(),
+                    nextgen_precise=bool(
+                        precise_var.get() and selected_mode=="nextgen"
+                    ),
                 )
                 label={"standard":"标准","aggressive":"激进","nextgen":"NextGen"}.get(selected_mode,selected_mode)
                 root.after(0,lambda: messagebox.showinfo(
@@ -5221,11 +5339,18 @@ def main():
     ap.add_argument("--gui",action="store_true")
     ap.add_argument("--mode",choices=("standard","aggressive","nextgen"),default="nextgen")
     ap.add_argument("--format",choices=("flac","wav","m4a","mp3"),default="flac")
+    ap.add_argument(
+        "--nextgen-precise", action="store_true",
+        help="Enable guarded FULL_DELETE precise enhancement in NextGen mode.",
+    )
     args=ap.parse_args()
     if args.gui or not args.paths:
         gui(args.paths)
     else:
-        batch(args.paths,mode=args.mode,output_format=args.format)
+        batch(
+            args.paths, mode=args.mode, output_format=args.format,
+            nextgen_precise=bool(args.nextgen_precise),
+        )
 
 if __name__=="__main__":
     main()
