@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.IO.Compression;
 using System.Net;
@@ -15,9 +16,9 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyDescription("Preference-trained automatic ASMR ear-licking trimmer")]
 [assembly: System.Reflection.AssemblyCompany("Su-long-ai")]
 [assembly: System.Reflection.AssemblyProduct("ASMR Auto Trimmer")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.7.6")]
-[assembly: System.Reflection.AssemblyVersion("0.7.6.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.7.6.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.7.7")]
+[assembly: System.Reflection.AssemblyVersion("0.7.7.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.7.7.0")]
 
 namespace ASMRAutoTrimmer
 {
@@ -60,9 +61,9 @@ namespace ASMRAutoTrimmer
 
     public class MainForm : Form
     {
-        const string AppVersion = "0.7.6";
+        const string AppVersion = "0.7.7";
         const string LegacyRuntimeVersion = "0.7.0";
-        const string RuntimeUrl = "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.6/runtime-v0.7.6.zip";
+        const string RuntimeUrl = "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.7/runtime-v0.7.7.zip";
         const long ExpectedM2dWeightBytes = 1694677655L;
 
         readonly string AppBase;
@@ -71,173 +72,93 @@ namespace ASMRAutoTrimmer
 
         readonly TextBox inputBox = new TextBox();
         readonly TextBox outputBox = new TextBox();
-        readonly TextBox logBox = new TextBox();
-        readonly ComboBox outputModeBox = new ComboBox();
-        readonly ComboBox processingModeBox = new ComboBox();
-        readonly ComboBox outputFormatBox = new ComboBox();
-        readonly CheckBox gpuCheck = new CheckBox();
-        readonly CheckBox nextgenPreciseCheck = new CheckBox();
-        readonly Button checkButton = new Button();
-        readonly Button installButton = new Button();
-        readonly Button pauseButton = new Button();
-        readonly Button cancelButton = new Button();
-        readonly Button runButton = new Button();
-        readonly Button openButton = new Button();
+        readonly TextBox logBox = new LogTextBox();
+        readonly ComboBox outputModeBox = new WorkspaceComboBox();
+        readonly ComboBox processingModeBox = new WorkspaceComboBox();
+        readonly ComboBox outputFormatBox = new WorkspaceComboBox();
+        readonly CheckBox gpuCheck = new MonoCheckBox();
+        readonly CheckBox nextgenPreciseCheck = new MonoCheckBox();
+        readonly Button checkButton = new MotionButton();
+        readonly Button installButton = new MotionButton();
+        readonly Button pauseButton = new MotionButton();
+        readonly Button cancelButton = new MotionButton();
+        readonly Button runButton = new MotionButton();
+        readonly Button openButton = new MotionButton();
+        readonly Button themeButton = new MotionButton();
         readonly Label status = new Label();
+        readonly BusyLine busyLine = new BusyLine();
+        readonly FrameScheduler frameScheduler;
+        enum JobPhase {Draft,Running,Completed,Failed}
+        JobPhase jobPhase=JobPhase.Draft;
+        readonly Stopwatch jobClock=new Stopwatch();
+        readonly System.Windows.Forms.Timer jobTimer=new System.Windows.Forms.Timer();
+        string jobInput="",jobOutput="",jobOptions="";
+        Label jobHeading,jobStateLabel,jobNameLabel,jobTimeLabel,jobOptionsLabel,jobDestinationLabel;
+
 
         readonly object processLock = new object();
+        readonly object logLock = new object();
+        readonly Queue<string> logQueue = new Queue<string>();
+        bool logFlushPosted;
         Process currentProcess;
         volatile bool installRunning;
         volatile bool pauseRequested;
         volatile bool cancelRequested;
 
+        // All layout constants are 96-DPI logical units. The manifest opts in
+        // before any HWND exists, so our fonts stay native, not bitmap-stretched.
+        static readonly float UiScale=ReadSystemScale();
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetDpiForSystem();
+        static float ReadSystemScale()
+        {
+            try {uint dpi=GetDpiForSystem();if(dpi>0)return dpi/96f;}
+            catch(EntryPointNotFoundException) {}
+            using(var g=Graphics.FromHwnd(IntPtr.Zero))return Math.Max(1f,g.DpiX/96f);
+        }
+        static int Px(float value){return (int)Math.Round(value*UiScale,MidpointRounding.AwayFromZero);}
+        static Size LogicalSize(int w,int h){return new Size(Px(w),Px(h));}
+        static Padding Pad(int all){return new Padding(Px(all));}
+        static Padding Pad(int l,int t,int r,int b){return new Padding(Px(l),Px(t),Px(r),Px(b));}
+
+        // Reuse actual existing runtimes, including a v0.7.6 installation
+        // without the original legacy directory: never redownload models
+        // merely because the launcher UI version changed.
+        static string SelectRuntimeRoot(string appBase)
+        {
+            var legacy=Path.Combine(appBase,LegacyRuntimeVersion);
+            var current=Path.Combine(appBase,AppVersion);
+            var previous=Path.Combine(appBase,"0.7.6");
+            if(Directory.Exists(legacy))return legacy;
+            if(Directory.Exists(current))return current;
+            if(Directory.Exists(previous))return previous;
+            return current;
+        }
+
         public MainForm()
         {
+            frameScheduler=new FrameScheduler(this);
             AppBase = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "ASMR-Auto-Trimmer"
             );
             ReuseProfilePath = Path.Combine(AppBase, "reuse-profile.env");
 
-            var legacy = Path.Combine(AppBase, LegacyRuntimeVersion);
-            var current = Path.Combine(AppBase, AppVersion);
-            RuntimeRoot = Directory.Exists(legacy) ? legacy : current;
+            RuntimeRoot = SelectRuntimeRoot(AppBase);
 
+            DarkTheme=!SystemInformation.HighContrast;
             Text = "ASMR Auto Trimmer v" + AppVersion;
-            Width = 880;
-            Height = 690;
             StartPosition = FormStartPosition.CenterScreen;
-            MinimumSize = new Size(820, 620);
+            AutoScaleMode = AutoScaleMode.None;
             Font = new Font("Microsoft YaHei UI", 9F);
-
-            var title = new Label();
-            title.Text = "ASMR Auto Trimmer · v0.7.6 · NextGen Precise";
-            title.Font = new Font(Font.FontFamily, 15F, FontStyle.Bold);
-            title.AutoSize = true;
-            title.Left = 22;
-            title.Top = 18;
-            Controls.Add(title);
-
-            var subtitle = new Label();
-            subtitle.Text = "优先复用本机已验证环境；检查不联网，只有缺失项才下载。";
-            subtitle.AutoSize = true;
-            subtitle.Left = 24;
-            subtitle.Top = 52;
-            Controls.Add(subtitle);
-
-            AddLabel("输入", 24, 92);
-            inputBox.Left = 80; inputBox.Top = 88; inputBox.Width = 595;
-            Controls.Add(inputBox);
-
-            var fileBtn = new Button();
-            fileBtn.Text = "选择音频";
-            fileBtn.Left = 685; fileBtn.Top = 86; fileBtn.Width = 78;
-            fileBtn.Click += delegate { PickFile(); };
-            Controls.Add(fileBtn);
-
-            var folderBtn = new Button();
-            folderBtn.Text = "选择专辑";
-            folderBtn.Left = 768; folderBtn.Top = 86; folderBtn.Width = 78;
-            folderBtn.Click += delegate { PickAlbum(); };
-            Controls.Add(folderBtn);
-
-            AddLabel("输出", 24, 132);
-            outputBox.Left = 80; outputBox.Top = 128; outputBox.Width = 683;
-            Controls.Add(outputBox);
-
-            var outBtn = new Button();
-            outBtn.Text = "浏览";
-            outBtn.Left = 768; outBtn.Top = 126; outBtn.Width = 78;
-            outBtn.Click += delegate { PickOutput(); };
-            Controls.Add(outBtn);
-
-            AddLabel("输出方式", 24, 171);
-            outputModeBox.Left = 80; outputModeBox.Top = 166; outputModeBox.Width = 290;
-            outputModeBox.DropDownStyle = ComboBoxStyle.DropDownList;
-            outputModeBox.Items.Add("单轨（默认）");
-            outputModeBox.Items.Add("合并专辑 FLAC");
-            outputModeBox.Items.Add("单轨 + 合并专辑");
-            outputModeBox.SelectedIndex = 0;
-            Controls.Add(outputModeBox);
-
-            gpuCheck.Text = "NVIDIA CUDA GPU";
-            gpuCheck.Left = 390; gpuCheck.Top = 169; gpuCheck.AutoSize = true;
-            gpuCheck.Enabled = false;
-            Controls.Add(gpuCheck);
-
-            AddLabel("处理模式", 24, 207);
-            processingModeBox.Left = 80; processingModeBox.Top = 202; processingModeBox.Width = 290;
-            processingModeBox.DropDownStyle = ComboBoxStyle.DropDownList;
-            processingModeBox.Items.Add("NextGen 连续好段（推荐）");
-            processingModeBox.Items.Add("Standard 旧流水线");
-            processingModeBox.Items.Add("Aggressive 旧激进");
-            processingModeBox.SelectedIndex = 0;
-            Controls.Add(processingModeBox);
-
-            AddLabel("NextGen 格式", 390, 207);
-            outputFormatBox.Left = 480; outputFormatBox.Top = 202; outputFormatBox.Width = 105;
-            outputFormatBox.DropDownStyle = ComboBoxStyle.DropDownList;
-            outputFormatBox.Items.Add("FLAC");
-            outputFormatBox.Items.Add("WAV");
-            outputFormatBox.Items.Add("M4A");
-            outputFormatBox.Items.Add("MP3");
-            outputFormatBox.SelectedIndex = 0;
-            Controls.Add(outputFormatBox);
-
-            nextgenPreciseCheck.Text = "精确增强（可选）";
-            nextgenPreciseCheck.Left = 605;
-            nextgenPreciseCheck.Top = 205;
-            nextgenPreciseCheck.AutoSize = true;
-            nextgenPreciseCheck.Checked = false;
-            Controls.Add(nextgenPreciseCheck);
-            processingModeBox.SelectedIndexChanged += delegate { RefreshPreciseAvailability(); };
-            RefreshPreciseAvailability();
-
-            checkButton.Text = "检查环境";
-            checkButton.Left = 80; checkButton.Top = 238; checkButton.Width = 105; checkButton.Height = 34;
-            checkButton.Click += delegate { CheckEnvironmentAsync(); };
-            Controls.Add(checkButton);
-
-            installButton.Text = "安装 / 接入环境";
-            installButton.Left = 195; installButton.Top = 238; installButton.Width = 135; installButton.Height = 34;
-            installButton.Click += delegate { StartInstall(); };
-            Controls.Add(installButton);
-
-            pauseButton.Text = "暂停安装";
-            pauseButton.Left = 340; pauseButton.Top = 238; pauseButton.Width = 95; pauseButton.Height = 34;
-            pauseButton.Enabled = false;
-            pauseButton.Click += delegate { PauseInstall(); };
-            Controls.Add(pauseButton);
-
-            cancelButton.Text = "取消";
-            cancelButton.Left = 445; cancelButton.Top = 238; cancelButton.Width = 70; cancelButton.Height = 34;
-            cancelButton.Enabled = false;
-            cancelButton.Click += delegate { CancelInstall(); };
-            Controls.Add(cancelButton);
-
-            runButton.Text = "开始处理";
-            runButton.Left = 525; runButton.Top = 238; runButton.Width = 115; runButton.Height = 34;
-            runButton.Font = new Font(Font.FontFamily, 10F, FontStyle.Bold);
-            runButton.Click += delegate { StartProcessing(); };
-            Controls.Add(runButton);
-
-            openButton.Text = "打开输出";
-            openButton.Left = 650; openButton.Top = 238; openButton.Width = 95; openButton.Height = 34;
-            openButton.Click += delegate { OpenOutput(); };
-            Controls.Add(openButton);
-
-            status.Text = "状态：就绪";
-            status.Left = 755; status.Top = 247; status.AutoSize = true;
-            Controls.Add(status);
-
-            logBox.Left = 24; logBox.Top = 290; logBox.Width = 822; logBox.Height = 345;
-            logBox.Multiline = true;
-            logBox.ScrollBars = ScrollBars.Both;
-            logBox.ReadOnly = true;
-            logBox.WordWrap = false;
-            logBox.Font = new Font("Consolas", 9F);
-            logBox.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            Controls.Add(logBox);
+            BackColor = Canvas;
+            ForeColor = Ink;
+            ClientSize = LogicalSize(1040,710);
+            MinimumSize = SizeFromClientSize(LogicalSize(844,641));
+            DoubleBuffered = true;
+            Icon = MakeWindowIcon();
+            SuspendLayout();
+            BuildModernLayout();
+            ResumeLayout(true);
 
             Append("Runtime: " + RuntimeRoot);
             Append("复用配置: " + ReuseProfilePath);
@@ -248,19 +169,1276 @@ namespace ASMRAutoTrimmer
             Append("处理均在本地完成，不上传源音频。");
         }
 
+        // A monochrome, restrained workspace. Layout and micro-interactions only:
+        // the native controls still own focus, input, accessibility and click handling.
+        // Semantic neutral palettes: changing appearance does not recreate
+        // controls or touch the engine, selected paths or runtime.
+        static bool DarkTheme=true;
+        static Color Tone(int light,int dark)
+        {
+            int value=DarkTheme?dark:light;return Color.FromArgb(value,value,value);
+        }
+        static Color Canvas {get{return Tone(255,27);}}
+        static Color Ink {get{return Tone(24,242);}}
+        static Color Muted {get{return Tone(105,167);}}
+        static Color Line {get{return Tone(224,56);}}
+        static Color ConsoleBg {get{return Tone(255,27);}}
+        static Color InspectorBg {get{return Tone(248,34);}}
+        static Color ToolbarBg {get{return Tone(250,40);}}
+        static Color ConsoleFg {get{return Tone(58,213);}}
+        static Color FieldBg {get{return Tone(255,44);}}
+        static Color PopupBg {get{return Tone(255,37);}}
+        static Color PopupBorder {get{return Tone(208,78);}}
+        enum PaintRole {Surface,Inspector,Toolbar,Field,Console,TextInk,TextMuted,Cue}
+        void Mark(Control c,PaintRole role){c.Tag=role;ApplyRole(c);}
+        static void ApplyRole(Control c)
+        {
+            if(c.Tag is PaintRole)
+            {
+                switch((PaintRole)c.Tag)
+                {
+                    case PaintRole.Surface:c.BackColor=Canvas;break;
+                    case PaintRole.Inspector:c.BackColor=InspectorBg;break;
+                    case PaintRole.Toolbar:c.BackColor=ToolbarBg;break;
+                    case PaintRole.Field:c.BackColor=FieldBg;c.ForeColor=Ink;break;
+                    case PaintRole.Console:c.BackColor=ConsoleBg;c.ForeColor=ConsoleFg;break;
+                    case PaintRole.TextInk:c.ForeColor=Ink;break;
+                    case PaintRole.TextMuted:c.ForeColor=Muted;break;
+                    case PaintRole.Cue:c.BackColor=FieldBg;c.ForeColor=Muted;break;
+                }
+            }
+            if(c is MotionButton){c.BackColor=Canvas;c.ForeColor=Ink;}
+            if(c is MonoCheckBox)c.ForeColor=Ink;
+            if(c is FieldFrame){c.BackColor=FieldBg;((FieldFrame)c).RefreshAppearance();}
+        }
+        static void Retheme(Control c)
+        {
+            ApplyRole(c);
+            foreach(Control child in c.Controls)Retheme(child);
+        }
+        [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+        static extern int DwmSetWindowAttribute(IntPtr hwnd,int attribute,ref int value,int bytes);
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool SetWindowPos(IntPtr hwnd,IntPtr after,int x,int y,int width,int height,uint flags);
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool RedrawWindow(IntPtr hwnd,IntPtr rect,IntPtr region,uint flags);
+        void ApplyCaptionTheme()
+        {
+            if(!IsHandleCreated)return;
+            try {int on=DarkTheme&&!SystemInformation.HighContrast?1:0;DwmSetWindowAttribute(Handle,20,ref on,sizeof(int));int caption=SystemInformation.HighContrast?-1:(DarkTheme?0x252525:0xF8F8F8);int captionText=SystemInformation.HighContrast?-1:(DarkTheme?0xE8E8E8:0x282828);DwmSetWindowAttribute(Handle,35,ref caption,sizeof(int));DwmSetWindowAttribute(Handle,36,ref captionText,sizeof(int));RedrawWindow(Handle,IntPtr.Zero,IntPtr.Zero,0x401);}
+            catch(DllNotFoundException){}catch(EntryPointNotFoundException){}
+        }
+        protected override void OnHandleCreated(EventArgs e){base.OnHandleCreated(e);ApplyCaptionTheme();}
+        protected override void OnLocationChanged(EventArgs e){base.OnLocationChanged(e);if(frameScheduler!=null)frameScheduler.InvalidateDisplayTiming();}
+        static void SuspendTree(Control c,List<Control> suspended)
+        {
+            c.SuspendLayout();suspended.Add(c);
+            foreach(Control child in c.Controls)SuspendTree(child,suspended);
+        }
+        void ToggleTheme()
+        {
+            if(SystemInformation.HighContrast)return;
+            var suspended=new List<Control>();SuspendTree(this,suspended);
+            try
+            {
+                DarkTheme=!DarkTheme;BackColor=Canvas;ForeColor=Ink;Retheme(this);
+                themeButton.Text=DarkTheme?"浅色外观":"深色外观";themeButton.AccessibleName=themeButton.Text;
+            }
+            finally
+            {
+                for(int i=suspended.Count-1;i>=0;i--)suspended[i].ResumeLayout(false);
+            }
+            ApplyCaptionTheme();Invalidate(true);
+        }
+        static GraphicsPath Rounded(RectangleF r,float radius)
+        {
+            var path=new GraphicsPath();
+            if(r.Width<=0 || r.Height<=0) return path;
+            float d=Math.Min(radius*2f,Math.Min(r.Width,r.Height));
+            if(d<1f) { path.AddRectangle(r); return path; }
+            path.AddArc(r.X,r.Y,d,d,180,90);
+            path.AddArc(r.Right-d,r.Y,d,d,270,90);
+            path.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);
+            path.AddArc(r.X,r.Bottom-d,d,d,90,90);
+            path.CloseFigure();
+            return path;
+        }
+        static Color Blend(Color a,Color b,float t)
+        {
+            t=Math.Max(0f,Math.Min(1f,t));
+            return Color.FromArgb((int)Math.Round(a.R+(b.R-a.R)*t),
+                (int)Math.Round(a.G+(b.G-a.G)*t),(int)Math.Round(a.B+(b.B-a.B)*t));
+        }
+        static Color BackgroundOf(Control c)
+        {
+            for(Control p=c;p!=null;p=p.Parent)
+                if(p.BackColor.A==255)return p.BackColor;
+            return Canvas;
+        }
+        // One shared, coalescing UI frame pump, active only while a visual
+        // transition needs it. No global timer-resolution changes or spinning.
+        // Windows 10 1803+ supports the high-resolution one-shot waitable timer.
+        sealed class FrameScheduler:IDisposable
+        {
+            readonly MainForm form;
+            readonly List<FrameTimer> clients=new List<FrameTimer>();
+            readonly System.Threading.AutoResetEvent wake=new System.Threading.AutoResetEvent(false);
+            System.Threading.Thread worker;
+            volatile bool closing;
+            volatile int cadence;
+            int pending;
+            int measuredRefresh;
+            int motionPeriod;bool refreshDirty=true;
+            public int MotionInterval {get{return motionPeriod==0?8:motionPeriod;}}
+            public int DisplayRefreshHz {get{return measuredRefresh;}}
+            public bool HighResolutionAvailable {get;private set;}
+            public int ActiveClients {get{return clients.Count;}}
+            [System.Runtime.InteropServices.DllImport("kernel32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode,SetLastError=true)]
+            static extern IntPtr CreateWaitableTimerExW(IntPtr attributes,string name,uint flags,uint access);
+            [System.Runtime.InteropServices.DllImport("kernel32.dll",SetLastError=true)]
+            static extern bool SetWaitableTimer(IntPtr timer,ref long due,int period,IntPtr completion,IntPtr argument,bool resume);
+            [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern uint WaitForSingleObject(IntPtr handle,uint milliseconds);
+            [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+            [System.Runtime.InteropServices.DllImport("gdi32.dll")] static extern int GetDeviceCaps(IntPtr dc,int index);
+            public FrameScheduler(MainForm owner){form=owner;}
+            void MeasureDisplay()
+            {
+                int rate=0;
+                try
+                {
+                    using(var g=form.CreateGraphics())
+                    {
+                        IntPtr dc=g.GetHdc();try{rate=GetDeviceCaps(dc,116);}finally{g.ReleaseHdc(dc);}
+                    }
+                }
+                catch{}
+                measuredRefresh=rate;
+                // 4ms at 240Hz, 7ms at 144Hz. Short discrete gestures also
+                // get 8ms sampling on nominal 60Hz/unknown refresh displays.
+                motionPeriod=rate>=100&&rate<=500?Math.Max(4,Math.Min(8,(int)Math.Round(1000.0/rate))):8;
+            }
+            public void InvalidateDisplayTiming(){refreshDirty=true;}
+            public void Add(FrameTimer timer)
+            {
+                if(closing)return;
+                if(motionPeriod==0||refreshDirty){MeasureDisplay();refreshDirty=false;}
+                if(!clients.Contains(timer))clients.Add(timer);
+                RefreshCadence();
+                if(worker==null)
+                {
+                    worker=new System.Threading.Thread(Worker);worker.IsBackground=true;worker.Name="ASMR UI frame pulse";worker.Start();
+                }
+                wake.Set();
+            }
+            public void Remove(FrameTimer timer)
+            {
+                if(closing)return;
+                clients.Remove(timer);RefreshCadence();
+                if(worker!=null)wake.Set();
+            }
+            void RefreshCadence()
+            {
+                int interval=0;
+                foreach(var c in clients){int p=c.EffectiveInterval(this);if(interval==0||p<interval)interval=p;}
+                cadence=interval;
+            }
+            void Pulse()
+            {
+                if(closing)return;
+                var copy=clients.ToArray();long now=Stopwatch.GetTimestamp();
+                foreach(var timer in copy)timer.Fire(now,this);
+            }
+            void Worker()
+            {
+                IntPtr native=IntPtr.Zero;
+                try
+                {
+                    try{native=CreateWaitableTimerExW(IntPtr.Zero,null,2,0x00100002);}catch(DllNotFoundException){}catch(EntryPointNotFoundException){}
+                    HighResolutionAvailable=native!=IntPtr.Zero;
+                    while(!closing)
+                    {
+                        int delay=cadence;
+                        if(delay<=0){wake.WaitOne();continue;}
+                        if(native!=IntPtr.Zero)
+                        {
+                            long due=-10000L*delay;
+                            if(!SetWaitableTimer(native,ref due,0,IntPtr.Zero,IntPtr.Zero,false)||WaitForSingleObject(native,(uint)(delay+100))!=0)
+                                wake.WaitOne(delay);
+                        }
+                        else wake.WaitOne(delay);
+                        if(closing||cadence<=0||System.Threading.Interlocked.CompareExchange(ref pending,1,0)!=0)continue;
+                        try
+                        {
+                            if(!form.IsHandleCreated||form.IsDisposed){System.Threading.Interlocked.Exchange(ref pending,0);continue;}
+                            form.BeginInvoke(new Action(delegate{
+                                try{Pulse();}
+                                finally{System.Threading.Interlocked.Exchange(ref pending,0);}
+                            }));
+                        }
+                        catch(InvalidOperationException){System.Threading.Interlocked.Exchange(ref pending,0);}
+                    }
+                }
+                finally{if(native!=IntPtr.Zero)CloseHandle(native);wake.Dispose();}
+            }
+            public void Dispose()
+            {
+                if(closing)return;
+                closing=true;cadence=0;clients.Clear();
+                if(worker==null)wake.Dispose();else{try{wake.Set();}catch(ObjectDisposedException){}}
+            }
+        }
+        sealed class FrameTimer:IDisposable
+        {
+            readonly Control owner;
+            readonly bool matchRefresh;
+            FrameScheduler scheduler;
+            System.Windows.Forms.Timer fallback;
+            long lastTick;
+            bool enabled;
+            public int Interval {get;set;}
+            public bool Enabled {get{return enabled;}}
+            public event EventHandler Tick;
+            public FrameTimer(Control control,bool highRate){owner=control;matchRefresh=highRate;Interval=highRate?4:16;}
+            public int EffectiveInterval(FrameScheduler clock){return matchRefresh?clock.MotionInterval:Math.Max(4,Interval);}
+            public void Start()
+            {
+                if(enabled||owner.IsDisposed)return;
+                enabled=true;lastTick=0;
+                var main=owner.FindForm() as MainForm;
+                if(main!=null&&main.IsHandleCreated&&main.frameScheduler!=null)
+                {scheduler=main.frameScheduler;scheduler.Add(this);}
+                else
+                {
+                    fallback=new System.Windows.Forms.Timer();fallback.Interval=Math.Max(8,Interval);
+                    fallback.Tick+=delegate{Fire(Stopwatch.GetTimestamp(),null);};fallback.Start();
+                }
+            }
+            public void Fire(long now,FrameScheduler clock)
+            {
+                if(!enabled||owner.IsDisposed)return;
+                int period=clock==null?Interval:EffectiveInterval(clock);
+                if(lastTick!=0&&(now-lastTick)*1000.0/Stopwatch.Frequency<Math.Max(1,period-1))return;
+                lastTick=now;var h=Tick;if(h!=null)h(this,EventArgs.Empty);
+                // Paint only this affected control; missed frames are dropped
+                // instead of accumulating a UI-thread callback backlog.
+                if(owner.IsHandleCreated&&owner.Visible&&!owner.IsDisposed)owner.Update();
+            }
+            public void Stop()
+            {
+                if(!enabled)return;
+                enabled=false;
+                if(scheduler!=null){scheduler.Remove(this);scheduler=null;}
+                if(fallback!=null){fallback.Stop();fallback.Dispose();fallback=null;}
+            }
+            public void Dispose(){Stop();}
+        }
+        sealed class MotionButton : Button
+        {
+            readonly FrameTimer animation;
+            readonly Stopwatch clock=new Stopwatch();
+            float hover,press,fromHover,fromPress,toHover,toPress;
+            bool pointerOn,mouseDown,keyDown;
+            public bool Primary { get; set; }
+            public bool Filled { get; set; }
+            public MotionButton()
+            {
+                SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|
+                         ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
+                FlatStyle=FlatStyle.Flat;
+                FlatAppearance.BorderSize=0;
+                UseVisualStyleBackColor=false;
+                animation=new FrameTimer(this,true);
+                animation.Tick+=delegate{Advance();};
+            }
+            void Advance()
+            {
+                float raw=Math.Min(1f,(float)clock.Elapsed.TotalMilliseconds/120f);
+                float t=1f-(1f-raw)*(1f-raw)*(1f-raw);
+                hover=fromHover+(toHover-fromHover)*t;
+                press=fromPress+(toPress-fromPress)*t;
+                if(raw>=1f) { animation.Stop(); clock.Stop(); }
+                Invalidate();
+            }
+            void SetTarget()
+            {
+                if(animation==null || IsDisposed || Disposing) return;
+                float h=Enabled&&pointerOn?1f:0f;
+                float p=Enabled&&(keyDown||(mouseDown&&pointerOn))?1f:0f;
+                if(!Enabled || !Visible || !SystemInformation.IsMenuAnimationEnabled || SystemInformation.HighContrast)
+                {
+                    animation.Stop(); clock.Stop(); hover=toHover=h; press=toPress=p; Invalidate(); return;
+                }
+                if(toHover==h && toPress==p) { Invalidate(); return; }
+                fromHover=hover; fromPress=press; toHover=h; toPress=p;
+                clock.Restart(); animation.Start(); Invalidate();
+            }
+            protected override void OnMouseEnter(EventArgs e) { base.OnMouseEnter(e); pointerOn=true; SetTarget(); }
+            protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); pointerOn=false; SetTarget(); }
+            protected override void OnMouseMove(MouseEventArgs e)
+            { base.OnMouseMove(e); bool inside=ClientRectangle.Contains(e.Location); if(pointerOn!=inside){pointerOn=inside;SetTarget();} }
+            protected override void OnMouseDown(MouseEventArgs e)
+            { base.OnMouseDown(e); if(e.Button==MouseButtons.Left){pointerOn=ClientRectangle.Contains(e.Location);mouseDown=true;SetTarget();} }
+            protected override void OnMouseUp(MouseEventArgs e)
+            { mouseDown=false;pointerOn=ClientRectangle.Contains(e.Location);SetTarget();base.OnMouseUp(e); }
+            protected override void OnMouseCaptureChanged(EventArgs e)
+            { base.OnMouseCaptureChanged(e); if(!Capture){mouseDown=false;SetTarget();} }
+            protected override void OnKeyDown(KeyEventArgs e)
+            { if(e.KeyCode==Keys.Space||e.KeyCode==Keys.Enter){keyDown=true;SetTarget();}base.OnKeyDown(e); }
+            protected override void OnKeyUp(KeyEventArgs e)
+            { if(e.KeyCode==Keys.Space||e.KeyCode==Keys.Enter){keyDown=false;SetTarget();}base.OnKeyUp(e); }
+            protected override void OnLostFocus(EventArgs e) { keyDown=false;mouseDown=false;SetTarget();base.OnLostFocus(e); }
+            protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e);Invalidate(); }
+            protected override void OnEnabledChanged(EventArgs e)
+            { base.OnEnabledChanged(e); if(!Enabled){pointerOn=false;mouseDown=false;keyDown=false;}Cursor=Enabled?Cursors.Hand:Cursors.Default;SetTarget(); }
+            protected override void OnVisibleChanged(EventArgs e)
+            { base.OnVisibleChanged(e); if(!Visible){pointerOn=false;mouseDown=false;keyDown=false;}SetTarget(); }
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                if(SystemInformation.HighContrast){base.OnPaint(e);return;}
+                var g=e.Graphics;g.Clear(BackgroundOf(Parent));g.SmoothingMode=SmoothingMode.AntiAlias;
+                float u=UiScale;
+                // Fixed hitbox; only the painted surface compresses slightly on press.
+                float inset=2f*u+2f*u*press;
+                var r=new RectangleF(inset,inset,Math.Max(1f,Width-2f*inset-1f),Math.Max(1f,Height-2f*inset-1f));
+                Color normal=Primary?Ink:(Filled?Tone(240,49):Tone(255,39));
+                Color hot=Primary?Tone(60,222):Tone(237,57);
+                Color active=Primary?Tone(12,187):Tone(219,66);
+                Color fill=Enabled?Blend(Blend(normal,hot,hover),active,press):Tone(248,35);
+                Color border=Enabled?(Primary?fill:Blend(Tone(212,78),Tone(162,111),hover)):Tone(235,52);
+                Color fg=Enabled?(Primary?Canvas:Ink):Tone(166,119);
+                using(var path=Rounded(r,7f*u))
+                using(var brush=new SolidBrush(fill))
+                using(var pen=new Pen(border,Math.Max(1f,u)))
+                {g.FillPath(brush,path);g.DrawPath(pen,path);}
+                if(Enabled&&Focused&&ShowFocusCues)
+                {
+                    var fr=new RectangleF(0.8f*u,0.8f*u,Math.Max(1f,Width-1.6f*u-1f),Math.Max(1f,Height-1.6f*u-1f));
+                    using(var path=Rounded(fr,9f*u))using(var pen=new Pen(Tone(105,180),1.4f*u))g.DrawPath(pen,path);
+                }
+                TextRenderer.DrawText(g,Text,Font,Rectangle.Round(r),fg,
+                    TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|
+                    TextFormatFlags.EndEllipsis|TextFormatFlags.PreserveGraphicsClipping);
+            }
+            protected override void Dispose(bool disposing)
+            {if(disposing&&animation!=null){animation.Stop();animation.Dispose();}base.Dispose(disposing);}
+        }
+        sealed class MonoCheckBox : CheckBox
+        {
+            public bool SwitchStyle { get; set; }
+            public bool IndicatorStyle { get; set; }
+            readonly FrameTimer switchTimer;
+            readonly Stopwatch switchClock=new Stopwatch();
+            float switchPosition,switchFrom,switchTarget;
+            void AdvanceSwitch()
+            {
+                float t=Math.Min(1f,(float)switchClock.Elapsed.TotalMilliseconds/120f);
+                float ease=1-(1-t)*(1-t)*(1-t);
+                switchPosition=switchFrom+(switchTarget-switchFrom)*ease;
+                if(t>=1){switchTimer.Stop();switchClock.Stop();}
+                Invalidate();
+            }
+            void SetSwitchTarget()
+            {
+                if(switchTimer==null||IsDisposed||Disposing)return;
+                float target=Checked?1f:0f;
+                if(!SwitchStyle||!Enabled||!Visible||!SystemInformation.IsMenuAnimationEnabled||SystemInformation.HighContrast)
+                {switchTimer.Stop();switchClock.Stop();switchPosition=switchTarget=target;Invalidate();return;}
+                if(switchTarget==target){Invalidate();return;}
+                switchFrom=switchPosition;switchTarget=target;switchClock.Restart();switchTimer.Start();Invalidate();
+            }
+            public MonoCheckBox()
+            {
+                SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
+                switchTimer=new FrameTimer(this,true);switchTimer.Tick+=delegate{AdvanceSwitch();};
+            }
+            protected override void OnCheckedChanged(EventArgs e) {base.OnCheckedChanged(e);SetSwitchTarget();}
+            protected override void OnEnabledChanged(EventArgs e) {base.OnEnabledChanged(e);Cursor=SwitchStyle&&Enabled?Cursors.Hand:Cursors.Default;SetSwitchTarget();}
+            protected override void OnVisibleChanged(EventArgs e) {base.OnVisibleChanged(e);SetSwitchTarget();}
+            protected override void Dispose(bool disposing) {if(disposing&&switchTimer!=null){switchTimer.Stop();switchTimer.Dispose();}base.Dispose(disposing);}
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                if(SystemInformation.HighContrast){base.OnPaint(e);return;}
+                var g=e.Graphics;var background=BackgroundOf(Parent);g.Clear(background);g.SmoothingMode=SmoothingMode.AntiAlias;
+                float u=UiScale;
+                if(SwitchStyle)
+                {
+                    float h=21f*u,w=37f*u;
+                    var rail=new RectangleF(Width-w-2*u,(Height-h)/2f,w,h);
+                    Color rc=Enabled?Blend(Tone(198,74),Ink,switchPosition):Tone(222,54);
+                    using(var path=Rounded(rail,h/2f))using(var fill=new SolidBrush(rc))g.FillPath(fill,path);
+                    float knob=17f*u;float nx=rail.Left+2*u+(rail.Width-knob-4*u)*switchPosition;
+                    using(var fill=new SolidBrush(Blend(Tone(255,163),Canvas,switchPosition)))g.FillEllipse(fill,nx,rail.Y+2*u,knob,knob);
+                    TextRenderer.DrawText(g,Text,Font,new Rectangle(0,0,Math.Max(1,(int)rail.X-Px(8)),Height),Enabled?Ink:Muted,
+                        TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
+                    if(Enabled&&Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,new Rectangle(0,1,Width-1,Height-2),Ink,background);
+                    return;
+                }
+                float d=15f*u;var r=new RectangleF(1.5f*u,(Height-d)/2f,d,d);
+                Color stroke=Tone(165,117);
+                using(var path=Rounded(r,IndicatorStyle?d/2f:3f*u))
+                {
+                    using(var fill=new SolidBrush(Checked?Tone(89,187):background))g.FillPath(fill,path);
+                    using(var pen=new Pen(Checked?Tone(89,187):stroke,Math.Max(1f,u)))g.DrawPath(pen,path);
+                }
+                if(Checked)
+                {
+                    using(var pen=new Pen(Canvas,1.7f*u))
+                    {
+                        pen.StartCap=LineCap.Round;pen.EndCap=LineCap.Round;pen.LineJoin=LineJoin.Round;
+                        g.DrawLines(pen,new[]{new PointF(r.X+3.3f*u,r.Y+7.4f*u),new PointF(r.X+6.2f*u,r.Y+10.3f*u),new PointF(r.X+11.4f*u,r.Y+4.8f*u)});
+                    }
+                }
+                int left=(int)Math.Ceiling(23f*u);
+                TextRenderer.DrawText(g,Text,Font,new Rectangle(left,0,Math.Max(1,Width-left),Height),IndicatorStyle?Ink:(Enabled?Ink:Muted),
+                    TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
+                if(Enabled&&Focused&&ShowFocusCues)ControlPaint.DrawFocusRectangle(g,new Rectangle(left,2,Math.Max(1,Width-left-1),Math.Max(1,Height-4)),Ink,background);
+            }
+        }
+        sealed class SectionBand : Panel
+        {
+            public SectionBand() {BackColor=Canvas;Padding=Pad(0,9,0,12);DoubleBuffered=true;}
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                base.OnPaint(e);
+                using(var pen=new Pen(Line))e.Graphics.DrawLine(pen,0,Height-1,Width-1,Height-1);
+            }
+        }
+        // CB_GETCURSEL may expose a transient hover index while the popup is
+        // open. Worse, WM_DRAWITEM for the old row (ODA_SELECT, unselected)
+        // comes before that index changes. Never use it to paint an open
+        // menu's checkmark: stale checks otherwise survive incremental paint.
+        sealed class WorkspaceComboBox:ComboBox
+        {
+            int committedAtOpen=-1;
+            bool popupOpen;
+            public int VisualSelectionIndex {get{return popupOpen?committedAtOpen:SelectedIndex;}}
+            public int PopupMarkerIndex {get{return committedAtOpen<0?SelectedIndex:committedAtOpen;}}
+            protected override void OnDropDown(EventArgs e)
+            {
+                committedAtOpen=SelectedIndex;popupOpen=true;
+                base.OnDropDown(e);
+            }
+            protected override void OnDropDownClosed(EventArgs e)
+            {
+                popupOpen=false;
+                base.OnDropDownClosed(e);
+            }
+        }
+        static int DisplaySelection(ComboBox c)
+        {
+            var m=c as WorkspaceComboBox;return m==null?c.SelectedIndex:m.VisualSelectionIndex;
+        }
+        // Keep the true Windows ComboBox/list HWND, selection, accessibility,
+        // keyboard navigation, outside-click dismissal and native placement.
+        // Decorate only the transient popup's narrow non-client edge and shape.
+        sealed class ComboPopupChrome:NativeWindow,IDisposable
+        {
+            [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+            struct Rect{public int L,T,R,B;}
+            [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+            struct ComboInfo{public int cbSize;public Rect Item,Button;public uint ButtonState;public IntPtr Combo,Edit,List;}
+            [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+            struct WindowPos{public IntPtr Hwnd,After;public int X,Y,Width,Height;public uint Flags;}
+            [System.Runtime.InteropServices.DllImport("user32.dll")]static extern bool GetComboBoxInfo(IntPtr hwnd,ref ComboInfo info);
+            [System.Runtime.InteropServices.DllImport("user32.dll")]static extern bool GetWindowRect(IntPtr hwnd,out Rect rect);
+            [System.Runtime.InteropServices.DllImport("user32.dll")]static extern IntPtr GetWindowDC(IntPtr hwnd);
+            [System.Runtime.InteropServices.DllImport("user32.dll")]static extern bool InvalidateRect(IntPtr hwnd,IntPtr rect,bool erase);
+            [System.Runtime.InteropServices.DllImport("user32.dll")]static extern int ReleaseDC(IntPtr hwnd,IntPtr dc);
+            [System.Runtime.InteropServices.DllImport("gdi32.dll")]static extern IntPtr CreateRoundRectRgn(int l,int t,int r,int b,int ew,int eh);
+            [System.Runtime.InteropServices.DllImport("user32.dll")]static extern int SetWindowRgn(IntPtr hwnd,IntPtr region,bool redraw);
+            [System.Runtime.InteropServices.DllImport("gdi32.dll")]static extern bool DeleteObject(IntPtr h);
+            [System.Runtime.InteropServices.DllImport("user32.dll")]static extern bool SetWindowPos(IntPtr hwnd,IntPtr after,int x,int y,int w,int h,uint flags);
+            readonly ComboBox owner;
+            readonly Control field;
+            int regionWidth,regionHeight;
+            bool shaping;
+            public ComboPopupChrome(ComboBox combo)
+            {
+                owner=combo;field=combo.Parent;
+                var info=new ComboInfo();info.cbSize=System.Runtime.InteropServices.Marshal.SizeOf(typeof(ComboInfo));
+                if(GetComboBoxInfo(combo.Handle,ref info)&&info.List!=IntPtr.Zero)AssignHandle(info.List);
+            }
+            Rectangle Target(int height)
+            {
+                Rectangle f=field.RectangleToScreen(field.ClientRectangle);
+                var target=new Rectangle(f.X,f.Bottom+Px(4),f.Width,height);
+                var screen=Screen.FromControl(field).WorkingArea;
+                // Preserve the nonactivating offscreen test harness; on a real
+                // display keep the control and menu aligned within its work area.
+                if(screen.IntersectsWith(f))
+                {
+                    if(target.Bottom>screen.Bottom&&f.Y-Px(4)-height>=screen.Top)target.Y=f.Y-Px(4)-height;
+                    target.Y=Math.Max(screen.Top,Math.Min(screen.Bottom-height,target.Y));
+                    target.X=Math.Max(screen.Left,Math.Min(screen.Right-target.Width,target.X));
+                }
+                return target;
+            }
+            public void Align()
+            {
+                if(Handle==IntPtr.Zero||!owner.DroppedDown)return;
+                Rect r;if(!GetWindowRect(Handle,out r))return;
+                var t=Target(r.B-r.T);
+                if(t.X!=r.L||t.Y!=r.T||t.Width!=r.R-r.L)
+                    SetWindowPos(Handle,IntPtr.Zero,t.X,t.Y,t.Width,t.Height,0x0014);
+                Shape();DrawBorder();InvalidateRect(Handle,IntPtr.Zero,false);
+            }
+            void Shape()
+            {
+                if(shaping||Handle==IntPtr.Zero)return;
+                Rect r;if(!GetWindowRect(Handle,out r))return;
+                int width=r.R-r.L,height=r.B-r.T;
+                if(width<8||height<8||(width==regionWidth&&height==regionHeight))return;
+                shaping=true;
+                try
+                {
+                    var region=CreateRoundRectRgn(0,0,width+1,height+1,Px(13),Px(13));
+                    if(region==IntPtr.Zero)return;
+                    if(SetWindowRgn(Handle,region,true)==0)DeleteObject(region);
+                    else {regionWidth=width;regionHeight=height;}
+                }
+                finally{shaping=false;}
+            }
+            void DrawBorder()
+            {
+                if(Handle==IntPtr.Zero)return;
+                Rect r;if(!GetWindowRect(Handle,out r))return;
+                int width=r.R-r.L,height=r.B-r.T;
+                if(width<8||height<8)return;
+                IntPtr dc=GetWindowDC(Handle);if(dc==IntPtr.Zero)return;
+                try
+                {
+                    using(var g=Graphics.FromHdc(dc))
+                    {
+                        g.SmoothingMode=SmoothingMode.AntiAlias;
+                        // Cover the OS border (including the focused blue variant)
+                        // with the menu's own neutral outline.
+                        using(var pen=new Pen(PopupBg,Math.Max(2f,2f*UiScale)))
+                            g.DrawRectangle(pen,0,0,width-1,height-1);
+                        using(var path=Rounded(new RectangleF(.6f,.6f,width-2f,height-2f),6f*UiScale))
+                        using(var pen=new Pen(PopupBorder,Math.Max(1f,UiScale)))g.DrawPath(pen,path);
+                    }
+                }
+                finally{ReleaseDC(Handle,dc);}
+            }
+            protected override void WndProc(ref Message m)
+            {
+                if(m.Msg==0x0046&&!shaping&&m.LParam!=IntPtr.Zero)
+                {
+                    var p=(WindowPos)System.Runtime.InteropServices.Marshal.PtrToStructure(m.LParam,typeof(WindowPos));
+                    // SWP_NOMOVE/SWP_NOSIZE are respected; never alter visibility.
+                    Rect r;GetWindowRect(Handle,out r);
+                    int h=(p.Flags&1)!=0?r.B-r.T:p.Height;
+                    if(h>0)
+                    {
+                        var target=Target(h);
+                        if((p.Flags&2)==0){p.X=target.X;p.Y=target.Y;}
+                        if((p.Flags&1)==0)p.Width=target.Width;
+                        System.Runtime.InteropServices.Marshal.StructureToPtr(p,m.LParam,false);
+                    }
+                }
+                base.WndProc(ref m);
+                if(m.Msg==0x0047){Shape();}
+                if(m.Msg==0x0085||m.Msg==0x000F||m.Msg==0x0318){DrawBorder();}
+            }
+            public void Dispose()
+            {
+                if(Handle!=IntPtr.Zero)
+                {
+                    SetWindowRgn(Handle,IntPtr.Zero,false);
+                    ReleaseHandle();
+                }
+            }
+        }
+        sealed class ComboChevron:Control
+        {
+            readonly ComboBox owner;
+            ComboPopupChrome popup;
+            bool hover;
+            public ComboChevron(ComboBox box)
+            {
+                owner=box;SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
+                TabStop=false;Cursor=Cursors.Hand;AccessibleRole=AccessibleRole.None;
+                owner.SelectedIndexChanged+=OwnerChanged;owner.EnabledChanged+=OwnerChanged;owner.FontChanged+=OwnerChanged;
+                owner.GotFocus+=OwnerChanged;owner.LostFocus+=OwnerChanged;
+                owner.DropDown+=Opened;owner.DropDownClosed+=Closed;
+            }
+            void OwnerChanged(object sender,EventArgs e){if(!IsDisposed){Cursor=owner.Enabled?Cursors.Hand:Cursors.Default;Invalidate();}}
+            void Opened(object sender,EventArgs e)
+            {
+                if(SystemInformation.HighContrast)return;
+                if(popup!=null)popup.Dispose();
+                popup=new ComboPopupChrome(owner);
+                if(IsHandleCreated)BeginInvoke((Action)delegate{if(popup!=null)popup.Align();});
+                Invalidate();
+            }
+            void Closed(object sender,EventArgs e)
+            {
+                if(popup!=null){popup.Dispose();popup=null;}
+                Invalidate();
+            }
+            protected override void OnMouseEnter(EventArgs e){base.OnMouseEnter(e);hover=true;Invalidate();}
+            protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);hover=false;Invalidate();}
+            protected override void OnClick(EventArgs e)
+            {
+                base.OnClick(e);
+                if(owner.Enabled)
+                {
+                    if(owner.FindForm()!=null&&owner.FindForm().ContainsFocus)owner.Focus();
+                    owner.DroppedDown=!owner.DroppedDown;
+                }
+            }
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                var g=e.Graphics;g.Clear(BackgroundOf(Parent==null?null:Parent.Parent));g.SmoothingMode=SmoothingMode.AntiAlias;
+                float u=UiScale,x=Width-13f*u,y=Height/2f;
+                var r=new RectangleF(.8f*u,.8f*u,Math.Max(1,Width-2.6f*u),Math.Max(1,Height-2.6f*u));
+                bool active=owner.Enabled&&(owner.DroppedDown||owner.Focused);
+                using(var path=Rounded(r,6f*u))
+                using(var fill=new SolidBrush(FieldBg))
+                using(var border=new Pen(active?Tone(110,155):hover?Tone(186,99):Tone(217,67),(active?1.5f:1f)*u))
+                {g.FillPath(fill,path);g.DrawPath(border,path);}
+                int displayed=DisplaySelection(owner);
+                var text=displayed>=0&&displayed<owner.Items.Count?owner.Items[displayed].ToString():owner.Text;
+                TextRenderer.DrawText(g,text,owner.Font,new Rectangle(Px(9),0,Math.Max(1,Width-Px(34)),Height),owner.Enabled?Ink:Muted,
+                    TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
+                float sign=owner.DroppedDown?-1f:1f;
+                using(var pen=new Pen(owner.Enabled?Muted:Tone(190,105),1.4f*u))
+                {pen.StartCap=LineCap.Round;pen.EndCap=LineCap.Round;pen.LineJoin=LineJoin.Round;g.DrawLines(pen,new[]{new PointF(x-3.5f*u,y-1.5f*u*sign),new PointF(x,y+2f*u*sign),new PointF(x+3.5f*u,y-1.5f*u*sign)});}
+            }
+            protected override void Dispose(bool disposing)
+            {
+                if(disposing&&owner!=null)
+                {
+                    if(popup!=null){popup.Dispose();popup=null;}
+                    owner.SelectedIndexChanged-=OwnerChanged;owner.EnabledChanged-=OwnerChanged;owner.FontChanged-=OwnerChanged;
+                    owner.GotFocus-=OwnerChanged;owner.LostFocus-=OwnerChanged;
+                    owner.DropDown-=Opened;owner.DropDownClosed-=Closed;
+                }
+                base.Dispose(disposing);
+            }
+        }
+        sealed class FieldFrame : Panel
+        {
+            readonly Control inner;
+            readonly ComboChevron chevron;
+            bool placing;
+            Label cue;
+            public Control CueControl {get{return cue;}}
+            public bool DropHover {get;set;}
+            public FieldFrame(Control control,int rightInset)
+            {
+                inner=control;BackColor=FieldBg;DoubleBuffered=true;SetStyle(ControlStyles.ResizeRedraw,true);Dock=DockStyle.Fill;Size=LogicalSize(16,28);
+                Margin=Pad(0,4,8,4);TabStop=false;
+                inner.Dock=DockStyle.None;inner.Margin=Pad(0);inner.Anchor=AnchorStyles.Top|AnchorStyles.Left;
+                Controls.Add(inner);
+                if(control is ComboBox&&!SystemInformation.HighContrast)
+                {
+                    chevron=new ComboChevron((ComboBox)control);
+                    Controls.Add(chevron);chevron.BringToFront();
+                }
+                inner.GotFocus+=delegate{RefreshCue();Invalidate();};inner.LostFocus+=delegate{RefreshCue();Invalidate();};inner.TextChanged+=delegate{RefreshCue();};
+                Resize+=delegate{Place(rightInset);};inner.FontChanged+=delegate{Place(rightInset);};Click+=delegate{inner.Focus();};
+                Place(rightInset);
+            }
+            public void SetCue(string text)
+            {
+                if(cue==null)
+                {
+                    cue=new Label();cue.Tag=PaintRole.Cue;ApplyRole(cue);cue.AutoSize=false;cue.TextAlign=ContentAlignment.MiddleLeft;cue.Font=inner.Font;cue.Margin=Pad(0);
+                    cue.TabStop=false;cue.AccessibleRole=AccessibleRole.None;cue.Cursor=Cursors.IBeam;cue.Click+=delegate{inner.Focus();};
+                    Controls.Add(cue);cue.BringToFront();
+                }
+                cue.Text=text;RefreshCue();
+            }
+            void RefreshCue()
+            {
+                if(cue==null)return;
+                if(cue.Bounds!=inner.Bounds)cue.Bounds=inner.Bounds;
+                bool show=String.IsNullOrEmpty(inner.Text)&&!inner.Focused;if(cue.Visible!=show)cue.Visible=show;
+            }
+            void Place(int rightInset)
+            {
+                if(placing)return;placing=true;
+                try
+                {
+                    int h=inner.Height,w=Math.Max(1,ClientSize.Width-Px(9+rightInset));
+                    var target=new Rectangle(Px(9),(Height-h)/2,w,h);
+                    var combo=inner as ComboBox;
+                    if(combo!=null&&!SystemInformation.HighContrast)
+                    {
+                        target=new Rectangle(Px(1),(Height-h)/2,Math.Max(1,ClientSize.Width-Px(2)),h);
+                        if(combo.DropDownWidth!=ClientSize.Width&&ClientSize.Width>0)combo.DropDownWidth=ClientSize.Width;
+                    }
+                    if(inner.Bounds!=target)inner.Bounds=target;
+                    UpdateComboTreatment();RefreshCue();
+                }
+                finally{placing=false;}
+            }
+            public void RefreshAppearance(){UpdateComboTreatment();RefreshCue();Invalidate();}
+            void UpdateComboTreatment()
+            {
+                if(chevron==null)return;
+                bool show=!SystemInformation.HighContrast;if(chevron.Visible!=show)chevron.Visible=show;
+                var target=ClientRectangle;
+                if(chevron.Bounds!=target)chevron.Bounds=target;
+            }
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                base.OnPaint(e);e.Graphics.Clear(BackgroundOf(Parent));e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
+                float u=UiScale;var r=new RectangleF(0.8f*u,0.8f*u,Math.Max(1,Width-2.6f*u),Math.Max(1,Height-2.6f*u));
+                using(var p=Rounded(r,6f*u))
+                using(var fill=new SolidBrush(FieldBg))
+                using(var pen=new Pen(inner.Focused||DropHover?Tone(105,157):Tone(217,67),(inner.Focused||DropHover?1.5f:1f)*u))
+                {e.Graphics.FillPath(fill,p);e.Graphics.DrawPath(pen,p);}
+            }
+        }
+        Label TextLabel(string value,float size,FontStyle style,Color color)
+        {
+            var l=new Label();l.Text=value;l.Font=new Font(Font.FontFamily,size,style);
+            Mark(l,color==Muted?PaintRole.TextMuted:PaintRole.TextInk);l.AutoSize=false;l.TextAlign=ContentAlignment.MiddleLeft;
+            l.Margin=Pad(0);l.Dock=DockStyle.Fill;l.AutoEllipsis=true;
+            return l;
+        }
+        // Every table in this workspace has fixed row/column assignments and
+        // absolute/percentage tracks. Resolve them directly instead of laying
+        // out the full WinForms AutoSize solver for each drag pixel.
+        sealed class BufferedTable:TableLayoutPanel
+        {
+            bool arranging;
+            public BufferedTable(){DoubleBuffered=true;SetStyle(ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);}
+            int[] Tracks(int count,int extent,bool rows)
+            {
+                var sizes=new int[count];var weights=new float[count];float totalWeight=0;int absolute=0;
+                for(int i=0;i<count;i++)
+                {
+                    SizeType kind;float value;
+                    if(rows&&i<RowStyles.Count){kind=RowStyles[i].SizeType;value=RowStyles[i].Height;}
+                    else if(!rows&&i<ColumnStyles.Count){kind=ColumnStyles[i].SizeType;value=ColumnStyles[i].Width;}
+                    else {kind=SizeType.Percent;value=1;}
+                    if(kind==SizeType.Absolute){sizes[i]=Math.Max(0,(int)Math.Round(value));absolute+=sizes[i];}
+                    else {weights[i]=kind==SizeType.Percent?Math.Max(0,value):1;totalWeight+=weights[i];}
+                }
+                int free=Math.Max(0,extent-absolute),used=0;float prefix=0;
+                for(int i=0;i<count;i++)if(weights[i]>0)
+                {
+                    prefix+=weights[i];int to=(int)Math.Round(free*prefix/Math.Max(1f,totalWeight));sizes[i]=Math.Max(0,to-used);used=to;
+                }
+                return sizes;
+            }
+            protected override void OnLayout(LayoutEventArgs e)
+            {
+                if(arranging||ColumnCount<1||RowCount<1)return;
+                arranging=true;
+                try
+                {
+                    var area=DisplayRectangle;
+                    var widths=Tracks(ColumnCount,area.Width,false);var heights=Tracks(RowCount,area.Height,true);
+                    var xs=new int[widths.Length+1];var ys=new int[heights.Length+1];xs[0]=area.X;ys[0]=area.Y;
+                    for(int i=0;i<widths.Length;i++)xs[i+1]=xs[i]+widths[i];
+                    for(int i=0;i<heights.Length;i++)ys[i+1]=ys[i]+heights[i];
+                    foreach(Control child in Controls)
+                    {
+                        int col=GetColumn(child),row=GetRow(child);if(col<0||row<0||col>=ColumnCount||row>=RowCount)continue;
+                        int endX=Math.Min(ColumnCount,col+GetColumnSpan(child)),endY=Math.Min(RowCount,row+GetRowSpan(child));
+                        var m=child.Margin;
+                        var cell=new Rectangle(xs[col]+m.Left,ys[row]+m.Top,Math.Max(0,xs[endX]-xs[col]-m.Horizontal),Math.Max(0,ys[endY]-ys[row]-m.Vertical));
+                        if(child.Dock!=DockStyle.Fill)
+                        {
+                            int width=Math.Min(cell.Width,child.Width),height=Math.Min(cell.Height,child.Height);
+                            if(child.Dock==DockStyle.Top||child.Dock==DockStyle.Bottom)width=cell.Width;
+                            if(child.Dock==DockStyle.Left||child.Dock==DockStyle.Right)height=cell.Height;
+                            if(child.Dock==DockStyle.Bottom)cell.Y=cell.Bottom-height;
+                            if(child.Dock==DockStyle.Right)cell.X=cell.Right-width;
+                            if(child.Dock==DockStyle.None)
+                            {
+                                bool l=(child.Anchor&AnchorStyles.Left)!=0,r=(child.Anchor&AnchorStyles.Right)!=0,t=(child.Anchor&AnchorStyles.Top)!=0,b=(child.Anchor&AnchorStyles.Bottom)!=0;
+                                if(l&&r)width=cell.Width;else if(r)cell.X=cell.Right-width;else if(!l)cell.X+=(cell.Width-width)/2;
+                                if(t&&b)height=cell.Height;else if(b)cell.Y=cell.Bottom-height;else if(!t)cell.Y+=(cell.Height-height)/2;
+                            }
+                            cell.Width=width;cell.Height=height;
+                        }
+                        if(child.Bounds!=cell)child.Bounds=cell;
+                    }
+                }
+                finally{arranging=false;}
+            }
+        }
+        TableLayoutPanel LayoutTable(int cols,int rows)
+        {
+            var t=new BufferedTable();t.ColumnCount=cols;t.RowCount=rows;
+            t.Dock=DockStyle.Fill;t.Margin=Pad(0);t.Padding=Pad(0);
+            t.GrowStyle=TableLayoutPanelGrowStyle.FixedSize;t.BackColor=Color.Empty;t.AutoSize=false;
+            if(rows==1)t.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+            return t;
+        }
+        SectionBand SectionAt(TableLayoutPanel root,int row)
+        {
+            var section=new SectionBand();section.Dock=DockStyle.Fill;section.Margin=Pad(0);
+            root.Controls.Add(section,0,row);return section;
+        }
+        void StyleButton(Button button,string text,bool primary=false,bool quiet=false)
+        {
+            button.Text=text;button.AccessibleName=text;
+            button.Font=new Font(Font.FontFamily,10F,primary?FontStyle.Bold:FontStyle.Regular);
+            button.Dock=DockStyle.Fill;button.Margin=Pad(3,1,0,1);
+            var motion=(MotionButton)button;motion.Primary=primary;motion.Filled=!primary&&!quiet;
+            button.BackColor=Canvas;button.ForeColor=Ink;button.Cursor=button.Enabled?Cursors.Hand:Cursors.Default;
+        }
+        void SetPathCue(TextBox box,string cue)
+        {
+            var frame=box.Parent as FieldFrame;if(frame!=null)frame.SetCue(cue);
+        }
+        FieldFrame StylePathBox(TextBox box,string accessible)
+        {
+            Mark(box,PaintRole.Field);box.BorderStyle=BorderStyle.None;
+            box.Font=new Font(Font.FontFamily,10F);box.AccessibleName=accessible;
+            return new FieldFrame(box,8);
+        }
+        FieldFrame StyleCombo(ComboBox box,string accessible)
+        {
+            box.DropDownStyle=ComboBoxStyle.DropDownList;box.FlatStyle=FlatStyle.Flat;
+            Mark(box,PaintRole.Field);box.Font=new Font(Font.FontFamily,10F);
+            box.AccessibleName=accessible;box.IntegralHeight=true;
+            box.DrawMode=DrawMode.OwnerDrawFixed;box.ItemHeight=Px(29);
+            box.DrawItem+=delegate(object sender,DrawItemEventArgs e){
+                if(e.Index<0)return;
+                bool edit=(e.State&DrawItemState.ComboBoxEdit)!=0;
+                bool selected=(e.State&DrawItemState.Selected)!=0&&!edit;
+                bool hc=SystemInformation.HighContrast;
+                Color bg=hc?(selected?SystemColors.Highlight:SystemColors.Window):(edit?FieldBg:PopupBg);
+                Color color=hc?(selected?SystemColors.HighlightText:SystemColors.WindowText):(box.Enabled?Ink:Muted);
+                var g=e.Graphics;using(var brush=new SolidBrush(bg))g.FillRectangle(brush,e.Bounds);
+                var workspace=box as WorkspaceComboBox;bool current=e.Index==(workspace==null?box.SelectedIndex:workspace.PopupMarkerIndex);
+                if(!hc&&!edit)
+                {
+                    g.SmoothingMode=SmoothingMode.AntiAlias;
+                    if(selected)
+                    {
+                        var pill=new RectangleF(e.Bounds.X+Px(4),e.Bounds.Y+Px(2),Math.Max(1,e.Bounds.Width-Px(8)),Math.Max(1,e.Bounds.Height-Px(4)));
+                        using(var path=Rounded(pill,5*UiScale))
+                        using(var fill=new SolidBrush(Tone(236,62)))g.FillPath(fill,path);
+                    }
+                    if(current)
+                    {
+                        float u=UiScale,x=e.Bounds.Right-Px(15),y=e.Bounds.Y+e.Bounds.Height/2f;
+                        using(var pen=new Pen(Ink,1.7f*u))
+                        {pen.StartCap=LineCap.Round;pen.EndCap=LineCap.Round;pen.LineJoin=LineJoin.Round;g.DrawLines(pen,new[]{new PointF(x-5*u,y),new PointF(x-1.7f*u,y+3.1f*u),new PointF(x+4.7f*u,y-3.4f*u)});}
+                    }
+                }
+                int inset=hc||edit?Px(3):Px(11),reserve=hc||edit?2*inset:Px(34);
+                var r=new Rectangle(e.Bounds.X+inset,e.Bounds.Y,Math.Max(1,e.Bounds.Width-reserve),e.Bounds.Height);
+                TextRenderer.DrawText(g,box.Items[e.Index].ToString(),box.Font,r,color,
+                    TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
+                if(!edit&&hc)e.DrawFocusRectangle();
+            };
+            return new FieldFrame(box,5);
+        }
+        // A compact professional workspace: a persistent task inspector,
+        // independently resizable activity pane, and a single trailing primary action.
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr hIcon);
+        static Icon MakeWindowIcon()
+        {
+            using(var bitmap=new Bitmap(Px(32),Px(32),System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+            {
+                using(var g=Graphics.FromImage(bitmap))
+                {
+                    g.Clear(Color.Transparent);g.SmoothingMode=SmoothingMode.AntiAlias;g.ScaleTransform(UiScale,UiScale);
+                    using(var path=Rounded(new RectangleF(1,1,30,30),8))
+                    using(var fill=new SolidBrush(Color.FromArgb(24,24,24)))g.FillPath(fill,path);
+                    using(var pen=new Pen(Color.White,2.4f))
+                    {
+                        pen.StartCap=LineCap.Round;pen.EndCap=LineCap.Round;
+                        float[] lengths={6,13,21,13,6};
+                        for(int i=0;i<5;i++)g.DrawLine(pen,6.5f+4.75f*i,16-lengths[i]/2,6.5f+4.75f*i,16+lengths[i]/2);
+                    }
+                }
+                var handle=bitmap.GetHicon();
+                try { using(var original=Icon.FromHandle(handle))return (Icon)original.Clone(); }
+                finally { DestroyIcon(handle); }
+            }
+        }
+        sealed class EdgeBand:Panel
+        {
+            readonly bool top;
+            public EdgeBand(Color color,bool topEdge) {top=topEdge;Tag=color==ToolbarBg?PaintRole.Toolbar:color==InspectorBg?PaintRole.Inspector:PaintRole.Surface;ApplyRole(this);DoubleBuffered=true;Margin=Pad(0);Dock=DockStyle.Fill;}
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                base.OnPaint(e);using(var p=new Pen(Line))e.Graphics.DrawLine(p,0,top?0:Height-1,Width-1,top?0:Height-1);
+            }
+        }
+        // A busy indicator intentionally has no percentage. It reflects the
+        // existing UI operation state, not guessed progress from elapsed time.
+        [System.Runtime.InteropServices.DllImport("user32.dll",EntryPoint="SendMessageW")]
+        static extern IntPtr SendNumeric(IntPtr hwnd,uint msg,IntPtr wParam,IntPtr lParam);
+        sealed class LogTextBox:TextBox
+        {
+            int wheelRemainder;
+            public event EventHandler ViewChanged;
+            void NotifyView(){var h=ViewChanged;if(h!=null)h(this,EventArgs.Empty);}
+            public int VisualLineCount {get{return IsHandleCreated?Math.Max(1,SendNumeric(Handle,0x00BA,IntPtr.Zero,IntPtr.Zero).ToInt32()):1;}}
+            public int FirstVisibleLine {get{return IsHandleCreated?Math.Max(0,SendNumeric(Handle,0x00CE,IntPtr.Zero,IntPtr.Zero).ToInt32()):0;}}
+            public int VisibleLines {get{return Math.Max(1,(ClientSize.Height-2)/Math.Max(1,Font.Height));}}
+            public int LastFirstLine {get{return Math.Max(0,VisualLineCount-VisibleLines);}}
+            public void ScrollToLine(int line)
+            {
+                if(!IsHandleCreated)return;
+                int target=Math.Max(0,Math.Min(LastFirstLine,line)),delta=target-FirstVisibleLine;
+                if(delta!=0)SendNumeric(Handle,0x00B6,IntPtr.Zero,new IntPtr(delta));
+                NotifyView();
+            }
+            public void ScrollWheel(int delta)
+            {
+                wheelRemainder+=delta;int steps=wheelRemainder/120;wheelRemainder%=120;
+                int lines=SystemInformation.MouseWheelScrollLines;
+                if(lines<0)lines=VisibleLines;
+                if(steps!=0&&lines>0)ScrollToLine(FirstVisibleLine-steps*lines);
+            }
+            protected override void OnTextChanged(EventArgs e){base.OnTextChanged(e);NotifyView();}
+            protected override void OnSizeChanged(EventArgs e){base.OnSizeChanged(e);NotifyView();}
+            protected override void WndProc(ref Message m)
+            {
+                if(m.Msg==0x020A)
+                {
+                    ScrollWheel(unchecked((short)(m.WParam.ToInt64()>>16)));m.Result=IntPtr.Zero;return;
+                }
+                base.WndProc(ref m);
+                if(m.Msg==0x00B7||m.Msg==0x0115||m.Msg==0x0100||m.Msg==0x0101||m.Msg==0x0202)NotifyView();
+            }
+        }
+        sealed class LogScrollBar:Control
+        {
+            readonly LogTextBox log;
+            bool dragging;
+            float offset;
+            public LogScrollBar(LogTextBox target)
+            {
+                log=target;TabStop=false;AccessibleRole=AccessibleRole.ScrollBar;AccessibleName="滚动运行日志";
+                SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
+                log.ViewChanged+=OnView;Cursor=Cursors.Default;
+            }
+            void OnView(object sender,EventArgs e){if(!IsDisposed)Invalidate();}
+            RectangleF Track {get{return new RectangleF((Width-5*UiScale)/2f,3*UiScale,5*UiScale,Math.Max(1,Height-6*UiScale));}}
+            RectangleF Thumb
+            {
+                get
+                {
+                    int count=log.VisualLineCount,visible=log.VisibleLines,last=Math.Max(0,count-visible);
+                    if(last<=0)return RectangleF.Empty;
+                    var track=Track;float size=Math.Min(track.Height,Math.Max(Px(19),track.Height*visible/(float)Math.Max(1,count)));
+                    float y=track.Y+(track.Height-size)*Math.Min(1f,log.FirstVisibleLine/(float)last);
+                    return new RectangleF(track.X,y,track.Width,size);
+                }
+            }
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                var g=e.Graphics;g.Clear(ConsoleBg);g.SmoothingMode=SmoothingMode.AntiAlias;
+                var thumb=Thumb;if(thumb.IsEmpty)return;
+                using(var path=Rounded(Track,2.5f*UiScale))using(var fill=new SolidBrush(SystemInformation.HighContrast?SystemColors.ControlLight:Tone(236,40)))g.FillPath(fill,path);
+                using(var path=Rounded(thumb,2.5f*UiScale))using(var fill=new SolidBrush(SystemInformation.HighContrast?SystemColors.Highlight:Tone(158,112)))g.FillPath(fill,path);
+            }
+            void MoveThumb(float y)
+            {
+                var thumb=Thumb;var track=Track;
+                if(thumb.IsEmpty||track.Height<=thumb.Height)return;
+                float ratio=(y-track.Top-offset)/(track.Height-thumb.Height);
+                log.ScrollToLine((int)Math.Round(Math.Max(0f,Math.Min(1f,ratio))*log.LastFirstLine));
+            }
+            protected override void OnMouseDown(MouseEventArgs e)
+            {
+                base.OnMouseDown(e);if(e.Button!=MouseButtons.Left||Thumb.IsEmpty)return;
+                var thumb=Thumb;offset=e.Y>=thumb.Top&&e.Y<=thumb.Bottom?e.Y-thumb.Top:thumb.Height/2;
+                dragging=true;Capture=true;MoveThumb(e.Y);
+            }
+            protected override void OnMouseMove(MouseEventArgs e){base.OnMouseMove(e);if(dragging)MoveThumb(e.Y);}
+            protected override void OnMouseUp(MouseEventArgs e){dragging=false;Capture=false;base.OnMouseUp(e);}
+            protected override void OnMouseCaptureChanged(EventArgs e){if(!Capture)dragging=false;base.OnMouseCaptureChanged(e);}
+            protected override void OnMouseWheel(MouseEventArgs e){log.ScrollWheel(e.Delta);}
+            protected override void Dispose(bool disposing){if(disposing&&log!=null)log.ViewChanged-=OnView;base.Dispose(disposing);}
+        }
+        sealed class BusyLine:Control
+        {
+            readonly FrameTimer marquee;
+            readonly Stopwatch time=new Stopwatch();
+            public bool Active {get;private set;}
+            public BusyLine()
+            {
+                SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
+                AccessibleName="运行中，进度未确定";AccessibleRole=AccessibleRole.ProgressBar;TabStop=false;
+                marquee=new FrameTimer(this,false);marquee.Interval=16;marquee.Tick+=delegate{Invalidate();};
+                Visible=false;
+            }
+            public void SetActive(bool active)
+            {
+                if(IsDisposed||Disposing)return;
+                if(Active==active){SyncTimer();return;}
+                Active=active;Visible=active;SyncTimer();Invalidate();
+            }
+            void SyncTimer()
+            {
+                if(marquee==null||IsDisposed||Disposing)return;
+                if(Active&&Visible&&SystemInformation.IsMenuAnimationEnabled&&!SystemInformation.HighContrast)
+                {if(!marquee.Enabled){time.Restart();marquee.Start();}}
+                else {marquee.Stop();time.Stop();}
+            }
+            protected override void OnVisibleChanged(EventArgs e){base.OnVisibleChanged(e);SyncTimer();}
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                var g=e.Graphics;g.Clear(BackgroundOf(Parent));
+                if(!Active)return;
+                g.SmoothingMode=SmoothingMode.AntiAlias;
+                float u=UiScale;
+                var track=new RectangleF(1,(Height-4*u)/2f,Math.Max(1,Width-2),4*u);
+                using(var path=Rounded(track,2*u))using(var fill=new SolidBrush(SystemInformation.HighContrast?SystemColors.ControlLight:Tone(222,71)))g.FillPath(fill,path);
+                float segment=Math.Max(5f,track.Width*.30f);
+                float t=marquee.Enabled?(float)((time.Elapsed.TotalMilliseconds%1250)/1250):.5f;
+                float x=track.X+(track.Width-segment)*(t<.5f?t*2f:(1f-t)*2f);
+                using(var path=Rounded(new RectangleF(x,track.Y,segment,track.Height),2*u))
+                using(var fill=new SolidBrush(SystemInformation.HighContrast?SystemColors.Highlight:Tone(86,194)))g.FillPath(fill,path);
+            }
+            protected override void Dispose(bool disposing){if(disposing&&marquee!=null){marquee.Stop();marquee.Dispose();}base.Dispose(disposing);}
+        }
+        sealed class WorkbenchSplit:SplitContainer
+        {
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                base.OnPaint(e);
+                var r=SplitterRectangle;
+                using(var p=new Pen(Line))e.Graphics.DrawLine(p,r.X+r.Width/2,r.Top,r.X+r.Width/2,r.Bottom-1);
+            }
+        }
+        TableLayoutPanel VerticalRows(params int[] heights)
+        {
+            var t=LayoutTable(1,heights.Length+1);t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+            foreach(int h in heights)t.RowStyles.Add(new RowStyle(SizeType.Absolute,Px(h)));
+            t.RowStyles.Add(new RowStyle(SizeType.Percent,100));return t;
+        }
+        Panel Rule(Color background)
+        {
+            var p=new EdgeBand(background,false);p.Margin=Pad(0,5,0,5);p.Padding=Pad(0);return p;
+        }
+        string SelectedText(ComboBox box){return box.SelectedItem==null?"":box.SelectedItem.ToString();}
+        string CurrentJobOptions()
+        {
+            string mode=processingModeBox.SelectedIndex==0?"NextGen":processingModeBox.SelectedIndex==1?"Standard":"Aggressive";
+            var text=new StringBuilder(mode);
+            if(processingModeBox.SelectedIndex==0)text.Append("  ·  "+SelectedText(outputFormatBox));
+            text.Append("  ·  "+SelectedText(outputModeBox));
+            if(processingModeBox.SelectedIndex==0&&nextgenPreciseCheck.Checked)text.Append("  ·  精确增强（请求）");
+            return text.ToString();
+        }
+        static string ShortSource(string path)
+        {
+            if(String.IsNullOrWhiteSpace(path))return "尚未选择音频";
+            var clean=path.Trim().TrimEnd('\\','/');
+            int slash=Math.Max(clean.LastIndexOf('\\'),clean.LastIndexOf('/'));
+            return slash>=0?clean.Substring(slash+1):clean;
+        }
+        void UpdateElapsed()
+        {
+            if(jobTimeLabel==null)return;
+            if(jobPhase==JobPhase.Draft){jobTimeLabel.Text="—";return;}
+            var elapsed=jobClock.Elapsed;long seconds=(long)elapsed.TotalSeconds;
+            jobTimeLabel.Text=String.Format("{0:00}:{1:00}",seconds/60,seconds%60);
+        }
+        void RefreshJobPresentation()
+        {
+            if(jobHeading==null)return;
+            bool draft=jobPhase==JobPhase.Draft;
+            string source=draft?inputBox.Text.Trim():jobInput;
+            string destination=draft?outputBox.Text.Trim():jobOutput;
+            string options=draft?CurrentJobOptions():jobOptions;
+            jobHeading.Text=jobPhase==JobPhase.Completed||jobPhase==JobPhase.Failed?"上次任务":"当前任务";
+            jobStateLabel.Text=jobPhase==JobPhase.Running?"正在处理":jobPhase==JobPhase.Completed?"处理结束":jobPhase==JobPhase.Failed?"处理失败":"尚未开始";
+            Mark(jobStateLabel,draft?PaintRole.TextMuted:PaintRole.TextInk);
+            jobNameLabel.Text=ShortSource(source);
+            jobOptionsLabel.Text=options;
+            jobDestinationLabel.Text=String.IsNullOrWhiteSpace(destination)?"保存位置尚未设置":"保存至  "+destination;
+            if(uiToolTip!=null)
+            {
+                uiToolTip.SetToolTip(jobNameLabel,source);
+                uiToolTip.SetToolTip(jobOptionsLabel,options);
+                uiToolTip.SetToolTip(jobDestinationLabel,destination);
+            }
+            UpdateElapsed();
+        }
+        void BeginJobPresentation()
+        {
+            jobInput=inputBox.Text.Trim();jobOutput=outputBox.Text.Trim();jobOptions=CurrentJobOptions();
+            jobPhase=JobPhase.Running;jobClock.Restart();jobTimer.Start();RefreshJobPresentation();
+        }
+        void EndJobPresentation(bool completed)
+        {
+            if(jobPhase!=JobPhase.Running)return;
+            jobTimer.Stop();jobClock.Stop();jobPhase=completed?JobPhase.Completed:JobPhase.Failed;RefreshJobPresentation();
+        }
+        static string DroppedInput(IDataObject data)
+        {
+            if(data==null||!data.GetDataPresent(DataFormats.FileDrop))return null;
+            var paths=data.GetData(DataFormats.FileDrop) as string[];
+            if(paths==null||paths.Length!=1)return null;
+            string path=paths[0];
+            if(Directory.Exists(path))return path;
+            if(!File.Exists(path))return null;
+            string extension=Path.GetExtension(path).ToLowerInvariant();
+            foreach(string supported in new[]{".wav",".flac",".mp3",".m4a",".aac",".ogg",".opus",".wma",".alac"})
+                if(extension==supported)return path;
+            return null;
+        }
+        void ApplySelectedInput(string path,bool directory)
+        {
+            inputBox.Text=path;
+            if(String.IsNullOrWhiteSpace(outputBox.Text))
+                outputBox.Text=Path.Combine(directory?path:Path.GetDirectoryName(path),"_ASMR_processed");
+        }
+        void BindInputDrop(Control target,FieldFrame frame)
+        {
+            target.AllowDrop=true;
+            target.DragEnter+=delegate(object sender,DragEventArgs e){
+                bool accepted=DroppedInput(e.Data)!=null;
+                e.Effect=accepted?DragDropEffects.Copy:DragDropEffects.None;frame.DropHover=accepted;frame.Invalidate();
+            };
+            target.DragLeave+=delegate{frame.DropHover=false;frame.Invalidate();};
+            target.DragDrop+=delegate(object sender,DragEventArgs e){
+                frame.DropHover=false;frame.Invalidate();var path=DroppedInput(e.Data);
+                if(path!=null)ApplySelectedInput(path,Directory.Exists(path));
+            };
+        }
+        void BuildModernLayout()
+        {
+            var root=LayoutTable(1,3);Mark(root,PaintRole.Surface);
+            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute,Px(61)));
+            root.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute,Px(68)));Controls.Add(root);
+
+            var header=new EdgeBand(ToolbarBg,false);header.Padding=Pad(24,8,24,7);root.Controls.Add(header,0,0);
+            var ht=LayoutTable(3,1);ht.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));ht.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,Px(164)));ht.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,Px(106)));header.Controls.Add(ht);
+            var title=TextLabel("ASMR Auto Trimmer",17.5F,FontStyle.Regular,Ink);title.Font=new Font("Segoe UI Semibold",17.5F,FontStyle.Regular);ht.Controls.Add(title,0,0);
+            var local=TextLabel("本地处理  ·  v"+AppVersion,9.5F,FontStyle.Regular,Muted);local.TextAlign=ContentAlignment.MiddleRight;local.Margin=Pad(0,0,15,0);ht.Controls.Add(local,1,0);
+            StyleButton(themeButton,DarkTheme?"浅色外观":"深色外观",false,true);themeButton.Margin=Pad(3,3,0,3);themeButton.Enabled=!SystemInformation.HighContrast;themeButton.Click+=delegate{ToggleTheme();};ht.Controls.Add(themeButton,2,0);
+
+            var split=new WorkbenchSplit();
+            split.Dock=DockStyle.Fill;split.Margin=Pad(0);Mark(split,PaintRole.Toolbar);split.Orientation=Orientation.Vertical;
+            split.Size=new Size(ClientSize.Width,Math.Max(1,ClientSize.Height-Px(129)));split.SplitterWidth=Px(5);
+            split.Panel1MinSize=Px(348);split.Panel2MinSize=Px(320);split.SplitterDistance=Px(425);split.FixedPanel=FixedPanel.Panel1;
+            Mark(split.Panel1,PaintRole.Inspector);Mark(split.Panel2,PaintRole.Surface);split.Panel1.Padding=Pad(22,17,22,16);split.Panel2.Padding=Pad(25,17,25,16);
+            root.Controls.Add(split,0,1);
+
+            var left=VerticalRows(37,23,40,40,24,40,16,34,41,41,41,37,26);
+            split.Panel1.Controls.Add(left);Mark(left,PaintRole.Inspector);
+            left.Controls.Add(TextLabel("剪辑任务",13.5F,FontStyle.Bold,Ink),0,0);
+            left.Controls.Add(TextLabel("源音频",9.5F,FontStyle.Regular,Muted),0,1);
+            var inf=StylePathBox(inputBox,"输入音频路径");SetPathCue(inputBox,"拖入音频或专辑，或选择文件");BindInputDrop(inf,inf);BindInputDrop(inputBox,inf);if(inf.CueControl!=null)BindInputDrop(inf.CueControl,inf);inf.Margin=Pad(0,2,0,3);left.Controls.Add(inf,0,2);
+            var picks=LayoutTable(2,1);picks.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));picks.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));left.Controls.Add(picks,0,3);
+            var fileBtn=new MotionButton();StyleButton(fileBtn,"选择音频",false,true);fileBtn.Margin=Pad(0,1,4,1);fileBtn.Click+=delegate{PickFile();};picks.Controls.Add(fileBtn,0,0);
+            var folderBtn=new MotionButton();StyleButton(folderBtn,"选择专辑",false,true);folderBtn.Margin=Pad(4,1,0,1);folderBtn.Click+=delegate{PickAlbum();};picks.Controls.Add(folderBtn,1,0);
+            left.Controls.Add(TextLabel("保存至",9.5F,FontStyle.Regular,Muted),0,4);
+            var saveRow=LayoutTable(2,1);saveRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));saveRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,Px(88)));left.Controls.Add(saveRow,0,5);
+            var outf=StylePathBox(outputBox,"输出目录");SetPathCue(outputBox,"选择保存目录");outf.Margin=Pad(0,3,4,3);saveRow.Controls.Add(outf,0,0);
+            var outBtn=new MotionButton();StyleButton(outBtn,"浏览目录",false,true);outBtn.Margin=Pad(1,1,0,1);outBtn.Click+=delegate{PickOutput();};saveRow.Controls.Add(outBtn,1,0);
+            left.Controls.Add(Rule(InspectorBg),0,6);
+            left.Controls.Add(TextLabel("剪辑设置",12F,FontStyle.Bold,Ink),0,7);
+            var config=LayoutTable(2,3);config.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,Px(105)));config.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+            for(int i=0;i<3;i++)config.RowStyles.Add(new RowStyle(SizeType.Absolute,Px(41)));
+            left.Controls.Add(config,0,8);left.SetRowSpan(config,3);
+            config.Controls.Add(TextLabel("处理模式",10F,FontStyle.Regular,Ink),0,0);
+            var mf=StyleCombo(processingModeBox,"处理模式");mf.Margin=Pad(0,3,0,3);
+            processingModeBox.Items.Add("NextGen 连续好段");processingModeBox.Items.Add("Standard 旧流水线");processingModeBox.Items.Add("Aggressive 旧激进");
+            processingModeBox.AccessibleDescription="NextGen 为默认推荐模式";processingModeBox.SelectedIndex=0;config.Controls.Add(mf,1,0);
+            config.Controls.Add(TextLabel("输出方式",10F,FontStyle.Regular,Ink),0,1);
+            var lf=StyleCombo(outputModeBox,"输出方式");lf.Margin=Pad(0,3,0,3);
+            outputModeBox.Items.Add("单轨（默认）");outputModeBox.Items.Add("合并专辑 FLAC");outputModeBox.Items.Add("单轨 + 合并专辑");outputModeBox.SelectedIndex=0;config.Controls.Add(lf,1,1);
+            config.Controls.Add(TextLabel("NextGen 格式",9.3F,FontStyle.Regular,Ink),0,2);
+            var ff=StyleCombo(outputFormatBox,"NextGen 格式");ff.Margin=Pad(0,3,0,3);
+            outputFormatBox.Items.Add("FLAC");outputFormatBox.Items.Add("WAV");outputFormatBox.Items.Add("M4A");outputFormatBox.Items.Add("MP3");outputFormatBox.SelectedIndex=0;config.Controls.Add(ff,1,2);
+            nextgenPreciseCheck.Text="精确增强";nextgenPreciseCheck.Checked=false;nextgenPreciseCheck.Dock=DockStyle.Fill;nextgenPreciseCheck.Margin=Pad(0);
+            nextgenPreciseCheck.Font=new Font(Font.FontFamily,10F);nextgenPreciseCheck.AccessibleName="NextGen 精确增强";
+            ((MonoCheckBox)nextgenPreciseCheck).SwitchStyle=true;nextgenPreciseCheck.Cursor=Cursors.Hand;left.Controls.Add(nextgenPreciseCheck,0,11);
+            left.Controls.Add(TextLabel("仅 NextGen · 缺少可选模型时自动回退",9F,FontStyle.Regular,Muted),0,12);
+            processingModeBox.SelectedIndexChanged+=delegate{RefreshPreciseAvailability();};RefreshPreciseAvailability();
+
+            // Real task presentation sits above the unmodified runtime log.
+            // The activity area remains useful before and after execution.
+            var activity=LayoutTable(1,10);activity.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+            foreach(int height in new[]{28,41,27,29,14,29})activity.RowStyles.Add(new RowStyle(SizeType.Absolute,Px(height)));
+            activity.RowStyles.Add(new RowStyle(SizeType.Percent,100));
+            activity.RowStyles.Add(new RowStyle(SizeType.Absolute,Px(17)));activity.RowStyles.Add(new RowStyle(SizeType.Absolute,Px(31)));activity.RowStyles.Add(new RowStyle(SizeType.Absolute,Px(47)));
+            split.Panel2.Controls.Add(activity);
+            var taskHeader=LayoutTable(2,1);taskHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));taskHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,Px(108)));activity.Controls.Add(taskHeader,0,0);
+            jobHeading=TextLabel("当前任务",11.5F,FontStyle.Bold,Ink);taskHeader.Controls.Add(jobHeading,0,0);
+            jobStateLabel=TextLabel("尚未开始",9.5F,FontStyle.Regular,Muted);jobStateLabel.TextAlign=ContentAlignment.MiddleRight;taskHeader.Controls.Add(jobStateLabel,1,0);
+            var titleRow=LayoutTable(2,1);titleRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));titleRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,Px(91)));activity.Controls.Add(titleRow,0,1);
+            jobNameLabel=TextLabel("尚未选择音频",15.5F,FontStyle.Bold,Ink);titleRow.Controls.Add(jobNameLabel,0,0);
+            jobTimeLabel=TextLabel("—",15.5F,FontStyle.Regular,Muted);jobTimeLabel.Font=new Font("Segoe UI",15.5F);jobTimeLabel.TextAlign=ContentAlignment.MiddleRight;jobTimeLabel.AccessibleName="本次处理耗时";titleRow.Controls.Add(jobTimeLabel,1,0);
+            jobOptionsLabel=TextLabel("",10F,FontStyle.Regular,Muted);activity.Controls.Add(jobOptionsLabel,0,2);
+            jobDestinationLabel=TextLabel("",9.5F,FontStyle.Regular,Muted);activity.Controls.Add(jobDestinationLabel,0,3);
+            activity.Controls.Add(Rule(Canvas),0,4);
+            var logHeader=LayoutTable(2,1);logHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));logHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,Px(80)));
+            logHeader.Controls.Add(TextLabel("运行日志",11.5F,FontStyle.Bold,Ink),0,0);
+            var live=TextLabel("原始记录",9F,FontStyle.Regular,Muted);live.TextAlign=ContentAlignment.MiddleRight;logHeader.Controls.Add(live,1,0);activity.Controls.Add(logHeader,0,5);
+            logBox.Multiline=true;logBox.ScrollBars=ScrollBars.None;logBox.ReadOnly=true;logBox.WordWrap=true;logBox.Font=new Font(Font.FontFamily,9.5F);
+            Mark(logBox,PaintRole.Console);logBox.BorderStyle=BorderStyle.None;logBox.Dock=DockStyle.Fill;logBox.Margin=Pad(0,5,0,0);
+            logBox.AccessibleName="实时处理日志";
+            var logArea=LayoutTable(2,1);logArea.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));logArea.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,Px(13)));activity.Controls.Add(logArea,0,6);
+            logArea.Controls.Add(logBox,0,0);var scroll=new LogScrollBar((LogTextBox)logBox);Mark(scroll,PaintRole.Console);scroll.Dock=DockStyle.Fill;scroll.Margin=Pad(0,5,0,0);logArea.Controls.Add(scroll,1,0);
+            activity.Controls.Add(Rule(Canvas),0,7);
+            var envHeader=LayoutTable(2,1);envHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,Px(96)));envHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));activity.Controls.Add(envHeader,0,8);
+            envHeader.Controls.Add(TextLabel("运行环境",11.5F,FontStyle.Bold,Ink),0,0);
+            gpuCheck.Text="NVIDIA CUDA（待检）";gpuCheck.Enabled=false;gpuCheck.ForeColor=Muted;gpuCheck.Font=new Font(Font.FontFamily,9F);gpuCheck.Dock=DockStyle.Fill;gpuCheck.Margin=Pad(0);
+            ((MonoCheckBox)gpuCheck).IndicatorStyle=true;envHeader.Controls.Add(gpuCheck,1,0);
+            var envButtons=LayoutTable(3,1);envButtons.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,Px(120)));envButtons.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,Px(146)));envButtons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));activity.Controls.Add(envButtons,0,9);
+            // Replace idle controls with the two actions that make sense during a setup.
+            // Same native action handlers and enabled conditions, no extra tasks.
+            var slot1=new Panel();slot1.Size=new Size(1,1);slot1.Dock=DockStyle.Fill;slot1.Margin=Pad(0,3,4,2);envButtons.Controls.Add(slot1,0,0);
+            var slot2=new Panel();slot2.Size=new Size(1,1);slot2.Dock=DockStyle.Fill;slot2.Margin=Pad(4,3,0,2);envButtons.Controls.Add(slot2,1,0);
+            StyleButton(checkButton,"检查环境",false,true);checkButton.Margin=Pad(0);checkButton.Click+=delegate{CheckEnvironmentAsync();};slot1.Controls.Add(checkButton);
+            StyleButton(pauseButton,"暂停安装",false,true);pauseButton.Margin=Pad(0);pauseButton.Enabled=false;pauseButton.Visible=false;pauseButton.Click+=delegate{PauseInstall();};slot1.Controls.Add(pauseButton);
+            StyleButton(installButton,"安装 / 接入环境",false,true);installButton.Margin=Pad(0);installButton.Click+=delegate{StartInstall();};slot2.Controls.Add(installButton);
+            StyleButton(cancelButton,"取消安装",false,true);cancelButton.Margin=Pad(0);cancelButton.Enabled=false;cancelButton.Visible=false;cancelButton.Click+=delegate{CancelInstall();};slot2.Controls.Add(cancelButton);
+
+            var footer=new EdgeBand(ToolbarBg,true);footer.Padding=Pad(24,11,24,11);root.Controls.Add(footer,0,2);
+            var actions=LayoutTable(3,1);actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));actions.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,Px(121)));actions.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,Px(151)));footer.Controls.Add(actions);
+            var statusArea=LayoutTable(2,1);statusArea.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));statusArea.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,Px(119)));actions.Controls.Add(statusArea,0,0);
+            status.Text="状态：等待检查";status.Font=new Font(Font.FontFamily,10F);Mark(status,PaintRole.TextMuted);status.TextAlign=ContentAlignment.MiddleLeft;status.AutoEllipsis=true;status.Dock=DockStyle.Fill;status.Margin=Pad(0);statusArea.Controls.Add(status,0,0);
+            busyLine.Dock=DockStyle.Fill;busyLine.Margin=Pad(0,0,17,0);statusArea.Controls.Add(busyLine,1,0);
+            Action updateBusy=delegate{busyLine.SetActive(!checkButton.Enabled||!installButton.Enabled||!runButton.Enabled);};
+            checkButton.EnabledChanged+=delegate{updateBusy();};installButton.EnabledChanged+=delegate{updateBusy();};runButton.EnabledChanged+=delegate{updateBusy();};updateBusy();
+            StyleButton(openButton,"打开输出",false,true);openButton.Margin=Pad(0,0,5,0);openButton.Click+=delegate{OpenOutput();};actions.Controls.Add(openButton,1,0);
+            StyleButton(runButton,"开始处理",true);runButton.Margin=Pad(4,0,0,0);runButton.Click+=delegate{StartProcessing();};actions.Controls.Add(runButton,2,0);
+
+            var tip=new ToolTip();tip.SetToolTip(fileBtn,"选择单个音频文件");tip.SetToolTip(folderBtn,"递归处理专辑，自动排除已有成品");
+            tip.SetToolTip(checkButton,"只检查本机环境，不下载、不安装");tip.SetToolTip(installButton,"优先复用并验证；必要时下载安装缺失项");
+            tip.SetToolTip(nextgenPreciseCheck,"默认关闭。已安装可选模型时增强局部判断，缺失模型时回退普通 NextGen");
+            tip.SetToolTip(runButton,"使用当前模式及输出选项开始处理");tip.SetToolTip(themeButton,"仅切换本窗口外观，不改变处理设置");
+            tip.SetToolTip(processingModeBox,"NextGen 为默认推荐模式");
+            inputBox.TextChanged+=delegate{tip.SetToolTip(inputBox,inputBox.Text);};
+            outputBox.TextChanged+=delegate{tip.SetToolTip(outputBox,outputBox.Text);};
+            uiToolTip=tip;
+            tip.SetToolTip(jobTimeLabel,"本次实际处理耗时");
+            tip.SetToolTip(inf,"可拖入一个音频文件或一个专辑文件夹");
+            jobTimer.Interval=250;jobTimer.Tick+=delegate{UpdateElapsed();};
+            inputBox.TextChanged+=delegate{RefreshJobPresentation();};outputBox.TextChanged+=delegate{RefreshJobPresentation();};
+            processingModeBox.SelectedIndexChanged+=delegate{RefreshJobPresentation();};outputModeBox.SelectedIndexChanged+=delegate{RefreshJobPresentation();};
+            outputFormatBox.SelectedIndexChanged+=delegate{RefreshJobPresentation();};nextgenPreciseCheck.CheckedChanged+=delegate{RefreshJobPresentation();};
+            RefreshJobPresentation();
+            inf.TabIndex=0;picks.TabIndex=1;fileBtn.TabIndex=0;folderBtn.TabIndex=1;saveRow.TabIndex=2;outf.TabIndex=0;outBtn.TabIndex=1;
+            config.TabIndex=3;mf.TabIndex=0;lf.TabIndex=1;ff.TabIndex=2;nextgenPreciseCheck.TabIndex=4;
+            logBox.TabIndex=0;envButtons.TabIndex=1;slot1.TabIndex=0;slot2.TabIndex=1;checkButton.TabIndex=0;pauseButton.TabIndex=0;installButton.TabIndex=0;cancelButton.TabIndex=0;
+            openButton.TabIndex=0;runButton.TabIndex=1;split.TabIndex=0;footer.TabIndex=1;
+        }
+
+        ToolTip uiToolTip;
+        protected override void Dispose(bool disposing)
+        {
+            if(disposing){frameScheduler.Dispose();jobTimer.Stop();jobTimer.Dispose();if(uiToolTip!=null) { uiToolTip.Dispose(); uiToolTip=null; }}
+            base.Dispose(disposing);
+        }
+
         void RefreshPreciseAvailability()
         {
             bool available = processingModeBox.SelectedIndex == 0;
             if (!available) nextgenPreciseCheck.Checked = false;
             nextgenPreciseCheck.Enabled = available;
-        }
-
-        void AddLabel(string text, int x, int y)
-        {
-            var l = new Label();
-            l.Text = text;
-            l.Left = x; l.Top = y; l.AutoSize = true;
-            Controls.Add(l);
         }
 
         void PickFile()
@@ -270,9 +1448,7 @@ namespace ASMRAutoTrimmer
                 d.Filter = "Audio|*.wav;*.flac;*.mp3;*.m4a;*.aac;*.ogg;*.opus;*.wma;*.alac|All files|*.*";
                 if (d.ShowDialog(this) == DialogResult.OK)
                 {
-                    inputBox.Text = d.FileName;
-                    if (String.IsNullOrWhiteSpace(outputBox.Text))
-                        outputBox.Text = Path.Combine(Path.GetDirectoryName(d.FileName), "_ASMR_processed");
+                    ApplySelectedInput(d.FileName,false);
                 }
             }
         }
@@ -284,9 +1460,7 @@ namespace ASMRAutoTrimmer
                 d.Description = "选择一个专辑/音频文件夹";
                 if (d.ShowDialog(this) == DialogResult.OK)
                 {
-                    inputBox.Text = d.SelectedPath;
-                    if (String.IsNullOrWhiteSpace(outputBox.Text))
-                        outputBox.Text = Path.Combine(d.SelectedPath, "_ASMR_processed");
+                    ApplySelectedInput(d.SelectedPath,true);
                 }
             }
         }
@@ -312,16 +1486,45 @@ namespace ASMRAutoTrimmer
             Process.Start("explorer.exe", "\"" + p + "\"");
         }
 
+        // Process stdout/stderr can arrive in a burst. Preserve every line in
+        // FIFO order, but perform only one native AppendText/scroll per bounded
+        // batch and post at most one continuation to the UI message queue.
         void Append(string line)
         {
-            if (InvokeRequired)
+            if(IsDisposed||Disposing)return;
+            bool post=false;
+            lock(logLock)
             {
-                BeginInvoke(new Action<string>(Append), line);
-                return;
+                logQueue.Enqueue(line??"");
+                if(!logFlushPosted){logFlushPosted=true;post=true;}
             }
-            logBox.AppendText(line + Environment.NewLine);
-            logBox.SelectionStart = logBox.TextLength;
-            logBox.ScrollToCaret();
+            if(!post)return;
+            if(InvokeRequired)PostLogFlush();else FlushLogQueue();
+        }
+        void PostLogFlush()
+        {
+            try{BeginInvoke(new Action(FlushLogQueue));}
+            catch(InvalidOperationException){lock(logLock)logFlushPosted=false;}
+        }
+        void FlushLogQueue()
+        {
+            if(IsDisposed||Disposing)return;
+            var chunk=new StringBuilder();bool more;
+            lock(logLock)
+            {
+                int lines=0;
+                while(logQueue.Count>0&&lines<128&&(chunk.Length<65536||lines==0))
+                {chunk.AppendLine(logQueue.Dequeue());lines++;}
+                more=logQueue.Count>0;
+                if(!more)logFlushPosted=false;
+            }
+            if(chunk.Length>0)
+            {
+                logBox.AppendText(chunk.ToString());
+                logBox.SelectionStart=logBox.TextLength;
+                logBox.ScrollToCaret();
+            }
+            if(more)PostLogFlush();
         }
 
         void SetStatus(string message)
@@ -332,6 +1535,7 @@ namespace ASMRAutoTrimmer
                 return;
             }
             status.Text = "状态：" + message;
+            Mark(status,PaintRole.TextInk);
         }
 
         void SetInstallUi(bool running, bool paused)
@@ -348,6 +1552,10 @@ namespace ASMRAutoTrimmer
             installButton.Text = paused ? "继续安装" : "安装 / 接入环境";
             pauseButton.Enabled = running;
             cancelButton.Enabled = running;
+            checkButton.Visible = !running;
+            installButton.Visible = !running;
+            pauseButton.Visible = running;
+            cancelButton.Visible = running;
         }
 
         Dictionary<string, string> ReadProfileValues()
@@ -660,6 +1868,7 @@ namespace ASMRAutoTrimmer
                 return;
             }
             gpuCheck.Checked = ok;
+            gpuCheck.Text = ok ? "NVIDIA CUDA 可用" : "NVIDIA CUDA 未检测到";
         }
 
         bool IsEnvironmentReady()
@@ -788,7 +1997,7 @@ namespace ASMRAutoTrimmer
             {
                 var reuse = LoadReusableProfile(true, false);
                 var msg = reuse != null
-                    ? "已发现完整兼容的现有环境，但 v0.7.6 runtime 尚未接入。\n\n请点击“安装 / 接入环境”。这只会更新小型 runtime adapter，不会重复下载大模型。"
+                    ? "已发现完整兼容的现有环境，但 v0.7.7 runtime 尚未接入。\n\n请点击“安装 / 接入环境”。这只会更新小型 runtime adapter，不会重复下载大模型。"
                     : "运行环境尚未准备完整。\n\n“检查环境”不会下载；请点击“安装 / 接入环境”完成缺失项。";
                 MessageBox.Show(this, msg, "ASMR Auto Trimmer");
                 return;
@@ -801,12 +2010,16 @@ namespace ASMRAutoTrimmer
             checkButton.Enabled = false;
             installButton.Enabled = false;
             runButton.Enabled = false;
+            runButton.Text = "处理中…";runButton.AccessibleName=runButton.Text;
+            BeginJobPresentation();
             SetStatus("处理中...");
             Task.Factory.StartNew(delegate
             {
+                bool completed=false;
                 try
                 {
                     RunEngine(args, output, mode, format, outputLayout);
+                    completed=true;
                     Append("[done] 全部完成。");
                     SetStatus("就绪");
                 }
@@ -823,8 +2036,10 @@ namespace ASMRAutoTrimmer
                 {
                     BeginInvoke(new Action(delegate
                     {
+                        EndJobPresentation(completed);
                         checkButton.Enabled = true;
                         installButton.Enabled = true;
+                        runButton.Text = "开始处理";runButton.AccessibleName=runButton.Text;
                         runButton.Enabled = true;
                     }));
                 }

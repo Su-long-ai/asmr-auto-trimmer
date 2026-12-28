@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Reflection;
 using System.Windows.Forms;
 using System.Drawing;
@@ -6,6 +6,8 @@ using ASMRAutoTrimmer;
 
 public static class LauncherPreciseContract
 {
+    sealed class QuietForm:MainForm { protected override bool ShowWithoutActivation { get { return true; } } }
+
     static T Field<T>(MainForm f,string n) where T:Control
     {
         return (T)typeof(MainForm).GetField(n,BindingFlags.NonPublic|BindingFlags.Instance).GetValue(f);
@@ -20,7 +22,7 @@ public static class LauncherPreciseContract
     public static void Main()
     {
         Application.EnableVisualStyles();
-        using (var f=new MainForm())
+        using (var f=new QuietForm())
         {
             var check=Field<CheckBox>(f,"nextgenPreciseCheck");
             var mode=Field<ComboBox>(f,"processingModeBox");
@@ -47,7 +49,19 @@ public static class LauncherPreciseContract
             }
             mode.SelectedIndex=0;
             Check(check.Enabled&&!check.Checked&&!Args(f).Contains("--nextgen-precise"),"return to NextGen must require explicit opt-in");
-            Check(check.Left>=format.Right && check.Right<=f.ClientSize.Width,"Precise UI control overlaps or is clipped");
+            // The redesigned layout places Precise on its own row, rather than to the right
+            // of the format selector. Test actual client-space bounds, including nested parents.
+            // Give WinForms the real window handles/layout without showing a window on the desktop.
+            f.ShowInTaskbar=false; f.StartPosition=FormStartPosition.Manual; f.Location=new Point(-12000,-12000);
+            f.Show(); f.Location=new Point(-12000,-12000); f.PerformLayout(); Application.DoEvents();
+            var whole = f.RectangleToScreen(f.ClientRectangle);
+            var preciseRect = check.Parent.RectangleToScreen(check.Bounds);
+            Check(whole.Contains(preciseRect), "Precise UI control is clipped");
+            foreach (Control peer in new Control[]{mode, format, layout})
+            {
+                var overlap = Rectangle.Intersect(preciseRect, peer.Parent.RectangleToScreen(peer.Bounds));
+                Check(overlap.Width == 0 || overlap.Height == 0, "Precise UI control overlaps a peer");
+            }
             Console.WriteLine("LAUNCHER_PRECISE_CONTRACT_PASS");
         }
     }

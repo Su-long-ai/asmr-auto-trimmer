@@ -1,3 +1,11 @@
+# v0.7.7 — NextGen Studio
+
+- Redesigned resizable launcher: monochrome dark/light themes, native input and output configuration, live task summary and actual task elapsed time, source drag-and-drop, and preserved environment/install controls.
+- Native high-DPI drawing at the system scaling level; no bitmap stretching at 125% on the validated local display.
+- Responsive per-control hover/press animations and efficient layout, menu drawing and batched activity logs. Native dropdown panels now match the active theme; one committed selection marker and separate hover highlight avoid stale paint artifacts.
+- Existing v0.7.6 and legacy v0.7.0 runtime installations can be reused in place; verified versioned adapters remain required. Existing compatible Python/model data are not bundled or overwritten by the adapter archive.
+- Audio trimming behavior, preference models, NextGen defaults, optional Precise safeguards and output PCM are unchanged.
+
 # v0.7.6 — NextGen Precise and reliability
 
 - The default NextGen preference heads, thresholds and KEEP optimization objective are unchanged.

@@ -1,9 +1,11 @@
-param([string]$Version = "0.7.6")
+﻿param([string]$Version = "0.7.7")
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Dist = Join-Path $Root "dist"
 $Runtime = Join-Path $Root "runtime"
 $Launcher = Join-Path $Root "launcher\Program.cs"
+$LauncherManifest = Join-Path $Root "launcher\app.manifest"
+if (-not (Test-Path -LiteralPath $LauncherManifest)) { throw "Launcher manifest not found." }
 if ((Get-Content -LiteralPath (Join-Path $Runtime "VERSION") -Raw).Trim() -ne $Version) { throw "Runtime VERSION and requested launcher version must match." }
 if (-not (Select-String -LiteralPath $Launcher -SimpleMatch ('const string AppVersion = "' + $Version + '";') -Quiet)) { throw "Launcher version mismatch." }
 if ((Test-Path -LiteralPath $Dist) -and @(Get-ChildItem -LiteralPath $Dist -Force).Count -ne 0) { throw "dist is not empty. Preserve or move the previous artifacts before rebuilding." }
@@ -41,7 +43,7 @@ try {
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,[string]$files[$name],[string]$name,[IO.Compression.CompressionLevel]::Optimal) | Out-Null
     }
 } finally { $archive.Dispose() }
-& $csc /nologo /target:winexe /optimize+ /platform:anycpu /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll "/resource:$Index,ASMRRuntimeIdentity" /out:$Exe $Launcher
+& $csc /nologo /target:winexe /optimize+ /platform:anycpu /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll "/win32manifest:$LauncherManifest" "/resource:$Index,ASMRRuntimeIdentity" /out:$Exe $Launcher
 if ($LASTEXITCODE -ne 0) { throw "Launcher compilation failed." }
 $exeHash = (Get-FileHash -LiteralPath $Exe -Algorithm SHA256).Hash.ToLowerInvariant()
 $zipHash = (Get-FileHash -LiteralPath $RuntimeZip -Algorithm SHA256).Hash.ToLowerInvariant()

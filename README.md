@@ -1,6 +1,12 @@
-# ASMR Auto Trimmer v0.7.6 — NextGen Precise
+# ASMR Auto Trimmer v0.7.7 — NextGen Studio
 
-This release also bounds selector memory, defers heavy imports on warm cache paths, improves source-clock handling, and excludes prior outputs from recursive rescans. The installable launcher checks the complete embedded runtime identity before use. The normal installer and reusable-environment path are retained.
+v0.7.7 is a launcher-only usability update. The default NextGen and optional Precise decision logic remain identical to v0.7.6. The resizable workspace has matching light/dark appearance, native high-DPI rendering, coherent dropdown menus, drag-and-drop source selection, an actual task clock, and efficient hover/press animations. Existing installation and local environment reuse remain available.
+
+![Studio workspace (dark)](docs/screenshots/workspace-dark.png)
+
+[Light appearance](docs/screenshots/workspace-light.png)
+
+The previous v0.7.6 release also bounds selector memory, defers heavy imports on warm cache paths, improves source-clock handling, and excludes prior outputs from recursive rescans. The installable launcher checks the complete embedded runtime identity before use. The normal installer and reusable-environment path are retained.
 
 v0.7.6 keeps the v0.7.5 default NextGen decision policy unchanged and adds an explicit NextGen 精确强化 option. Precise mode may apply only guarded FULL_DELETE actions that survive the frozen good-island rescue ensemble; PARTIAL remains shadow-only. The optional ATST checkpoint is never downloaded by normal setup, and missing assets safely fall back to the original NextGen KEEP plan.
 
@@ -68,4 +74,4 @@ Source files are never overwritten. Album-only deletion of individual products s
 
 ## Environment and packaging
 
-The EXE remains a small Windows bootstrapper. It downloads the matching `runtime-v0.7.6.zip` and reuses an already validated CUDA/Python/model environment when available. Large third-party model weights are not bundled in the release.
+The EXE remains a small Windows bootstrapper. It downloads the matching `runtime-v0.7.7.zip` and reuses an already validated CUDA/Python/model environment when available. Large third-party model weights are not bundled in the release.

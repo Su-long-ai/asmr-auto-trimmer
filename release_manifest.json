@@ -1,10 +1,10 @@
 {
   "schema": "asmr_auto_trimmer_release_manifest_v2",
-  "release_line": "NextGen Continuous Good Segments + Precise Guard",
+  "release_line": "NextGen Continuous Good Segments + Precise Guard + Studio UI",
   "default_mode": "nextgen",
   "bootstrap": {
-    "runtime_release_url": "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.6/runtime-v0.7.6.zip",
-    "managed_runtime_root": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/0.7.6 (legacy 0.7.0 root reused in-place when present)",
+    "runtime_release_url": "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.7/runtime-v0.7.7.zip",
+    "managed_runtime_root": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/0.7.7 (existing 0.7.0 or 0.7.6 runtime root reused in-place when applicable)",
     "reuse_profile": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/reuse-profile.env",
     "external_asset_env": [
       "ASMR_PYTHON",
@@ -100,7 +100,7 @@
   },
   "nextgen_precise": {
     "default_enabled": false,
-    "gui_label": "NextGen 精确强化（更慢）",
+    "gui_label": "精确增强",
     "cli_flag": "--nextgen-precise",
     "authority": "GUARDED_FULL_DELETE_ONLY",
     "partial_actions": "SHADOW_ONLY",
@@ -119,9 +119,9 @@
     "inference_ensemble_sha256": "8ef6ed659056f273baf2186c8d9a1323a2b4680278b951d011602705194146ba",
     "inference_only_metadata": true
   },
-  "version": "0.7.6",
-  "display_name": "ASMR Auto Trimmer v0.7.6 (NextGen Precise)",
-  "base_git_commit": "6f3c514216989ed0df08721006d49bc5a58928df",
+  "version": "0.7.7",
+  "display_name": "ASMR Auto Trimmer v0.7.7 (NextGen Studio)",
+  "base_git_commit": "cbf1641bddb2b9cef0a52aa89fd606d5589dc8f6",
   "privacy": {
     "user_audio_shipped": false,
     "human_verdicts_shipped": false,
@@ -131,10 +131,10 @@
     "research_data_added": false
   },
   "validation": {
-    "scope": "Default NextGen decision policy retained; engineering and optional Precise release verification recorded separately. No population accuracy claim is made from targeted tests."
+    "scope": "Launcher-only visual, native DPI, performance and selection-state update; frozen v0.7.6 audio policies and learned assets unchanged. Release verification in RELEASE_VALIDATION.md."
   },
   "candidate_status": "PRODUCTION",
-  "created_at_utc": "2026-12-28T09:57:07.084372+00:00",
+  "created_at_utc": "2026-12-28T15:34:50.954882+00:00",
   "artifacts": {
     "runtime/.gitignore": {
       "sha256": "06aa0f19be1c39b35bc3f4ab2e4446232197aa12fd103620e822cc4ea55d00d6",
@@ -145,15 +145,15 @@
       "bytes": 1088
     },
     "runtime/README.md": {
-      "sha256": "e392e21bf364e6316d41d30d438090b845e1201dfe9076e7be9560b863337b47",
-      "bytes": 1945
+      "sha256": "bff2d19a793c03b42414625b753964c614ddd6adb4528754bec0c91c613722c4",
+      "bytes": 2078
     },
     "runtime/THIRD_PARTY.md": {
       "sha256": "d5b113f5594e824e8222a50592997d984ffe680bac362ff781ba4f447420c02f",
       "bytes": 2340
     },
     "runtime/VERSION": {
-      "sha256": "66c44072d28ff3172a120bada945bbb874055e04563ba9f48a24eef71199bef0",
+      "sha256": "ceb9b4994fa6cfde00b86acbb7b713d1901dd83bb0863bed7acc76883025db67",
       "bytes": 7
     },
     "runtime/absolute_quiet_shadow.py": {
@@ -221,7 +221,7 @@
       "bytes": 11997
     },
     "runtime/engine.py": {
-      "sha256": "986b8b9f0c3c8552ecb5038b6a30f9ee7e9a34faf61e5a239458681286e941b5",
+      "sha256": "98e8abef503222d918580d232c9d6038ecb27c811a9e5bffd7b16eb5eb8df295",
       "bytes": 10356
     },
     "runtime/fresh_preference_ranker_final_v7.joblib": {
@@ -337,7 +337,7 @@
       "bytes": 15016
     },
     "runtime/setup.ps1": {
-      "sha256": "69b1dec33fffaf761f82b3ef41e40a83739da06c1549eb67db6fcb342b322b14",
+      "sha256": "5d6bf5fb9b4bb60fe4355951bdb88a98873e6b733b352d079dc4d027eb258fa2",
       "bytes": 9565
     },
     "runtime/stereo_pair_preference_head_v4_textonly.joblib": {
