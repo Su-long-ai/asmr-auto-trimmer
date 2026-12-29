@@ -3004,7 +3004,7 @@ def _is_generated_folder_input(path:Path,scan_root:Path):
     except ValueError:
         return False
     for part in rel.parts[:-1]:
-        if part.casefold()=="_asmr_processed":
+        if part.casefold() in ("_asmr_processed","_asmr_selected"):
             return True
         if any(part.casefold().startswith(prefix.casefold()) for prefix in GENERATED_INPUT_DIR_PREFIXES):
             return True
@@ -3065,15 +3065,16 @@ def output_dir_for(src: Path, root: Path):
         return root/"_ASMR_processed"/rel
     return src.parent/"_ASMR_processed"
 
-def _freeze_first_seen_inputs(pairs,mode="standard"):
+def _freeze_first_seen_inputs(pairs,mode="standard",outdir_for=None):
     """Snapshot never-before-reported sources before any processing begins."""
+    outdir_for=outdir_for or output_dir_for
     mode=str(mode).strip().lower()
     first_seen=set()
     frozen={}
     for src,root in pairs:
         src=Path(src).resolve()
         root=Path(root)
-        out=output_dir_for(src,root)
+        out=outdir_for(src,root)
         if mode=="standard":
             artifact=src.stem
         elif mode=="aggressive":
@@ -3250,12 +3251,20 @@ def apply_short_gap_sed_confirmation(pairs, clap_targets, clap_gaps, log=print):
 def batch(
     paths, log=print, mode="standard", output_format="flac",
     nextgen_precise=False,
+    explicit_output_dirs=None, summary_directory=None,
 ):
     log=make_unicode_safe_log(log)
     mode=str(mode).strip().lower()
     if mode not in ("standard","aggressive","nextgen"):
         raise ValueError(f"未知处理模式: {mode}")
     pairs=collect_inputs(paths)
+    # Optional routing is supplied only by explicit multi-file selection.
+    # Normal single-file and recursive folder behavior remain unchanged.
+    def destination(src,root):
+        key=str(Path(src).resolve()).casefold()
+        if explicit_output_dirs and key in explicit_output_dirs:
+            return Path(explicit_output_dirs[key])
+        return output_dir_for(src,root)
     if not pairs:
         raise RuntimeError("没有找到支持的音频文件")
 
@@ -3327,7 +3336,7 @@ def batch(
         def render_one(src,root,current_plan):
             if current_plan.get("error") is not None:
                 raise current_plan["error"]
-            out_dir=output_dir_for(src,root)
+            out_dir=destination(src,root)
             return run_nextgen_product(
                 src,out_dir,output_format=fmt,xfade_s=.08,plan_only=False,
                 precomputed_plan=current_plan.get("plan"),
@@ -3394,7 +3403,7 @@ def batch(
             # output/report targets may publish independently.
             try:
                 target_keys=[
-                    os.path.normcase(str((output_dir_for(src,root)/
+                    os.path.normcase(str((destination(src,root)/
                         f"{src.stem}_nextgen_report.json").resolve()))
                     for src,root in pairs
                 ]
@@ -3436,7 +3445,7 @@ def batch(
                             else plan_one(pairs[idx+1][0])
                         )
 
-        base=output_dir_for(pairs[0][0],pairs[0][1])
+        base=Path(summary_directory) if summary_directory is not None else destination(pairs[0][0],pairs[0][1])
         base.mkdir(parents=True,exist_ok=True)
         summary=base/"batch_summary_nextgen.csv"
         existing_rows=[]
@@ -3457,7 +3466,7 @@ def batch(
     # explicitly with ASMR_ENABLE_BLIND_VALIDATION=1.
     _blind_enabled=os.environ.get("ASMR_ENABLE_BLIND_VALIDATION","").strip()=="1"
     if _blind_enabled:
-        first_seen_sources,first_seen_frozen=_freeze_first_seen_inputs(pairs,mode)
+        first_seen_sources,first_seen_frozen=_freeze_first_seen_inputs(pairs,mode,destination)
     else:
         first_seen_sources,first_seen_frozen=set(),{}
 
@@ -3608,7 +3617,7 @@ def batch(
     for i,(src,root) in enumerate(pairs,1):
         log(f"[{i}/{len(pairs)}] {src}")
         try:
-            out_dir=output_dir_for(src,root)
+            out_dir=destination(src,root)
             out_dir.mkdir(parents=True,exist_ok=True)
             artifact_base=src.stem if mode=="standard" else f"{src.stem}_aggressive"
 
@@ -4941,7 +4950,7 @@ def batch(
                             encoding="utf-8",
                         )
     # Put summary in the first batch output folder (never beside the sources).
-    base=output_dir_for(pairs[0][0],pairs[0][1])
+    base=Path(summary_directory) if summary_directory is not None else destination(pairs[0][0],pairs[0][1])
     base.mkdir(parents=True,exist_ok=True)
     summary=base/("batch_summary_aggressive.csv" if mode=="aggressive" else "batch_summary.csv")
     existing_rows=[]

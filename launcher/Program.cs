@@ -71,6 +71,10 @@ namespace ASMRAutoTrimmer
         readonly string ReuseProfilePath;
 
         readonly TextBox inputBox = new TextBox();
+        string[] pickedInputs;
+        bool applyingInputSelection;
+        string autoOutputPath="";
+        string jobSourceDetails="";
         readonly TextBox outputBox = new TextBox();
         readonly TextBox logBox = new LogTextBox();
         readonly ComboBox outputModeBox = new WorkspaceComboBox();
@@ -137,16 +141,24 @@ namespace ASMRAutoTrimmer
         public MainForm()
         {
             frameScheduler=new FrameScheduler(this);
+#if LOCAL_PREVIEW
+            AppBase=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"local-multi-preview-data");
+            ReuseProfilePath=Path.Combine(AppBase,"reuse-profile.env");
+            RuntimeRoot=Path.Combine(AppBase,"runtime");
+#else
             AppBase = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "ASMR-Auto-Trimmer"
             );
             ReuseProfilePath = Path.Combine(AppBase, "reuse-profile.env");
-
             RuntimeRoot = SelectRuntimeRoot(AppBase);
+#endif
 
             DarkTheme=!SystemInformation.HighContrast;
             Text = "ASMR Auto Trimmer v" + AppVersion;
+#if LOCAL_PREVIEW
+            Text+=" · 多选预览";
+#endif
             StartPosition = FormStartPosition.CenterScreen;
             AutoScaleMode = AutoScaleMode.None;
             Font = new Font("Microsoft YaHei UI", 9F);
@@ -1244,13 +1256,13 @@ namespace ASMRAutoTrimmer
         {
             if(jobHeading==null)return;
             bool draft=jobPhase==JobPhase.Draft;
-            string source=draft?inputBox.Text.Trim():jobInput;
+            string source=draft?InputDetails(CurrentInputPaths()):jobSourceDetails;
             string destination=draft?outputBox.Text.Trim():jobOutput;
             string options=draft?CurrentJobOptions():jobOptions;
             jobHeading.Text=jobPhase==JobPhase.Completed||jobPhase==JobPhase.Failed?"上次任务":"当前任务";
             jobStateLabel.Text=jobPhase==JobPhase.Running?"正在处理":jobPhase==JobPhase.Completed?"处理结束":jobPhase==JobPhase.Failed?"处理失败":"尚未开始";
             Mark(jobStateLabel,draft?PaintRole.TextMuted:PaintRole.TextInk);
-            jobNameLabel.Text=ShortSource(source);
+            jobNameLabel.Text=draft?InputTitle(CurrentInputPaths()):jobInput;
             jobOptionsLabel.Text=options;
             jobDestinationLabel.Text=String.IsNullOrWhiteSpace(destination)?"保存位置尚未设置":"保存至  "+destination;
             if(uiToolTip!=null)
@@ -1263,7 +1275,8 @@ namespace ASMRAutoTrimmer
         }
         void BeginJobPresentation()
         {
-            jobInput=inputBox.Text.Trim();jobOutput=outputBox.Text.Trim();jobOptions=CurrentJobOptions();
+            var paths=CurrentInputPaths();
+            jobInput=InputTitle(paths);jobSourceDetails=InputDetails(paths);jobOutput=outputBox.Text.Trim();jobOptions=CurrentJobOptions();
             jobPhase=JobPhase.Running;jobClock.Restart();jobTimer.Start();RefreshJobPresentation();
         }
         void EndJobPresentation(bool completed)
@@ -1271,37 +1284,96 @@ namespace ASMRAutoTrimmer
             if(jobPhase!=JobPhase.Running)return;
             jobTimer.Stop();jobClock.Stop();jobPhase=completed?JobPhase.Completed:JobPhase.Failed;RefreshJobPresentation();
         }
-        static string DroppedInput(IDataObject data)
+        static readonly HashSet<string> SupportedAudioPaths=new HashSet<string>(new[]{".wav",".flac",".mp3",".m4a",".aac",".ogg",".opus",".wma"},StringComparer.OrdinalIgnoreCase);
+        static string[] NormalizeInputSelection(IEnumerable<string> raw)
+        {
+            if(raw==null)return null;
+            var result=new List<string>();var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                foreach(string path in raw)
+                {
+                    if(String.IsNullOrWhiteSpace(path)||path.IndexOfAny(new[]{'\r','\n'})>=0)return null;
+                    string full=Path.GetFullPath(path);
+                    if(!Directory.Exists(full)&&(!File.Exists(full)||!SupportedAudioPaths.Contains(Path.GetExtension(full))))return null;
+                    if(seen.Add(full))result.Add(full);
+                }
+            }
+            catch(ArgumentException){return null;}
+            catch(IOException){return null;}
+            catch(NotSupportedException){return null;}
+            if(result.Count==0)return null;
+            if(result.Count>1)foreach(var path in result)if(Directory.Exists(path))return null;
+            return result.ToArray();
+        }
+        string[] CurrentInputPaths()
+        {
+            if(pickedInputs!=null)return (string[])pickedInputs.Clone();
+            string text=inputBox.Text.Trim();
+            return String.IsNullOrWhiteSpace(text)?new string[0]:new[]{text};
+        }
+        static string InputTitle(string[] paths)
+        {
+            if(paths==null||paths.Length==0)return "尚未选择音频";
+            if(paths.Length==1)return ShortSource(paths[0]);
+            return paths.Length+" 条音频";
+        }
+        static string InputDetails(string[] paths)
+        {
+            if(paths==null||paths.Length==0)return "";
+            if(paths.Length==1)return paths[0];
+            var text=new StringBuilder();
+            int shown=Math.Min(12,paths.Length);
+            for(int i=0;i<shown;i++){if(i>0)text.AppendLine();text.Append(paths[i]);}
+            if(shown<paths.Length)text.AppendLine().Append("另有 "+(paths.Length-shown)+" 条");
+            return text.ToString();
+        }
+        static string[] DroppedInputs(IDataObject data)
         {
             if(data==null||!data.GetDataPresent(DataFormats.FileDrop))return null;
-            var paths=data.GetData(DataFormats.FileDrop) as string[];
-            if(paths==null||paths.Length!=1)return null;
-            string path=paths[0];
-            if(Directory.Exists(path))return path;
-            if(!File.Exists(path))return null;
-            string extension=Path.GetExtension(path).ToLowerInvariant();
-            foreach(string supported in new[]{".wav",".flac",".mp3",".m4a",".aac",".ogg",".opus",".wma",".alac"})
-                if(extension==supported)return path;
-            return null;
+            return NormalizeInputSelection(data.GetData(DataFormats.FileDrop) as string[]);
         }
-        void ApplySelectedInput(string path,bool directory)
+        bool ApplySelectedInputs(IEnumerable<string> paths)
         {
-            inputBox.Text=path;
-            if(String.IsNullOrWhiteSpace(outputBox.Text))
-                outputBox.Text=Path.Combine(directory?path:Path.GetDirectoryName(path),"_ASMR_processed");
+            var input=NormalizeInputSelection(paths);if(input==null)return false;
+            bool updateDefault=String.IsNullOrWhiteSpace(outputBox.Text)||String.Equals(outputBox.Text.Trim(),autoOutputPath,StringComparison.OrdinalIgnoreCase);
+            pickedInputs=input;
+            applyingInputSelection=true;
+            try {inputBox.Text=input.Length==1?input[0]:("已选择 "+input.Length+" 条音频 · "+Path.GetFileName(input[0])+" 等");}
+            finally{applyingInputSelection=false;}
+            if(updateDefault)
+            {
+                var parent=Directory.Exists(input[0])?input[0]:Path.GetDirectoryName(input[0]);
+                autoOutputPath=Path.Combine(parent,"_ASMR_processed");
+                outputBox.Text=autoOutputPath;
+            }
+            if(uiToolTip!=null)uiToolTip.SetToolTip(inputBox,InputDetails(input));
+            RefreshJobPresentation();
+            return true;
         }
-        void BindInputDrop(Control target,FieldFrame frame)
+        void SetDropHover(FieldFrame frame,bool value)
+        {
+            if(frame.DropHover==value)return;frame.DropHover=value;frame.Invalidate();
+        }
+        void BindInputDropTree(Control target,FieldFrame frame)
         {
             target.AllowDrop=true;
             target.DragEnter+=delegate(object sender,DragEventArgs e){
-                bool accepted=DroppedInput(e.Data)!=null;
-                e.Effect=accepted?DragDropEffects.Copy:DragDropEffects.None;frame.DropHover=accepted;frame.Invalidate();
+                bool accepted=(e.AllowedEffect&DragDropEffects.Copy)!=0&&DroppedInputs(e.Data)!=null;
+                e.Effect=accepted?DragDropEffects.Copy:DragDropEffects.None;SetDropHover(frame,accepted);
             };
-            target.DragLeave+=delegate{frame.DropHover=false;frame.Invalidate();};
+            target.DragOver+=delegate(object sender,DragEventArgs e){
+                // DragEnter validated the file list; no repeated disk checks for
+                // every mouse move. Native OLE re-enters when the target changes.
+                e.Effect=frame.DropHover&&(e.AllowedEffect&DragDropEffects.Copy)!=0?DragDropEffects.Copy:DragDropEffects.None;
+            };
+            target.DragLeave+=delegate{SetDropHover(frame,false);};
             target.DragDrop+=delegate(object sender,DragEventArgs e){
-                frame.DropHover=false;frame.Invalidate();var path=DroppedInput(e.Data);
-                if(path!=null)ApplySelectedInput(path,Directory.Exists(path));
+                SetDropHover(frame,false);var paths=DroppedInputs(e.Data);
+                if(paths!=null&&(e.AllowedEffect&DragDropEffects.Copy)!=0){ApplySelectedInputs(paths);e.Effect=DragDropEffects.Copy;}
+                else e.Effect=DragDropEffects.None;
             };
+            foreach(Control child in target.Controls)BindInputDropTree(child,frame);
         }
         void BuildModernLayout()
         {
@@ -1328,10 +1400,8 @@ namespace ASMRAutoTrimmer
             split.Panel1.Controls.Add(left);Mark(left,PaintRole.Inspector);
             left.Controls.Add(TextLabel("剪辑任务",13.5F,FontStyle.Bold,Ink),0,0);
             left.Controls.Add(TextLabel("源音频",9.5F,FontStyle.Regular,Muted),0,1);
-            var inf=StylePathBox(inputBox,"输入音频路径");SetPathCue(inputBox,"拖入音频或专辑，或选择文件");BindInputDrop(inf,inf);BindInputDrop(inputBox,inf);if(inf.CueControl!=null)BindInputDrop(inf.CueControl,inf);inf.Margin=Pad(0,2,0,3);left.Controls.Add(inf,0,2);
-            var picks=LayoutTable(2,1);picks.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));picks.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));left.Controls.Add(picks,0,3);
-            var fileBtn=new MotionButton();StyleButton(fileBtn,"选择音频",false,true);fileBtn.Margin=Pad(0,1,4,1);fileBtn.Click+=delegate{PickFile();};picks.Controls.Add(fileBtn,0,0);
-            var folderBtn=new MotionButton();StyleButton(folderBtn,"选择专辑",false,true);folderBtn.Margin=Pad(4,1,0,1);folderBtn.Click+=delegate{PickAlbum();};picks.Controls.Add(folderBtn,1,0);
+            var inf=StylePathBox(inputBox,"输入音频路径");SetPathCue(inputBox,"拖入窗口，或选择一条或多条音频");inf.Margin=Pad(0,2,0,3);left.Controls.Add(inf,0,2);
+            var fileBtn=new MotionButton();StyleButton(fileBtn,"选择音频",false,true);fileBtn.Margin=Pad(0,1,0,1);fileBtn.Click+=delegate{PickFile();};left.Controls.Add(fileBtn,0,3);
             left.Controls.Add(TextLabel("保存至",9.5F,FontStyle.Regular,Muted),0,4);
             var saveRow=LayoutTable(2,1);saveRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));saveRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,Px(88)));left.Controls.Add(saveRow,0,5);
             var outf=StylePathBox(outputBox,"输出目录");SetPathCue(outputBox,"选择保存目录");outf.Margin=Pad(0,3,4,3);saveRow.Controls.Add(outf,0,0);
@@ -1406,25 +1476,29 @@ namespace ASMRAutoTrimmer
             StyleButton(openButton,"打开输出",false,true);openButton.Margin=Pad(0,0,5,0);openButton.Click+=delegate{OpenOutput();};actions.Controls.Add(openButton,1,0);
             StyleButton(runButton,"开始处理",true);runButton.Margin=Pad(4,0,0,0);runButton.Click+=delegate{StartProcessing();};actions.Controls.Add(runButton,2,0);
 
-            var tip=new ToolTip();tip.SetToolTip(fileBtn,"选择单个音频文件");tip.SetToolTip(folderBtn,"递归处理专辑，自动排除已有成品");
+            var tip=new ToolTip();tip.SetToolTip(fileBtn,"任选一条或多条音频；也可直接拖入窗口，文件夹仍支持递归处理");
             tip.SetToolTip(checkButton,"只检查本机环境，不下载、不安装");tip.SetToolTip(installButton,"优先复用并验证；必要时下载安装缺失项");
             tip.SetToolTip(nextgenPreciseCheck,"默认关闭。已安装可选模型时增强局部判断，缺失模型时回退普通 NextGen");
             tip.SetToolTip(runButton,"使用当前模式及输出选项开始处理");tip.SetToolTip(themeButton,"仅切换本窗口外观，不改变处理设置");
             tip.SetToolTip(processingModeBox,"NextGen 为默认推荐模式");
-            inputBox.TextChanged+=delegate{tip.SetToolTip(inputBox,inputBox.Text);};
+            inputBox.TextChanged+=delegate{
+                if(!applyingInputSelection)pickedInputs=null;
+                tip.SetToolTip(inputBox,InputDetails(CurrentInputPaths()));
+            };
             outputBox.TextChanged+=delegate{tip.SetToolTip(outputBox,outputBox.Text);};
             uiToolTip=tip;
             tip.SetToolTip(jobTimeLabel,"本次实际处理耗时");
-            tip.SetToolTip(inf,"可拖入一个音频文件或一个专辑文件夹");
+            tip.SetToolTip(inf,"可将一条或多条音频拖入窗口任意位置；拖入单个文件夹仍可递归处理");
             jobTimer.Interval=250;jobTimer.Tick+=delegate{UpdateElapsed();};
             inputBox.TextChanged+=delegate{RefreshJobPresentation();};outputBox.TextChanged+=delegate{RefreshJobPresentation();};
             processingModeBox.SelectedIndexChanged+=delegate{RefreshJobPresentation();};outputModeBox.SelectedIndexChanged+=delegate{RefreshJobPresentation();};
             outputFormatBox.SelectedIndexChanged+=delegate{RefreshJobPresentation();};nextgenPreciseCheck.CheckedChanged+=delegate{RefreshJobPresentation();};
             RefreshJobPresentation();
-            inf.TabIndex=0;picks.TabIndex=1;fileBtn.TabIndex=0;folderBtn.TabIndex=1;saveRow.TabIndex=2;outf.TabIndex=0;outBtn.TabIndex=1;
+            inf.TabIndex=0;fileBtn.TabIndex=1;saveRow.TabIndex=2;outf.TabIndex=0;outBtn.TabIndex=1;
             config.TabIndex=3;mf.TabIndex=0;lf.TabIndex=1;ff.TabIndex=2;nextgenPreciseCheck.TabIndex=4;
             logBox.TabIndex=0;envButtons.TabIndex=1;slot1.TabIndex=0;slot2.TabIndex=1;checkButton.TabIndex=0;pauseButton.TabIndex=0;installButton.TabIndex=0;cancelButton.TabIndex=0;
             openButton.TabIndex=0;runButton.TabIndex=1;split.TabIndex=0;footer.TabIndex=1;
+            BindInputDropTree(this,inf);
         }
 
         ToolTip uiToolTip;
@@ -1441,27 +1515,24 @@ namespace ASMRAutoTrimmer
             nextgenPreciseCheck.Enabled = available;
         }
 
+        static OpenFileDialog CreateInputPicker()
+        {
+            return new OpenFileDialog{
+                Title="选择一条或多条音频",Multiselect=true,CheckFileExists=true,CheckPathExists=true,
+                Filter="Audio|*.wav;*.flac;*.mp3;*.m4a;*.aac;*.ogg;*.opus;*.wma"
+            };
+        }
         void PickFile()
         {
-            using (var d = new OpenFileDialog())
+            using(var d=CreateInputPicker())
             {
-                d.Filter = "Audio|*.wav;*.flac;*.mp3;*.m4a;*.aac;*.ogg;*.opus;*.wma;*.alac|All files|*.*";
-                if (d.ShowDialog(this) == DialogResult.OK)
+                var current=CurrentInputPaths();
+                if(current.Length>0)
                 {
-                    ApplySelectedInput(d.FileName,false);
+                    try{var dir=Directory.Exists(current[0])?current[0]:Path.GetDirectoryName(current[0]);if(Directory.Exists(dir))d.InitialDirectory=dir;}catch{}
                 }
-            }
-        }
-
-        void PickAlbum()
-        {
-            using (var d = new FolderBrowserDialog())
-            {
-                d.Description = "选择一个专辑/音频文件夹";
-                if (d.ShowDialog(this) == DialogResult.OK)
-                {
-                    ApplySelectedInput(d.SelectedPath,true);
-                }
+                if(d.ShowDialog(this)==DialogResult.OK&&!ApplySelectedInputs(d.FileNames))
+                    MessageBox.Show(this,"请选择有效的音频文件，不包含其他文件。","ASMR Auto Trimmer");
             }
         }
 
@@ -1983,9 +2054,10 @@ namespace ASMRAutoTrimmer
         void StartProcessing()
         {
             if (installRunning) return;
-            if (String.IsNullOrWhiteSpace(inputBox.Text) || (!File.Exists(inputBox.Text) && !Directory.Exists(inputBox.Text)))
+            var paths=NormalizeInputSelection(CurrentInputPaths());
+            if (paths==null)
             {
-                MessageBox.Show(this, "请先选择有效的音频文件或专辑文件夹。", "ASMR Auto Trimmer");
+                MessageBox.Show(this, "请先选择一条或多条有效音频，或拖入单个文件夹。", "ASMR Auto Trimmer");
                 return;
             }
             if (String.IsNullOrWhiteSpace(outputBox.Text))
@@ -2003,9 +2075,17 @@ namespace ASMRAutoTrimmer
                 return;
             }
 
-            string mode, format, outputLayout;
-            string args = CaptureEngineArguments(out mode, out format, out outputLayout);
-            string output = outputBox.Text.Trim();
+            string mode,format,outputLayout,args,listFile=null;
+            try
+            {
+                args=PrepareInputArguments(paths,out listFile,out mode,out format,out outputLayout);
+            }
+            catch(Exception ex)
+            {
+                if(listFile!=null)try{File.Delete(listFile);}catch{}
+                MessageBox.Show(this,ex.Message,"ASMR Auto Trimmer");return;
+            }
+            string output=outputBox.Text.Trim();
 
             checkButton.Enabled = false;
             installButton.Enabled = false;
@@ -2034,6 +2114,7 @@ namespace ASMRAutoTrimmer
                 }
                 finally
                 {
+                    if(listFile!=null)try{File.Delete(listFile);}catch{}
                     BeginInvoke(new Action(delegate
                     {
                         EndJobPresentation(completed);
@@ -2055,6 +2136,12 @@ namespace ASMRAutoTrimmer
         void EnsureRuntimeFiles()
         {
             if (RuntimeFilesCurrent()) return;
+#if LOCAL_PREVIEW
+            var localArchive=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"runtime-v"+AppVersion+".zip");
+            if(!File.Exists(localArchive))throw new Exception("预览版本地运行时压缩包缺失，请保留整个试用目录。");
+            Directory.CreateDirectory(RuntimeRoot);
+            ApplyVerifiedRuntimeArchive(localArchive,RuntimeRoot);
+#else
 
             Append("[bootstrap] 更新 runtime-v" + AppVersion + ".zip（约 4 MB，可断点续传）...");
             Directory.CreateDirectory(RuntimeRoot);
@@ -2068,6 +2155,7 @@ namespace ASMRAutoTrimmer
             if (!RuntimeFilesCurrent())
                 throw new Exception("Runtime 更新后版本或关键文件不正确。");
             Append("[bootstrap] runtime 已更新到 v" + AppVersion + "。");
+#endif
         }
 
         void DownloadFileResumable(string url, string finalPath)
@@ -2130,6 +2218,9 @@ namespace ASMRAutoTrimmer
 
         void RunSetup()
         {
+#if LOCAL_PREVIEW
+            throw new Exception("本地预览只复用已验证的现有 Python/模型，不联网安装。");
+#else
             var ps = Path.Combine(RuntimeRoot, "setup.ps1");
             var rc = RunProcess(
                 "powershell.exe",
@@ -2140,9 +2231,43 @@ namespace ASMRAutoTrimmer
             );
             CheckInterrupted();
             if (rc != 0) throw new Exception("运行环境安装失败，退出码 " + rc + "，请查看日志。");
+#endif
         }
 
+        static string QuoteArg(string value)
+        {
+            var result=new StringBuilder("\"");int slashes=0;
+            foreach(char c in value??"")
+            {
+                if(c=='\\'){slashes++;continue;}
+                if(c=='"'){result.Append('\\',2*slashes+1).Append('"');}
+                else{result.Append('\\',slashes).Append(c);}
+                slashes=0;
+            }
+            return result.Append('\\',2*slashes).Append('"').ToString();
+        }
         string CaptureEngineArguments(out string mode, out string format, out string outputLayout)
+        {
+            return CaptureEngineArgumentsFor(CurrentInputPaths(),null,out mode,out format,out outputLayout);
+        }
+        string PrepareInputArguments(string[] paths,out string listFile,out string mode,out string format,out string outputLayout)
+        {
+            listFile=null;
+            var args=CaptureEngineArgumentsFor(paths,null,out mode,out format,out outputLayout);
+            if(args.Length<=30000)return args;
+            // A unique, local UTF-8 manifest prevents CreateProcess length
+            // limits from silently truncating a large exact file selection.
+            listFile=Path.Combine(Path.GetTempPath(),"asmr-selection-"+Guid.NewGuid().ToString("N")+".txt");
+            try
+            {
+                using(var stream=new FileStream(listFile,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                using(var writer=new StreamWriter(stream,new UTF8Encoding(false)))
+                    foreach(string path in paths)writer.WriteLine(path);
+                return CaptureEngineArgumentsFor(paths,listFile,out mode,out format,out outputLayout);
+            }
+            catch {try{File.Delete(listFile);}catch{} throw;}
+        }
+        string CaptureEngineArgumentsFor(string[] paths,string inputList,out string mode,out string format,out string outputLayout)
         {
             var engine = Path.Combine(RuntimeRoot, "engine.py");
             outputLayout = "tracks";
@@ -2158,10 +2283,12 @@ namespace ASMRAutoTrimmer
             else if (outputFormatBox.SelectedIndex == 2) format = "m4a";
             else if (outputFormatBox.SelectedIndex == 3) format = "mp3";
 
-            string args = "\"" + engine + "\" --input \"" + inputBox.Text.Trim() +
-                "\" --output \"" + outputBox.Text.Trim() +
-                "\" --mode " + mode + " --format " + format +
-                " --output-layout " + outputLayout;
+            var command=new StringBuilder(QuoteArg(engine));
+            if(inputList!=null)command.Append(" --input-list ").Append(QuoteArg(inputList));
+            else foreach(var path in paths)command.Append(" --input ").Append(QuoteArg(path));
+            string args=command.Append(" --output ").Append(QuoteArg(outputBox.Text.Trim()))
+                .Append(" --mode ").Append(mode).Append(" --format ").Append(format)
+                .Append(" --output-layout ").Append(outputLayout).ToString();
             if (mode == "nextgen" && nextgenPreciseCheck.Checked) args += " --nextgen-precise";
             return args;
         }

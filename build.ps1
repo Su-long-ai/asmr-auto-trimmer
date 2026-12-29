@@ -1,4 +1,4 @@
-﻿param([string]$Version = "0.7.7")
+param([string]$Version = "0.7.7", [switch]$LocalPreview)
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Dist = Join-Path $Root "dist"
@@ -10,7 +10,10 @@ if ((Get-Content -LiteralPath (Join-Path $Runtime "VERSION") -Raw).Trim() -ne $V
 if (-not (Select-String -LiteralPath $Launcher -SimpleMatch ('const string AppVersion = "' + $Version + '";') -Quiet)) { throw "Launcher version mismatch." }
 if ((Test-Path -LiteralPath $Dist) -and @(Get-ChildItem -LiteralPath $Dist -Force).Count -ne 0) { throw "dist is not empty. Preserve or move the previous artifacts before rebuilding." }
 New-Item -ItemType Directory -Force -Path $Dist | Out-Null
-$Exe = Join-Path $Dist "ASMR-Auto-Trimmer-v$Version.exe"
+$exeName = if ($LocalPreview) { "ASMR-Auto-Trimmer-v$Version-multi-preview.exe" } else { "ASMR-Auto-Trimmer-v$Version.exe" }
+$Exe = Join-Path $Dist $exeName
+$defines = @()
+if ($LocalPreview) { $defines += "/define:LOCAL_PREVIEW" }
 $RuntimeZip = Join-Path $Dist "runtime-v$Version.zip"
 $Index = Join-Path $Dist "runtime.identity.tsv"
 $cscCandidates = @("$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe", "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe")
@@ -43,13 +46,13 @@ try {
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,[string]$files[$name],[string]$name,[IO.Compression.CompressionLevel]::Optimal) | Out-Null
     }
 } finally { $archive.Dispose() }
-& $csc /nologo /target:winexe /optimize+ /platform:anycpu /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll "/win32manifest:$LauncherManifest" "/resource:$Index,ASMRRuntimeIdentity" /out:$Exe $Launcher
+& $csc @defines /nologo /target:winexe /optimize+ /platform:anycpu /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll "/win32manifest:$LauncherManifest" "/resource:$Index,ASMRRuntimeIdentity" /out:$Exe $Launcher
 if ($LASTEXITCODE -ne 0) { throw "Launcher compilation failed." }
 $exeHash = (Get-FileHash -LiteralPath $Exe -Algorithm SHA256).Hash.ToLowerInvariant()
 $zipHash = (Get-FileHash -LiteralPath $RuntimeZip -Algorithm SHA256).Hash.ToLowerInvariant()
 @"
 ASMR Auto Trimmer v$Version
-ASMR-Auto-Trimmer-v$Version.exe  SHA256 $exeHash
+$exeName  SHA256 $exeHash
 runtime-v$Version.zip            SHA256 $zipHash
 "@ | Set-Content -Encoding UTF8 (Join-Path $Dist "SHA256SUMS.txt")
 Get-ChildItem $Dist | Select-Object Name,Length,LastWriteTime

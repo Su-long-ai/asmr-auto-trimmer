@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import os
 import re
@@ -141,10 +142,12 @@ def _concat_flac(inputs: list[Path], output: Path) -> dict:
             shutil.rmtree(temp_root,ignore_errors=True)
 
 
-def _collect_successful_tracks(inp: Path, out: Path, mode: str):
+def _collect_successful_tracks(inp, out: Path, mode: str):
     from asmr_batch_trim import collect_inputs
-    pairs=collect_inputs([str(inp)])
-    if inp.is_dir():
+    inputs=[inp] if isinstance(inp,Path) else list(inp)
+    pairs=collect_inputs([str(p) for p in inputs])
+    if len(inputs)==1 and inputs[0].is_dir():
+        inp=inputs[0]
         pairs=sorted(
             pairs,
             key=lambda item:_natural_key(
@@ -182,8 +185,9 @@ def _collect_successful_tracks(inp: Path, out: Path, mode: str):
     return tracks
 
 
-def _export_album(inp: Path, out: Path, mode: str, layout: str):
-    if not inp.is_dir():
+def _export_album(inp, out: Path, mode: str, layout: str):
+    inputs=[inp] if isinstance(inp,Path) else list(inp)
+    if not inputs or (len(inputs)==1 and not inputs[0].is_dir()):
         print("[album] single-file input: album merge is not applicable; keeping normal track output.",flush=True)
         return None
 
@@ -196,13 +200,24 @@ def _export_album(inp: Path, out: Path, mode: str, layout: str):
         "aggressive":"_aggressive_merged.flac",
         "nextgen":"_nextgen_merged.flac",
     }.get(mode,"_merged.flac")
-    album_path=out/f"{_safe_album_name(inp.name)}{suffix}"
+    if len(inputs)==1:
+        album_name=inputs[0].name
+        album_root=str(inputs[0])
+    else:
+        # A different explicit subset must not overwrite a previous merged
+        # selection. Preserve the supplied ordering and identify the subset.
+        parents={str(p.parent).casefold() for p in inputs}
+        label=inputs[0].parent.name if len(parents)==1 else "selected_tracks"
+        token=hashlib.sha256("\n".join(str(p).casefold() for p in inputs).encode("utf-8")).hexdigest()[:12]
+        album_name=f"{label[:40]}_selected_{token}"
+        album_root=str(inputs[0].parent) if len(parents)==1 else None
+    album_path=out/f"{_safe_album_name(album_name)}{suffix}"
     print(f"[album] merging {len(pairs)} successful track(s) -> {album_path.name}",flush=True)
     meta=_concat_flac([p for _src,p in pairs],album_path)
     meta.update({
         "schema":"asmr_album_merge_v1",
         "layout":layout,
-        "album_root":str(inp),
+        "album_root":album_root,
         "ordered_tracks":[
             {"source":str(src),"trimmed":str(product)}
             for src,product in pairs
@@ -233,9 +248,50 @@ def _export_album(inp: Path, out: Path, mode: str, layout: str):
     return album_path
 
 
+SUPPORTED_INPUT_SUFFIXES={".wav",".flac",".mp3",".m4a",".aac",".ogg",".opus",".wma"}
+
+def _validated_inputs(raw):
+    paths=[]
+    seen=set()
+    for entry in raw:
+        if not entry or not entry.strip():raise ValueError("empty selected input")
+        p=Path(entry).expanduser().resolve()
+        key=str(p).casefold() if os.name=="nt" else str(p)
+        if key in seen:continue
+        seen.add(key)
+        if not p.is_dir() and (not p.is_file() or p.suffix.lower() not in SUPPORTED_INPUT_SUFFIXES):
+            raise ValueError(f"unsupported or missing selected input: {p}")
+        paths.append(p)
+    if not paths:
+        raise ValueError("no input selected")
+    if len(paths)>1 and any(p.is_dir() for p in paths):
+        raise ValueError("select audio files, or exactly one source directory")
+    return paths
+
+
+def _explicit_output_routes(inputs,out):
+    """Keep normal filenames, but isolate equal-stem explicit selections."""
+    if len(inputs)<2:return {}
+    groups={}
+    for p in inputs:
+        groups.setdefault(p.stem.casefold(),[]).append(p)
+    routes={}
+    for colliding in groups.values():
+        if len(colliding)<2:continue
+        for p in colliding:
+            # Absolute identity gives a stable disjoint path across folders
+            # and extensions. Preserve the old product naming within it.
+            token=hashlib.sha256(str(p).casefold().encode("utf-8")).hexdigest()[:16]
+            sub=_safe_album_name(p.stem[:42])+"_"+p.suffix[1:].lower()+"_"+token
+            routes[str(p).casefold()]=out/"_ASMR_selected"/sub
+    return routes
+
+
 def main():
     ap=argparse.ArgumentParser(description="ASMR Auto Trimmer v0.7.7 Boundary Refiner adapter")
-    ap.add_argument("--input",required=True)
+    pick=ap.add_mutually_exclusive_group(required=True)
+    pick.add_argument("--input",action="append",help="one audio path; repeat for an exact selection")
+    pick.add_argument("--input-list",help="UTF-8 file containing one selected audio path per line")
     ap.add_argument("--output",required=True)
     ap.add_argument("--mode",choices=("standard","aggressive","nextgen"),default="nextgen")
     ap.add_argument("--format",choices=("flac","wav","m4a","mp3"),default="flac")
@@ -254,7 +310,11 @@ def main():
     if args.nextgen_precise and not precise:
         print("[precise] ignored outside NextGen mode.",flush=True)
 
-    inp=Path(args.input).expanduser().resolve()
+    try:
+        raw=args.input if args.input_list is None else Path(args.input_list).read_text(encoding="utf-8-sig").splitlines()
+        inputs=_validated_inputs(raw)
+    except (OSError,ValueError) as exc:
+        ap.error(str(exc))
     out=Path(args.output).expanduser().resolve()
     out.mkdir(parents=True,exist_ok=True)
 
@@ -266,9 +326,13 @@ def main():
     from asmr_batch_trim import batch
     def live_log(message):
         print(message,flush=True)
+    multi=len(inputs)>1
+    routing={}
+    if multi or inputs[0].is_dir():routing["summary_directory"]=out
+    if multi:routing["explicit_output_dirs"]=_explicit_output_routes(inputs,out)
     ok,rejected,failed=batch(
-        [str(inp)],log=live_log,mode=args.mode,output_format=args.format,
-        nextgen_precise=precise
+        [str(p) for p in inputs],log=live_log,mode=args.mode,output_format=args.format,
+        nextgen_precise=precise,**routing
     )
     print(f"[summary] ok={ok} rejected={rejected} failed={failed}",flush=True)
     if failed:
@@ -276,7 +340,7 @@ def main():
 
     if args.output_layout in ("album","both"):
         try:
-            _export_album(inp,out,args.mode,args.output_layout)
+            _export_album(inputs[0] if len(inputs)==1 else inputs,out,args.mode,args.output_layout)
         except Exception as exc:
             print(f"[album-error] {type(exc).__name__}: {exc}",flush=True)
             # Preserve individual products on merge failure.

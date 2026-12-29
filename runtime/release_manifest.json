@@ -16,7 +16,8 @@
       "ASMR_ATST_REPO",
       "ASMR_ATST_CHECKPOINT"
     ],
-    "runtime_identity": "embedded SHA-256 inventory and verified ZIP; preserves external/local environment reuse"
+    "runtime_identity": "embedded SHA-256 inventory and verified ZIP; preserves external/local environment reuse",
+    "local_preview_isolation": "LOCAL_PREVIEW build uses adjacent local-multi-preview-data and verified adjacent runtime ZIP; no installed runtime overwrite or remote downloads."
   },
   "runtime": {
     "python": "3.11.18",
@@ -120,8 +121,8 @@
     "inference_only_metadata": true
   },
   "version": "0.7.7",
-  "display_name": "ASMR Auto Trimmer v0.7.7 (NextGen Studio)",
-  "base_git_commit": "cbf1641bddb2b9cef0a52aa89fd606d5589dc8f6",
+  "display_name": "ASMR Auto Trimmer v0.7.7 multi-input preview",
+  "base_git_commit": "721da607f8ccd4806402061c594cc60eb0b23eea",
   "privacy": {
     "user_audio_shipped": false,
     "human_verdicts_shipped": false,
@@ -131,9 +132,10 @@
     "research_data_added": false
   },
   "validation": {
-    "scope": "Launcher-only visual, native DPI, performance and selection-state update; frozen v0.7.6 audio policies and learned assets unchanged. Release verification in RELEASE_VALIDATION.md."
+    "scope": "Launcher-only visual, native DPI, performance and selection-state update; frozen v0.7.6 audio policies and learned assets unchanged. Release verification in RELEASE_VALIDATION.md.",
+    "multi_input": "Native picker multiple explicit audio files; exact ordered input list; entire window drag-and-drop; collision-safe output paths. Local validation receipts retained separately."
   },
-  "candidate_status": "PRODUCTION",
+  "candidate_status": "RELEASE_CANDIDATE",
   "created_at_utc": "2026-12-28T15:34:50.954882+00:00",
   "artifacts": {
     "runtime/.gitignore": {
@@ -165,8 +167,8 @@
       "bytes": 581
     },
     "runtime/asmr_batch_trim.py": {
-      "sha256": "ef5c4ac1e318fc3abd10909431b0df08035c5bfeba2ff2fb87564748eb317266",
-      "bytes": 258496
+      "sha256": "8bce0cfaaaed731d2e716ea7b23fbac383923e1cc557668bb34ff113ac89a9cb",
+      "bytes": 253775
     },
     "runtime/asmr_post_audit.py": {
       "sha256": "9805772553e9ecd5c59033c7b3043a5a8045fa5a98a1528f61aede59d39597e9",
@@ -221,8 +223,8 @@
       "bytes": 11997
     },
     "runtime/engine.py": {
-      "sha256": "98e8abef503222d918580d232c9d6038ecb27c811a9e5bffd7b16eb5eb8df295",
-      "bytes": 10356
+      "sha256": "562b25d05da4674f82d29cf8c6541cab1f8f895d9cb32bb20e6d4f6c600c7531",
+      "bytes": 13141
     },
     "runtime/fresh_preference_ranker_final_v7.joblib": {
       "sha256": "f890f8b98d07c224458b86fc66db5d170ceab6d6ba6a497ad46e5c82c434b75d",
@@ -477,5 +479,5 @@
       "bytes": 11234
     }
   },
-  "promotion_status": "VERIFIED_RELEASE_GATE"
+  "promotion_status": "LOCAL_ONLY_NOT_RELEASED"
 }
