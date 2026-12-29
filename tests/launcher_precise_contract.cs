@@ -25,13 +25,13 @@ public static class LauncherPreciseContract
         using (var f=new QuietForm())
         {
             var check=Field<CheckBox>(f,"nextgenPreciseCheck");
-            var mode=Field<ComboBox>(f,"processingModeBox");
+            Check(typeof(MainForm).GetField("processingModeBox",BindingFlags.NonPublic|BindingFlags.Instance)==null,"legacy mode picker still exists");
             var format=Field<ComboBox>(f,"outputFormatBox");
             var layout=Field<ComboBox>(f,"outputModeBox");
             Field<TextBox>(f,"inputBox").Text=@"C:\test input\a.wav";
             Field<TextBox>(f,"outputBox").Text=@"C:\test output";
             f.PerformLayout();
-            Check(mode.SelectedIndex==0 && check.Enabled && !check.Checked,"initial GUI state");
+            Check(check.Enabled && !check.Checked && Args(f).Contains("--mode nextgen"),"initial fixed NextGen GUI state");
             Check(!Args(f).Contains("--nextgen-precise"),"default disabled");
             check.Checked=true;
             Check(Args(f).EndsWith(" --nextgen-precise"),"opt-in flag not passed");
@@ -39,16 +39,8 @@ public static class LauncherPreciseContract
             format.SelectedIndex=1;layout.SelectedIndex=2;
             Check(Args(f).Contains("--format wav --output-layout both --nextgen-precise"),"other controls");
             Check(snapshot.Contains("--format flac --output-layout tracks --nextgen-precise"),"snapshot not constant");
-            for(int i=1;i<3;i++)
-            {
-                mode.SelectedIndex=i;
-                Check(!check.Enabled&&!check.Checked,"non-NextGen reset+disabled");
-                check.Checked=true;
-                Check(!Args(f).Contains("--nextgen-precise"),"non-NextGen must mask even if programmatically set");
-                check.Checked=false;
-            }
-            mode.SelectedIndex=0;
-            Check(check.Enabled&&!check.Checked&&!Args(f).Contains("--nextgen-precise"),"return to NextGen must require explicit opt-in");
+            check.Checked=false;
+            Check(Args(f).Contains("--mode nextgen")&&!Args(f).Contains("--nextgen-precise"),"fixed NextGen mode and explicit Precise opt-in");
             // The redesigned layout places Precise on its own row, rather than to the right
             // of the format selector. Test actual client-space bounds, including nested parents.
             // Give WinForms the real window handles/layout without showing a window on the desktop.
@@ -57,7 +49,7 @@ public static class LauncherPreciseContract
             var whole = f.RectangleToScreen(f.ClientRectangle);
             var preciseRect = check.Parent.RectangleToScreen(check.Bounds);
             Check(whole.Contains(preciseRect), "Precise UI control is clipped");
-            foreach (Control peer in new Control[]{mode, format, layout})
+            foreach (Control peer in new Control[]{format, layout})
             {
                 var overlap = Rectangle.Intersect(preciseRect, peer.Parent.RectangleToScreen(peer.Bounds));
                 Check(overlap.Width == 0 || overlap.Height == 0, "Precise UI control overlaps a peer");

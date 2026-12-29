@@ -46,7 +46,7 @@ public static class DropdownVisual
             foreach(bool light in new[]{false,true})
             {
                 if(light)theme.PerformClick();
-                foreach(string name in args.Length>1&&args[1]=="all"?new[]{"processingModeBox","outputModeBox","outputFormatBox"}:new[]{"outputModeBox"})
+                foreach(string name in args.Length>1&&args[1]=="all"?new[]{"outputModeBox","outputFormatBox"}:new[]{"outputModeBox"})
                 {
                     combo=Field<ComboBox>(f,name);var before=combo.SelectedIndex;
                     Control face=null;foreach(Control child in combo.Parent.Controls)if(child.GetType().Name=="ComboChevron")face=child;

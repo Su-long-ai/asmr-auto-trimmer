@@ -56,7 +56,7 @@ public static class DropdownSelectionContract
         int phases=0,duplicateChecks=0,duplicateHighlights=0,wrongChecks=0,wrongHighlights=0;
         Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
         foreach(bool light in new[]{false,true})
-        foreach(string name in new[]{"processingModeBox","outputModeBox","outputFormatBox"})
+        foreach(string name in new[]{"outputModeBox","outputFormatBox"})
         for(int initial=0;initial<(name=="outputFormatBox"?4:3);initial++)
         {
             // One fresh form per initial value; the offscreen harness does not

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
@@ -14,16 +14,31 @@ public static class ReleaseIdentityContract
     [STAThread]
     public static void Main(string[] args)
     {
+        if(args[0]=="local-install"){
+            Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+            using(var f=new QuietForm()){
+                var handle=f.Handle;
+                string actual=(string)typeof(MainForm).GetField("RuntimeRoot",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(f);
+                Check(actual==args[1],"formal runtime path mismatch");
+                Check(!MainForm.RuntimePayloadMatches(actual),"target unexpectedly installed");
+                Call(f,"EnsureRuntimeFiles");Check(MainForm.RuntimePayloadMatches(actual),"local verified package identity mismatch");
+                var reuse=Call(f,"LoadReusableProfile",true,false);Check(reuse!=null,"profile cannot be reused");
+                try{Call(f,"RunVerifyWithProfile",reuse);}catch{Console.Error.WriteLine(Get<TextBox>(f,"logBox").Text);throw;}
+                Check((bool)Call(f,"IsEnvironmentReady"),"formal local runtime not ready");
+                Console.WriteLine("FORMAL_LOCAL_RUNTIME_INSTALL_PASS");
+            }
+            return;
+        }
         if(args[0]=="root-selection"){
             string app=args[1];Directory.CreateDirectory(app);
             var choose=typeof(MainForm).GetMethod("SelectRuntimeRoot",BindingFlags.Static|BindingFlags.NonPublic);
             Check(choose!=null,"runtime root chooser missing");
             Func<string> selected=delegate{return (string)choose.Invoke(null,new object[]{app});};
-            var fresh=Path.Combine(app,"0.7.7");var previous=Path.Combine(app,"0.7.6");var legacy=Path.Combine(app,"0.7.0");
+            var fresh=Path.Combine(app,"0.7.8");var previous=Path.Combine(app,"0.7.6");var legacy=Path.Combine(app,"0.7.0");
             Check(selected()==fresh,"fresh installation path");
-            Directory.CreateDirectory(previous);Check(selected()==previous,"prior managed 0.7.6 must be reused");
+            Directory.CreateDirectory(previous);Check(selected()==fresh,"legacy runtime must remain untouched");
             Directory.CreateDirectory(fresh);Check(selected()==fresh,"existing current runtime should be reused");
-            Directory.CreateDirectory(legacy);Check(selected()==legacy,"legacy managed runtime preference changed");
+            Directory.CreateDirectory(legacy);Check(selected()==fresh,"legacy runtime must not be overwritten");
             Console.WriteLine("RELEASE_RUNTIME_ROOT_SELECTION_PASS");return;
         }
         if(args[0]=="verify-apply"){

@@ -98,9 +98,8 @@ public static class LauncherMotionContract
             Pump(140);Check((float)pos.GetValue(precise)<.001f,"switch did not reset");
             if(dest!=null)Save(f,Path.Combine(dest,"switch-03-off.png"));
             click.Invoke(precise,new object[]{EventArgs.Empty});
-            MainField<ComboBox>(f,"processingModeBox").SelectedIndex=1;Pump(20);
-            Check(!precise.Enabled&&!precise.Checked&&(float)pos.GetValue(precise)==0f&&!TimerEnabled(precise,"switchTimer"),"non-NextGen switch animation not cleared");
-            MainField<ComboBox>(f,"processingModeBox").SelectedIndex=0;
+            click.Invoke(precise,new object[]{EventArgs.Empty});Pump(140);
+            Check(precise.Enabled&&!precise.Checked&&(float)pos.GetValue(precise)<.001f&&!TimerEnabled(precise,"switchTimer"),"fixed NextGen switch reset failed");
             // Keyboard and programmatic/native clicks tested on harmless
             // cancellation of a simulated install state (no process exists).
             var c=MainField<Button>(f,"cancelButton");

@@ -1,6 +1,6 @@
-# ASMR Auto Trimmer v0.7.7 — NextGen Studio
+# ASMR Auto Trimmer v0.7.8 (local candidate) — NextGen Studio
 
-v0.7.7 is a launcher-only usability update. The default NextGen and optional Precise decision logic remain identical to v0.7.6. The resizable workspace has matching light/dark appearance, native high-DPI rendering, coherent dropdown menus, drag-and-drop source selection, an actual task clock, and efficient hover/press animations. Existing installation and local environment reuse remain available.
+v0.7.8 simplifies the launcher to NextGen only, adds exact multi-file selection and whole-window drag-and-drop, and offers concise progress with a full diagnostic log toggle. The default NextGen and optional Precise decision logic remain identical to v0.7.6. The resizable workspace has matching light/dark appearance, native high-DPI rendering, coherent dropdown menus, drag-and-drop source selection, an actual task clock, and efficient hover/press animations. Existing installation and local environment reuse remain available.
 
 ![Studio workspace (dark)](docs/screenshots/workspace-dark.png)
 
@@ -25,7 +25,7 @@ learned preference and globally selects continuous regions worth keeping.
 5. Render those intervals directly from the original source in one FFmpeg graph.
 
 There is no iterative Whisper -> cut -> Whisper loop in the NextGen path.
-Standard and Aggressive remain available as explicit legacy fallbacks.
+Standard and Aggressive remain available only through the legacy CLI for compatibility.
 
 ## NextGen precise mode
 
@@ -66,7 +66,7 @@ or report target forces single-export mode rather than writing concurrently.
 
 The Windows launcher defaults to **NextGen 连续好段（推荐）** and exposes:
 
-- processing modes: NextGen / Standard / Aggressive;
+- fixed processing mode: NextGen;
 - NextGen single-track formats: FLAC / WAV / M4A / MP3;
 - output layouts: tracks / merged album FLAC / both.
 
@@ -74,4 +74,4 @@ Source files are never overwritten. Album-only deletion of individual products s
 
 ## Environment and packaging
 
-The EXE remains a small Windows bootstrapper. It downloads the matching `runtime-v0.7.7.zip` and reuses an already validated CUDA/Python/model environment when available. Large third-party model weights are not bundled in the release.
+The EXE remains a small Windows bootstrapper. It downloads the matching `runtime-v0.7.8.zip` and reuses an already validated CUDA/Python/model environment when available. Large third-party model weights are not bundled in the release.

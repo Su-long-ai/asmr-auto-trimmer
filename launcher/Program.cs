@@ -16,9 +16,9 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyDescription("Preference-trained automatic ASMR ear-licking trimmer")]
 [assembly: System.Reflection.AssemblyCompany("Su-long-ai")]
 [assembly: System.Reflection.AssemblyProduct("ASMR Auto Trimmer")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.7.7")]
-[assembly: System.Reflection.AssemblyVersion("0.7.7.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.7.7.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.7.8")]
+[assembly: System.Reflection.AssemblyVersion("0.7.8.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.7.8.0")]
 
 namespace ASMRAutoTrimmer
 {
@@ -61,9 +61,8 @@ namespace ASMRAutoTrimmer
 
     public class MainForm : Form
     {
-        const string AppVersion = "0.7.7";
-        const string LegacyRuntimeVersion = "0.7.0";
-        const string RuntimeUrl = "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.7/runtime-v0.7.7.zip";
+        const string AppVersion = "0.7.8";
+        const string RuntimeUrl = "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.8/runtime-v0.7.8.zip";
         const long ExpectedM2dWeightBytes = 1694677655L;
 
         readonly string AppBase;
@@ -77,8 +76,11 @@ namespace ASMRAutoTrimmer
         string jobSourceDetails="";
         readonly TextBox outputBox = new TextBox();
         readonly TextBox logBox = new LogTextBox();
+        readonly Button logDetailButton = new MotionButton();
+        readonly StringBuilder rawLog = new StringBuilder();
+        readonly StringBuilder simpleLog = new StringBuilder();
+        bool detailedLog;
         readonly ComboBox outputModeBox = new WorkspaceComboBox();
-        readonly ComboBox processingModeBox = new WorkspaceComboBox();
         readonly ComboBox outputFormatBox = new WorkspaceComboBox();
         readonly CheckBox gpuCheck = new MonoCheckBox();
         readonly CheckBox nextgenPreciseCheck = new MonoCheckBox();
@@ -124,18 +126,10 @@ namespace ASMRAutoTrimmer
         static Padding Pad(int all){return new Padding(Px(all));}
         static Padding Pad(int l,int t,int r,int b){return new Padding(Px(l),Px(t),Px(r),Px(b));}
 
-        // Reuse actual existing runtimes, including a v0.7.6 installation
-        // without the original legacy directory: never redownload models
-        // merely because the launcher UI version changed.
+        // Version-isolated adapter; external model and Python profile is reused.
         static string SelectRuntimeRoot(string appBase)
         {
-            var legacy=Path.Combine(appBase,LegacyRuntimeVersion);
-            var current=Path.Combine(appBase,AppVersion);
-            var previous=Path.Combine(appBase,"0.7.6");
-            if(Directory.Exists(legacy))return legacy;
-            if(Directory.Exists(current))return current;
-            if(Directory.Exists(previous))return previous;
-            return current;
+            return Path.Combine(appBase,AppVersion);
         }
 
         public MainForm()
@@ -176,7 +170,7 @@ namespace ASMRAutoTrimmer
             Append("复用配置: " + ReuseProfilePath);
             Append("“检查环境”只读取本机状态，不联网、不下载、不安装。");
             Append("若已有兼容 Python/模型，会优先复用；只有确实缺失时才进入下载。");
-            Append("处理模式默认 NextGen：主动寻找连续好段；Standard / Aggressive 保留作回退。");
+            Append("已准备 NextGen 连续好段剪辑。任选音频后点击开始处理。");
             Append("NextGen 单轨格式可选：FLAC / WAV / M4A / MP3；合并专辑仍输出 FLAC。");
             Append("处理均在本地完成，不上传源音频。");
         }
@@ -1231,11 +1225,10 @@ namespace ASMRAutoTrimmer
         string SelectedText(ComboBox box){return box.SelectedItem==null?"":box.SelectedItem.ToString();}
         string CurrentJobOptions()
         {
-            string mode=processingModeBox.SelectedIndex==0?"NextGen":processingModeBox.SelectedIndex==1?"Standard":"Aggressive";
-            var text=new StringBuilder(mode);
-            if(processingModeBox.SelectedIndex==0)text.Append("  ·  "+SelectedText(outputFormatBox));
+            var text=new StringBuilder("NextGen");
+            text.Append("  ·  "+SelectedText(outputFormatBox));
             text.Append("  ·  "+SelectedText(outputModeBox));
-            if(processingModeBox.SelectedIndex==0&&nextgenPreciseCheck.Checked)text.Append("  ·  精确增强（请求）");
+            if(nextgenPreciseCheck.Checked)text.Append("  ·  精确增强（请求）");
             return text.ToString();
         }
         static string ShortSource(string path)
@@ -1396,7 +1389,7 @@ namespace ASMRAutoTrimmer
             Mark(split.Panel1,PaintRole.Inspector);Mark(split.Panel2,PaintRole.Surface);split.Panel1.Padding=Pad(22,17,22,16);split.Panel2.Padding=Pad(25,17,25,16);
             root.Controls.Add(split,0,1);
 
-            var left=VerticalRows(37,23,40,40,24,40,16,34,41,41,41,37,26);
+            var left=VerticalRows(37,23,40,40,24,40,16,34,41,41,37,26);
             split.Panel1.Controls.Add(left);Mark(left,PaintRole.Inspector);
             left.Controls.Add(TextLabel("剪辑任务",13.5F,FontStyle.Bold,Ink),0,0);
             left.Controls.Add(TextLabel("源音频",9.5F,FontStyle.Regular,Muted),0,1);
@@ -1408,24 +1401,19 @@ namespace ASMRAutoTrimmer
             var outBtn=new MotionButton();StyleButton(outBtn,"浏览目录",false,true);outBtn.Margin=Pad(1,1,0,1);outBtn.Click+=delegate{PickOutput();};saveRow.Controls.Add(outBtn,1,0);
             left.Controls.Add(Rule(InspectorBg),0,6);
             left.Controls.Add(TextLabel("剪辑设置",12F,FontStyle.Bold,Ink),0,7);
-            var config=LayoutTable(2,3);config.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,Px(105)));config.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-            for(int i=0;i<3;i++)config.RowStyles.Add(new RowStyle(SizeType.Absolute,Px(41)));
-            left.Controls.Add(config,0,8);left.SetRowSpan(config,3);
-            config.Controls.Add(TextLabel("处理模式",10F,FontStyle.Regular,Ink),0,0);
-            var mf=StyleCombo(processingModeBox,"处理模式");mf.Margin=Pad(0,3,0,3);
-            processingModeBox.Items.Add("NextGen 连续好段");processingModeBox.Items.Add("Standard 旧流水线");processingModeBox.Items.Add("Aggressive 旧激进");
-            processingModeBox.AccessibleDescription="NextGen 为默认推荐模式";processingModeBox.SelectedIndex=0;config.Controls.Add(mf,1,0);
-            config.Controls.Add(TextLabel("输出方式",10F,FontStyle.Regular,Ink),0,1);
+            var config=LayoutTable(2,2);config.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,Px(105)));config.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+            for(int i=0;i<2;i++)config.RowStyles.Add(new RowStyle(SizeType.Absolute,Px(41)));
+            left.Controls.Add(config,0,8);left.SetRowSpan(config,2);
+            config.Controls.Add(TextLabel("输出方式",10F,FontStyle.Regular,Ink),0,0);
             var lf=StyleCombo(outputModeBox,"输出方式");lf.Margin=Pad(0,3,0,3);
-            outputModeBox.Items.Add("单轨（默认）");outputModeBox.Items.Add("合并专辑 FLAC");outputModeBox.Items.Add("单轨 + 合并专辑");outputModeBox.SelectedIndex=0;config.Controls.Add(lf,1,1);
-            config.Controls.Add(TextLabel("NextGen 格式",9.3F,FontStyle.Regular,Ink),0,2);
+            outputModeBox.Items.Add("单轨（默认）");outputModeBox.Items.Add("合并专辑 FLAC");outputModeBox.Items.Add("单轨 + 合并专辑");outputModeBox.SelectedIndex=0;config.Controls.Add(lf,1,0);
+            config.Controls.Add(TextLabel("NextGen 格式",9.3F,FontStyle.Regular,Ink),0,1);
             var ff=StyleCombo(outputFormatBox,"NextGen 格式");ff.Margin=Pad(0,3,0,3);
-            outputFormatBox.Items.Add("FLAC");outputFormatBox.Items.Add("WAV");outputFormatBox.Items.Add("M4A");outputFormatBox.Items.Add("MP3");outputFormatBox.SelectedIndex=0;config.Controls.Add(ff,1,2);
+            outputFormatBox.Items.Add("FLAC");outputFormatBox.Items.Add("WAV");outputFormatBox.Items.Add("M4A");outputFormatBox.Items.Add("MP3");outputFormatBox.SelectedIndex=0;config.Controls.Add(ff,1,1);
             nextgenPreciseCheck.Text="精确增强";nextgenPreciseCheck.Checked=false;nextgenPreciseCheck.Dock=DockStyle.Fill;nextgenPreciseCheck.Margin=Pad(0);
             nextgenPreciseCheck.Font=new Font(Font.FontFamily,10F);nextgenPreciseCheck.AccessibleName="NextGen 精确增强";
-            ((MonoCheckBox)nextgenPreciseCheck).SwitchStyle=true;nextgenPreciseCheck.Cursor=Cursors.Hand;left.Controls.Add(nextgenPreciseCheck,0,11);
-            left.Controls.Add(TextLabel("仅 NextGen · 缺少可选模型时自动回退",9F,FontStyle.Regular,Muted),0,12);
-            processingModeBox.SelectedIndexChanged+=delegate{RefreshPreciseAvailability();};RefreshPreciseAvailability();
+            ((MonoCheckBox)nextgenPreciseCheck).SwitchStyle=true;nextgenPreciseCheck.Cursor=Cursors.Hand;left.Controls.Add(nextgenPreciseCheck,0,10);
+            left.Controls.Add(TextLabel("缺少可选模型时自动回退",9F,FontStyle.Regular,Muted),0,11);
 
             // Real task presentation sits above the unmodified runtime log.
             // The activity area remains useful before and after execution.
@@ -1443,12 +1431,12 @@ namespace ASMRAutoTrimmer
             jobOptionsLabel=TextLabel("",10F,FontStyle.Regular,Muted);activity.Controls.Add(jobOptionsLabel,0,2);
             jobDestinationLabel=TextLabel("",9.5F,FontStyle.Regular,Muted);activity.Controls.Add(jobDestinationLabel,0,3);
             activity.Controls.Add(Rule(Canvas),0,4);
-            var logHeader=LayoutTable(2,1);logHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));logHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,Px(80)));
+            var logHeader=LayoutTable(2,1);logHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));logHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,Px(108)));
             logHeader.Controls.Add(TextLabel("运行日志",11.5F,FontStyle.Bold,Ink),0,0);
-            var live=TextLabel("原始记录",9F,FontStyle.Regular,Muted);live.TextAlign=ContentAlignment.MiddleRight;logHeader.Controls.Add(live,1,0);activity.Controls.Add(logHeader,0,5);
+            StyleButton(logDetailButton,"详细日志",false,true);logDetailButton.Margin=Pad(0,0,0,1);logDetailButton.Font=new Font(Font.FontFamily,9F);logDetailButton.Click+=delegate{ToggleLogDetails();};logHeader.Controls.Add(logDetailButton,1,0);activity.Controls.Add(logHeader,0,5);
             logBox.Multiline=true;logBox.ScrollBars=ScrollBars.None;logBox.ReadOnly=true;logBox.WordWrap=true;logBox.Font=new Font(Font.FontFamily,9.5F);
             Mark(logBox,PaintRole.Console);logBox.BorderStyle=BorderStyle.None;logBox.Dock=DockStyle.Fill;logBox.Margin=Pad(0,5,0,0);
-            logBox.AccessibleName="实时处理日志";
+            logBox.AccessibleName="简洁运行日志";
             var logArea=LayoutTable(2,1);logArea.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));logArea.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,Px(13)));activity.Controls.Add(logArea,0,6);
             logArea.Controls.Add(logBox,0,0);var scroll=new LogScrollBar((LogTextBox)logBox);Mark(scroll,PaintRole.Console);scroll.Dock=DockStyle.Fill;scroll.Margin=Pad(0,5,0,0);logArea.Controls.Add(scroll,1,0);
             activity.Controls.Add(Rule(Canvas),0,7);
@@ -1478,9 +1466,9 @@ namespace ASMRAutoTrimmer
 
             var tip=new ToolTip();tip.SetToolTip(fileBtn,"任选一条或多条音频；也可直接拖入窗口，文件夹仍支持递归处理");
             tip.SetToolTip(checkButton,"只检查本机环境，不下载、不安装");tip.SetToolTip(installButton,"优先复用并验证；必要时下载安装缺失项");
+            tip.SetToolTip(logDetailButton,"切换简洁中文进度与完整原始诊断日志");
             tip.SetToolTip(nextgenPreciseCheck,"默认关闭。已安装可选模型时增强局部判断，缺失模型时回退普通 NextGen");
-            tip.SetToolTip(runButton,"使用当前模式及输出选项开始处理");tip.SetToolTip(themeButton,"仅切换本窗口外观，不改变处理设置");
-            tip.SetToolTip(processingModeBox,"NextGen 为默认推荐模式");
+            tip.SetToolTip(runButton,"使用 NextGen 及当前输出选项开始处理");tip.SetToolTip(themeButton,"仅切换本窗口外观，不改变处理设置");
             inputBox.TextChanged+=delegate{
                 if(!applyingInputSelection)pickedInputs=null;
                 tip.SetToolTip(inputBox,InputDetails(CurrentInputPaths()));
@@ -1491,12 +1479,12 @@ namespace ASMRAutoTrimmer
             tip.SetToolTip(inf,"可将一条或多条音频拖入窗口任意位置；拖入单个文件夹仍可递归处理");
             jobTimer.Interval=250;jobTimer.Tick+=delegate{UpdateElapsed();};
             inputBox.TextChanged+=delegate{RefreshJobPresentation();};outputBox.TextChanged+=delegate{RefreshJobPresentation();};
-            processingModeBox.SelectedIndexChanged+=delegate{RefreshJobPresentation();};outputModeBox.SelectedIndexChanged+=delegate{RefreshJobPresentation();};
+            outputModeBox.SelectedIndexChanged+=delegate{RefreshJobPresentation();};
             outputFormatBox.SelectedIndexChanged+=delegate{RefreshJobPresentation();};nextgenPreciseCheck.CheckedChanged+=delegate{RefreshJobPresentation();};
             RefreshJobPresentation();
             inf.TabIndex=0;fileBtn.TabIndex=1;saveRow.TabIndex=2;outf.TabIndex=0;outBtn.TabIndex=1;
-            config.TabIndex=3;mf.TabIndex=0;lf.TabIndex=1;ff.TabIndex=2;nextgenPreciseCheck.TabIndex=4;
-            logBox.TabIndex=0;envButtons.TabIndex=1;slot1.TabIndex=0;slot2.TabIndex=1;checkButton.TabIndex=0;pauseButton.TabIndex=0;installButton.TabIndex=0;cancelButton.TabIndex=0;
+            config.TabIndex=3;lf.TabIndex=0;ff.TabIndex=1;nextgenPreciseCheck.TabIndex=4;
+            logDetailButton.TabIndex=0;logBox.TabIndex=1;envButtons.TabIndex=2;slot1.TabIndex=0;slot2.TabIndex=1;checkButton.TabIndex=0;pauseButton.TabIndex=0;installButton.TabIndex=0;cancelButton.TabIndex=0;
             openButton.TabIndex=0;runButton.TabIndex=1;split.TabIndex=0;footer.TabIndex=1;
             BindInputDropTree(this,inf);
         }
@@ -1506,13 +1494,6 @@ namespace ASMRAutoTrimmer
         {
             if(disposing){frameScheduler.Dispose();jobTimer.Stop();jobTimer.Dispose();if(uiToolTip!=null) { uiToolTip.Dispose(); uiToolTip=null; }}
             base.Dispose(disposing);
-        }
-
-        void RefreshPreciseAvailability()
-        {
-            bool available = processingModeBox.SelectedIndex == 0;
-            if (!available) nextgenPreciseCheck.Checked = false;
-            nextgenPreciseCheck.Enabled = available;
         }
 
         static OpenFileDialog CreateInputPicker()
@@ -1577,23 +1558,74 @@ namespace ASMRAutoTrimmer
             try{BeginInvoke(new Action(FlushLogQueue));}
             catch(InvalidOperationException){lock(logLock)logFlushPosted=false;}
         }
+        // The default view is concise; every original diagnostic line is retained.
+        static string SimpleLogLine(string line)
+        {
+            if(String.IsNullOrWhiteSpace(line))return null;
+            if(line.StartsWith("已准备 NextGen"))return "请选择音频，点击「开始处理」。";
+            if(line.StartsWith("=== 本机环境检查"))return "正在检查本机运行环境…";
+            if(line.StartsWith("=== 开始 / "))return "正在准备运行环境…";
+            if(line.StartsWith("[check] 总状态:")){
+                if(line.Contains("NOT READY"))return "环境尚未准备完整，请点击「安装 / 接入环境」。";
+                if(line.Contains("READY"))return "环境已就绪，可以开始剪辑。";
+                return "现有环境可复用，仅需更新运行组件。";
+            }
+            if(line.StartsWith("[processing]"))return "开始剪辑，正在识别并保留适合的音频片段…";
+            if(line.StartsWith("[reuse]")&&line.Contains("通过预检"))return "复用现有运行环境，无需重新下载模型。";
+            if(line.StartsWith("[setup]"))return "正在补齐缺少的运行组件…";
+            if(line.StartsWith("NextGen 精确增强模型包未就绪"))return "精确增强模型未就绪，本次使用普通剪辑。";
+            if(line.StartsWith("NextGen 精确增强:")&&line.Contains("guarded FULL_DELETE"))return "精确增强已启用。";
+            if(line.StartsWith("NextGen 完成:")){
+                var parts=line.Split('|');
+                return parts.Length>=2?"已处理："+parts[0].Substring("NextGen 完成:".Length).Trim()+" · "+parts[1].Trim().Replace("KEEP ","保留 "):line.Replace("NextGen 完成:","已处理：");
+            }
+            if(line.StartsWith("NextGen 无可保留连续好段:"))return "没有适合保留的片段："+line.Substring("NextGen 无可保留连续好段:".Length).Trim();
+            if(line.StartsWith("NextGen 失败:"))return "有音轨处理失败，请查看详细日志。";
+            if(line.StartsWith("[summary]")){
+                var match=System.Text.RegularExpressions.Regex.Match(line,@"ok=(\d+) rejected=(\d+) failed=(\d+)");
+                if(match.Success)return "已完成：成功 "+match.Groups[1].Value+" 条，整轨舍弃 "+match.Groups[2].Value+" 条，失败 "+match.Groups[3].Value+" 条。";
+            }
+            if(line.StartsWith("[album] merging "))return "正在合并已保留的音频…";
+            if(line.StartsWith("[album] done:"))return "合并音频已保存。";
+            if(line.StartsWith("[album] no successful"))return "没有可合并的音频。";
+            if(line.StartsWith("[album] single-file"))return "单条音频已按单轨保存。";
+            if(line.StartsWith("[album-error]")||line.StartsWith("[check-error]")||line.StartsWith("[error]"))return "操作失败，点击「详细日志」查看原因。";
+            if(line.StartsWith("[done] 运行环境"))return "运行环境已准备好。";
+            if(line.StartsWith("[done] 全部完成"))return "全部处理完成，点击「打开输出」查看结果。";
+            if(line.StartsWith("[paused]"))return "已暂停准备环境。";
+            if(line.StartsWith("[canceled]"))return "已取消准备环境。";
+            return null;
+        }
+        void ToggleLogDetails()
+        {
+            detailedLog=!detailedLog;
+            logDetailButton.Text=detailedLog?"简洁日志":"详细日志";
+            logDetailButton.AccessibleName=logDetailButton.Text;
+            logBox.AccessibleName=detailedLog?"完整原始运行日志":"简洁运行日志";
+            logBox.Text=(detailedLog?rawLog:simpleLog).ToString();
+            logBox.SelectionStart=logBox.TextLength;logBox.ScrollToCaret();
+        }
         void FlushLogQueue()
         {
             if(IsDisposed||Disposing)return;
-            var chunk=new StringBuilder();bool more;
+            var chunk=new StringBuilder();var concise=new StringBuilder();bool more;
             lock(logLock)
             {
                 int lines=0;
                 while(logQueue.Count>0&&lines<128&&(chunk.Length<65536||lines==0))
-                {chunk.AppendLine(logQueue.Dequeue());lines++;}
+                {
+                    var line=logQueue.Dequeue();chunk.AppendLine(line);lines++;
+                    var summary=SimpleLogLine(line);if(summary!=null)concise.AppendLine(summary);
+                }
                 more=logQueue.Count>0;
                 if(!more)logFlushPosted=false;
             }
-            if(chunk.Length>0)
+            rawLog.Append(chunk);simpleLog.Append(concise);
+            var view=detailedLog?chunk:concise;
+            if(view.Length>0)
             {
-                logBox.AppendText(chunk.ToString());
-                logBox.SelectionStart=logBox.TextLength;
-                logBox.ScrollToCaret();
+                logBox.AppendText(view.ToString());
+                logBox.SelectionStart=logBox.TextLength;logBox.ScrollToCaret();
             }
             if(more)PostLogFlush();
         }
@@ -2069,7 +2101,7 @@ namespace ASMRAutoTrimmer
             {
                 var reuse = LoadReusableProfile(true, false);
                 var msg = reuse != null
-                    ? "已发现完整兼容的现有环境，但 v0.7.7 runtime 尚未接入。\n\n请点击“安装 / 接入环境”。这只会更新小型 runtime adapter，不会重复下载大模型。"
+                    ? "已发现完整兼容的现有环境，但 v0.7.8 runtime 尚未接入。\n\n请点击“安装 / 接入环境”。这只会更新小型 runtime adapter，不会重复下载大模型。"
                     : "运行环境尚未准备完整。\n\n“检查环境”不会下载；请点击“安装 / 接入环境”完成缺失项。";
                 MessageBox.Show(this, msg, "ASMR Auto Trimmer");
                 return;
@@ -2142,6 +2174,14 @@ namespace ASMRAutoTrimmer
             Directory.CreateDirectory(RuntimeRoot);
             ApplyVerifiedRuntimeArchive(localArchive,RuntimeRoot);
 #else
+            var localArchive=Path.Combine(AppBase,"packages","runtime-v"+AppVersion+".zip");
+            if(File.Exists(localArchive)){
+                Directory.CreateDirectory(RuntimeRoot);
+                ApplyVerifiedRuntimeArchive(localArchive,RuntimeRoot);
+                Append("[bootstrap] 已从本机校验包接入运行组件。");
+                return;
+            }
+
 
             Append("[bootstrap] 更新 runtime-v" + AppVersion + ".zip（约 4 MB，可断点续传）...");
             Directory.CreateDirectory(RuntimeRoot);
@@ -2275,8 +2315,7 @@ namespace ASMRAutoTrimmer
             else if (outputModeBox.SelectedIndex == 2) outputLayout = "both";
 
             mode = "nextgen";
-            if (processingModeBox.SelectedIndex == 1) mode = "standard";
-            else if (processingModeBox.SelectedIndex == 2) mode = "aggressive";
+
 
             format = "flac";
             if (outputFormatBox.SelectedIndex == 1) format = "wav";
@@ -2289,7 +2328,7 @@ namespace ASMRAutoTrimmer
             string args=command.Append(" --output ").Append(QuoteArg(outputBox.Text.Trim()))
                 .Append(" --mode ").Append(mode).Append(" --format ").Append(format)
                 .Append(" --output-layout ").Append(outputLayout).ToString();
-            if (mode == "nextgen" && nextgenPreciseCheck.Checked) args += " --nextgen-precise";
+            if (nextgenPreciseCheck.Checked) args += " --nextgen-precise";
             return args;
         }
 

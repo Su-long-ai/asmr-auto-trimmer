@@ -1,3 +1,11 @@
+# v0.7.8 — NextGen-only local candidate
+
+- One audio picker: one or multiple files; whole-window drag and drop.
+- No legacy mode selector; legacy Standard/Aggressive remain CLI-compatible.
+- Concise progress and a full raw diagnostic log toggle.
+- Runtime identity is version-isolated; existing Python/model profile remains reusable.
+- No changes to preference models, selection policy or source audio.
+
 # v0.7.7 — NextGen Studio
 
 - Redesigned resizable launcher: monochrome dark/light themes, native input and output configuration, live task summary and actual task elapsed time, source drag-and-drop, and preserved environment/install controls.

@@ -47,8 +47,15 @@ public static class LauncherMultiInputContract
                 Check(Field<Label>(f,"jobNameLabel").Text==selected.Count+" 条音频","running snapshot count");
                 var clock=System.Diagnostics.Stopwatch.StartNew();
                 while(!run.Enabled&&clock.ElapsedMilliseconds<180000){Application.DoEvents();System.Threading.Thread.Sleep(20);}
-                Check(run.Enabled&&!Field<TextBox>(f,"logBox").Text.Contains("[error]"),"real multi-file launcher run failed");
+                Check(run.Enabled&&!Field<System.Text.StringBuilder>(f,"rawLog").ToString().Contains("[error]"),"real multi-file launcher run failed");
                 Check(File.Exists(Path.Combine(args[3],"batch_summary_nextgen.csv")),"actual batch report missing");
+                var log=Field<TextBox>(f,"logBox");var raw=Field<System.Text.StringBuilder>(f,"rawLog");
+                var concise=Field<System.Text.StringBuilder>(f,"simpleLog");var detail=Field<Button>(f,"logDetailButton");
+                Check(log.Text==concise.ToString()&&log.Text.Contains("成功 2 条")&&log.Text.Contains("全部处理完成")&&!log.Text.Contains("[summary]"),"real concise log invalid");
+                File.WriteAllText(Path.Combine(args[3],"simple-log.txt"),log.Text);Capture(f,Path.Combine(Path.GetDirectoryName(args[3]),"actual-simple.png"));
+                detail.PerformClick();Pump();Check(log.Text==raw.ToString()&&log.Text.Contains("[summary] ok=2 rejected=0 failed=0"),"complete actual detailed log lost");
+                File.WriteAllText(Path.Combine(args[3],"raw-log.txt"),log.Text);Capture(f,Path.Combine(Path.GetDirectoryName(args[3]),"actual-detailed.png"));
+                detail.PerformClick();Pump();Check(log.Text==concise.ToString(),"actual log collapse failed");
                 Console.WriteLine("ACTUAL_MULTI_LAUNCHER_RUN_PASS");return;
             }
             string dir=args[1];Directory.CreateDirectory(dir);

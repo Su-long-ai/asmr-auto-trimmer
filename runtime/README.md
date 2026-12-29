@@ -1,6 +1,6 @@
-# ASMR Auto Trimmer Runtime v0.7.7 — NextGen Studio
+# ASMR Auto Trimmer Runtime v0.7.8 — NextGen Studio
 
-v0.7.7 keeps the validated v0.7.6 audio runtime and preference policy unchanged; only release identity and launcher usability were updated. v0.7.6 also bounds selector memory, defers heavy imports on warm cache paths, improves source-clock handling, and excludes prior outputs from recursive rescans. The installable launcher checks the complete embedded runtime identity before use. The normal installer and reusable-environment path are retained.
+v0.7.8 keeps the validated v0.7.6 audio runtime and preference policy unchanged; only release identity and launcher usability were updated. v0.7.6 also bounds selector memory, defers heavy imports on warm cache paths, improves source-clock handling, and excludes prior outputs from recursive rescans. The installable launcher checks the complete embedded runtime identity before use. The normal installer and reusable-environment path are retained.
 
 Default product mode: `nextgen`.
 
@@ -24,7 +24,7 @@ OOF exact product geometry: accuracy 86.51%, KEEP recall 91.21%, DELETE recall 8
 
 `verify_install.py` checks the NextGen heads, metadata schema and selector parameters in addition to the existing CUDA/model environment.
 
-Legacy Standard/Aggressive remain available. Their long-track fast path and rollback variables are retained for fallback compatibility:
+Legacy Standard/Aggressive remain available through CLI only, not the Windows launcher. Their long-track fast path and rollback variables are retained for fallback compatibility:
 - ASMR_LONG_TRACK_FAST=0
 - ASMR_LONG_TRACK_PARALLEL_DISCOVERY=0
 - ASMR_LONG_CLEANUP_SINGLE_PASS=1 is experimental only
