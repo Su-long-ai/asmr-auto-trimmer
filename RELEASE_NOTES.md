@@ -1,16 +1,10 @@
-# v0.7.9 — Ordinary NextGen only (local)
+# v0.7.9 — Ordinary NextGen Studio
 
-- Retire optional Precise enhancement from GUI, product CLI and batch operation.
-- Keep historical research separately and preserve ordinary NextGen behavior, exact input selection, output options and concise/full logs.
-- Local version-isolated runtime, no new model downloads.
-
-# v0.7.8 — NextGen-only local candidate
-
-- One audio picker: one or multiple files; whole-window drag and drop.
-- No legacy mode selector; legacy Standard/Aggressive remain CLI-compatible.
-- Concise progress and a full raw diagnostic log toggle.
-- Runtime identity is version-isolated; existing Python/model profile remains reusable.
-- No changes to preference models, selection policy or source audio.
+- One audio picker: choose any one or multiple audio files; drop them anywhere in the window. Process exactly the selected files, preserve selection order, deduplicate identical paths, and isolate colliding output names.
+- Only ordinary NextGen in the Windows launcher. Retired Precise enhancement is absent from GUI/product CLI and cannot be activated in product batch processing; legacy Standard/Aggressive remain CLI-compatible.
+- Clear Chinese progress by default, with a lossless full diagnostic-log toggle.
+- Verified version-isolated runtime; existing compatible external profiles and complete older managed Python/model environments are reused. Older adapters are kept for rollback.
+- Models, default decision policy and audio output remain unchanged. The old Precise installer is archived outside the product.
 
 # v0.7.7 — NextGen Studio
 

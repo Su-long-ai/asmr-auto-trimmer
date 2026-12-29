@@ -1,6 +1,6 @@
 # ASMR Auto Trimmer Runtime v0.7.9 — NextGen Studio
 
-v0.7.9 keeps the validated v0.7.6 audio runtime and preference policy unchanged; only release identity and launcher usability were updated. v0.7.6 also bounds selector memory, defers heavy imports on warm cache paths, improves source-clock handling, and excludes prior outputs from recursive rescans. The installable launcher checks the complete embedded runtime identity before use. The normal installer and reusable-environment path are retained.
+v0.7.9 keeps the validated ordinary NextGen audio and preference policy unchanged, simplifies exact file selection and retires optional Precise product entry points. v0.7.6 also bounds selector memory, defers heavy imports on warm cache paths, improves source-clock handling, and excludes prior outputs from recursive rescans. The installable launcher checks the complete embedded runtime identity before use. The normal installer and reusable-environment path are retained.
 
 Default product mode: `nextgen`.
 

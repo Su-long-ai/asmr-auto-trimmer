@@ -1565,7 +1565,7 @@ namespace ASMRAutoTrimmer
                 return "现有环境可复用，仅需更新运行组件。";
             }
             if(line.StartsWith("[processing]"))return "开始剪辑，正在识别并保留适合的音频片段…";
-            if(line.StartsWith("[reuse]")&&line.Contains("通过预检"))return "复用现有运行环境，无需重新下载模型。";
+            if(line.StartsWith("[reuse]")&&(line.Contains("通过预检")||line.Contains("已验证兼容现有环境")))return "复用现有运行环境，无需重新下载模型。";
             if(line.StartsWith("[setup]"))return "正在补齐缺少的运行组件…";
             if(line.StartsWith("NextGen 完成:")){
                 var parts=line.Split('|');
@@ -1690,7 +1690,35 @@ namespace ASMRAutoTrimmer
 
         ReuseProfile LoadReusableProfile(bool validatePython, bool emitLog)
         {
-            var d = ReadProfileValues();
+            var d=ReadProfileValues();
+            // Honor explicit profiles first. A previously fully managed install
+            // may never have created a profile because its adapter, venv and
+            // models used to share one directory. Discover only known older
+            // managed roots and require the exact same model/source/Python gate.
+            if(d.ContainsKey("ASMR_PYTHON")||d.ContainsKey("ASMR_MODEL_ROOT")||
+                d.ContainsKey("ASMR_M2D_REPO")||d.ContainsKey("ASMR_AUDIOSETFIT_SRC"))
+                return ValidateReuseValues(d,File.Exists(ReuseProfilePath)?ReuseProfilePath:"process environment",validatePython,emitLog);
+            foreach(var version in new[]{"0.7.8","0.7.7","0.7.6","0.7.0"})
+            {
+                var old=Path.Combine(AppBase,version);
+                var modelRoot=Path.Combine(old,"models");
+                var weightDir=Path.Combine(modelRoot,"m2d_clap_2025","m2d_clap_vit_base-80x1001p16x16p16kpBpTI-2025");
+                var managed=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase){
+                    {"ASMR_PYTHON",Path.Combine(old,".venv","Scripts","python.exe")},
+                    {"ASMR_MODEL_ROOT",modelRoot},
+                    {"ASMR_M2D_REPO",Path.Combine(old,"vendor","m2d")},
+                    {"ASMR_AUDIOSETFIT_SRC",Path.Combine(old,"vendor","audiosetfit","src")},
+                    {"ASMR_M2D_CHECKPOINT",Path.Combine(weightDir,"checkpoint-30.pth")}
+                };
+                var ts=Path.Combine(weightDir,"checkpoint-30.runtime-m2d.ts");
+                if(File.Exists(ts))managed["ASMR_M2D_TORCHSCRIPT"]=ts;
+                var found=ValidateReuseValues(managed,"managed runtime "+version,validatePython,emitLog);
+                if(found!=null)return found;
+            }
+            return null;
+        }
+        ReuseProfile ValidateReuseValues(Dictionary<string,string> d,string source,bool validatePython,bool emitLog)
+        {
             string py, modelRoot, m2dRepo, m2dCheckpoint, audioSetFit;
             if (!d.TryGetValue("ASMR_PYTHON", out py) ||
                 !d.TryGetValue("ASMR_MODEL_ROOT", out modelRoot) ||
@@ -1716,7 +1744,7 @@ namespace ASMRAutoTrimmer
             d.TryGetValue("ASMR_M2D_TORCHSCRIPT", out p.M2dTorchScript);
             d.TryGetValue("ASMR_ATST_REPO", out p.AtstRepo);
             d.TryGetValue("ASMR_ATST_CHECKPOINT", out p.AtstCheckpoint);
-            p.Source = File.Exists(ReuseProfilePath) ? ReuseProfilePath : "process environment";
+            p.Source = source;
 
             if (!File.Exists(p.Python)) return null;
             if (!Directory.Exists(p.ModelRoot)) return null;

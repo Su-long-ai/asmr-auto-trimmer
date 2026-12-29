@@ -1,3 +1,18 @@
+# v0.7.9 release verification
+
+- 98/98 Python regression tests passed. The removed Precise product CLI option is rejected in all modes, and explicit batch Opt-in fails before input scanning. Ordinary NextGen cannot activate the retired ATST shadow or candidate path even when historical research environment variables are set.
+- Native real WinForms control contracts passed: exact multiple-file selection, whole-window drag/drop targets (68), both appearances, minimum/resized layouts, 120 DPI native rendering at 125%, 100 incremental dropdown redraws with zero incorrect selection indicators, button motion, and lossless concise/full-log switching with 600 queued diagnostics.
+- Two public screenshots show the native window using synthetic source names and demonstration progress; no private source or log data is displayed.
+- The verified 86-member runtime archive passed fresh/upgrade installation and rejects old, tampered and unexpected-entry ZIPs before writing. The existing model fixture was preserved. A compatible external environment and a simulated older fully managed install (using real existing model/Python assets through test-only directory links) both passed actual runtime verification without replacing older adapters or downloading model weights.
+- Actual Windows launcher start-button processing of two existing complete audio files, selected as an exact ordered batch, reproduced the previous two single-track FLACs and the merged FLAC byte-for-byte. Reports confirm no Precise activation or extra deletion. No audio/identifiers, verdicts, caches or machine profiles are in public results.
+- Public diff and release payload reviewed against v0.7.7: all existing learned binary assets are identical; the retired model-pack installer is excluded. No new upstream checkpoints are bundled. A complete fresh-machine network install was not repeated; no new population-wide accuracy claim is made.
+
+## v0.7.9 release asset SHA-256
+- `ASMR-Auto-Trimmer-v0.7.9.exe`: `8eb1660316236c5c0d014a4ddb2b064518e47df028a674f2a2fdb9fc1c075da1`
+- `runtime-v0.7.9.zip`: `d4cbea739766f91d12153d7a5c07f89aadcb7b83c12dc668caa7a03c7dcacc41`
+- `SHA256SUMS.txt`: `b545360f8b6334e9d63798bc8ccb4d8aef3e5466bb0bf61d1e1c8680b0a6370f`
+
+---
 # v0.7.7 release verification
 
 - 92/92 Python runtime regressions and setup/optional-model script syntax checks passed.

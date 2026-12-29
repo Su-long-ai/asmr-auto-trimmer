@@ -1,6 +1,8 @@
-# ASMR Auto Trimmer v0.7.9 (local candidate) — NextGen Studio
+# ASMR Auto Trimmer v0.7.9 — NextGen Studio
 
 v0.7.9 simplifies the launcher to NextGen only, adds exact multi-file selection and whole-window drag-and-drop, and offers concise progress with a full diagnostic log toggle. The ordinary NextGen decision logic remains identical to the validated baseline. The optional Precise mode has been retired from the product. The resizable workspace has matching light/dark appearance, native high-DPI rendering, coherent dropdown menus, drag-and-drop source selection, an actual task clock, and efficient hover/press animations. Existing installation and local environment reuse remain available.
+
+Screenshots use synthetic file names and progress for illustration.
 
 ![Studio workspace (dark)](docs/screenshots/workspace-dark.png)
 
@@ -8,7 +10,7 @@ v0.7.9 simplifies the launcher to NextGen only, adds exact multi-file selection 
 
 The previous v0.7.6 release also bounds selector memory, defers heavy imports on warm cache paths, improves source-clock handling, and excludes prior outputs from recursive rescans. The installable launcher checks the complete embedded runtime identity before use. The normal installer and reusable-environment path are retained.
 
-v0.7.6 keeps the v0.7.5 default NextGen decision policy unchanged and adds an explicit NextGen 精确强化 option. Precise mode may apply only guarded FULL_DELETE actions that survive the frozen good-island rescue ensemble; PARTIAL remains shadow-only. The optional ATST checkpoint is never downloaded by normal setup, and missing assets safely fall back to the original NextGen KEEP plan.
+v0.7.6 preserved the default decision policy. Its optional Precise experiment is retired in v0.7.9.
 
 v0.7.5 performance work remains the default execution baseline: bit-identical traced M2D loading, exact f32 streaming decode/encode, shared temporal prefix sums, and one-file-ahead batch planning during render.
 
@@ -55,9 +57,11 @@ or report target forces single-export mode rather than writing concurrently.
 
 ## Output
 
-The Windows launcher defaults to **NextGen 连续好段（推荐）** and exposes:
+The Windows launcher uses only **NextGen 连续好段（推荐）** and exposes:
 
-- fixed processing mode: NextGen;
+- choose any one or multiple audio files, or drop them anywhere in the window;
+- fixed processing mode: ordinary NextGen;
+- concise progress, with a full raw diagnostic-log toggle;
 - NextGen single-track formats: FLAC / WAV / M4A / MP3;
 - output layouts: tracks / merged album FLAC / both.
 
@@ -65,4 +69,4 @@ Source files are never overwritten. Album-only deletion of individual products s
 
 ## Environment and packaging
 
-The EXE remains a small Windows bootstrapper. It downloads the matching `runtime-v0.7.9.zip` and reuses an already validated CUDA/Python/model environment when available. Large third-party model weights are not bundled in the release.
+Download the [latest release](https://github.com/Su-long-ai/asmr-auto-trimmer/releases/latest) and run the Windows EXE. The launcher obtains the matching verified `runtime-v0.7.9.zip` and places the adapter in its own versioned directory. Compatible explicitly configured or older fully managed Python/model environments are reused after validation; previous adapters stay intact for rollback. Fresh or incomplete environments still require normal setup. Feature caches may be regenerated after an upgrade. Large upstream model weights are not bundled.

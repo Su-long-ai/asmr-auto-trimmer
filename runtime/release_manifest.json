@@ -4,7 +4,7 @@
   "default_mode": "nextgen",
   "bootstrap": {
     "runtime_release_url": "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.9/runtime-v0.7.9.zip",
-    "managed_runtime_root": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/0.7.9, version isolated; external model/Python profile reused",
+    "managed_runtime_root": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/0.7.9; adapter version isolated, complete older managed roots or explicit compatible profiles reused",
     "reuse_profile": "%LOCALAPPDATA%/ASMR-Auto-Trimmer/reuse-profile.env",
     "external_asset_env": [
       "ASMR_PYTHON",
@@ -120,13 +120,15 @@
     "research_data_added": false
   },
   "validation": {
-    "scope": "Launcher-only visual, native DPI, performance and selection-state update; frozen v0.7.6 audio policies and learned assets unchanged. Release verification in RELEASE_VALIDATION.md.",
+    "scope": "Exact multi-file input, ordinary NextGen-only GUI, retired Precise product mode, concise/detailed logs, verified version isolated runtime, unchanged audio/heads; release regression receipts in RELEASE_VALIDATION.md",
     "multi_input": "Native picker multiple explicit audio files; exact ordered input list; entire window drag-and-drop; collision-safe output paths. Local validation receipts retained separately.",
     "fixed_nextgen_ui": "Legacy modes CLI-only; concise and full raw logs; actual desktop local validation",
-    "retired_precise": "No UI or CLI entry; direct product batch rejects requests; ordinary planner does not invoke optional ATST."
+    "retired_precise": "No UI or CLI entry; direct product batch rejects requests; ordinary planner does not invoke optional ATST.",
+    "managed_upgrade": "Explicit profile takes precedence. If absent, known older managed environments pass the same compatibility check before reuse; no mutation of older adapters.",
+    "privacy": "Newly changed source and public synthetic UI screenshots only; no input audio, user decisions, private paths, environments, caches or new checkpoints."
   },
-  "candidate_status": "RELEASE_CANDIDATE",
-  "created_at_utc": "2026-12-28T15:34:50.954882+00:00",
+  "candidate_status": "PRODUCTION",
+  "created_at_utc": "2026-12-29T06:57:10.520006+00:00",
   "artifacts": {
     "runtime/.gitignore": {
       "sha256": "06aa0f19be1c39b35bc3f4ab2e4446232197aa12fd103620e822cc4ea55d00d6",
@@ -137,16 +139,16 @@
       "bytes": 1088
     },
     "runtime/README.md": {
-      "sha256": "2fb431ead8c458c3689ee6aa478e921b82e45d3db4016c899ee3f5057eda2c35",
-      "bytes": 1784
+      "sha256": "7af55bb71527c17b078922bd1932a666e7ba229b56e9a844d18a0853a42fc21e",
+      "bytes": 1810
     },
     "runtime/THIRD_PARTY.md": {
-      "sha256": "d5b113f5594e824e8222a50592997d984ffe680bac362ff781ba4f447420c02f",
-      "bytes": 2340
+      "sha256": "394b48155d5e93f0fc38fc54293b2c48bc84a4e6c1741d97b748dbd5d8381bc9",
+      "bytes": 2334
     },
     "runtime/VERSION": {
-      "sha256": "112064d2eef87b1b3566a13e7673e42db7030d364bc7d8f9f6f53d339119a0ac",
-      "bytes": 6
+      "sha256": "0f686a2d1c9fdccf8f7ce9eb27dd96ba2bc4aa831002973b1f32bd6db70a3816",
+      "bytes": 7
     },
     "runtime/absolute_quiet_shadow.py": {
       "sha256": "e46d56060244c8e362c5b95225f7dde76b435178a9a0ee36cf3e5cff01abb8af",
@@ -157,8 +159,8 @@
       "bytes": 581
     },
     "runtime/asmr_batch_trim.py": {
-      "sha256": "504ed740dd475e1f3dd534ce3bfcd3ce193b53a4c98fd698cff6a30e1bded1ae",
-      "bytes": 251604
+      "sha256": "95a16e13f5fe6a598176e8be168460e617c264acc31140a993acb2158750d3ea",
+      "bytes": 256921
     },
     "runtime/asmr_post_audit.py": {
       "sha256": "9805772553e9ecd5c59033c7b3043a5a8045fa5a98a1528f61aede59d39597e9",
@@ -213,8 +215,8 @@
       "bytes": 11997
     },
     "runtime/engine.py": {
-      "sha256": "fb8314b47a2904b1fd20cab38fe787d2a2bae44aa22e699328a9ffac97a5fa93",
-      "bytes": 12799
+      "sha256": "77730b65b95180f28a0c94383a409be5ed4d89e2d808a0669b2dda032af3130a",
+      "bytes": 13143
     },
     "runtime/fresh_preference_ranker_final_v7.joblib": {
       "sha256": "f890f8b98d07c224458b86fc66db5d170ceab6d6ba6a497ad46e5c82c434b75d",
@@ -261,8 +263,8 @@
       "bytes": 2350569
     },
     "runtime/nextgen_selector.py": {
-      "sha256": "99600dc1f21db6e188c5f08738710c15e8776a814eccd02898bb27fd03d30b83",
-      "bytes": 15436
+      "sha256": "dd27c8dbb211f47f29fcf00566475e46234c24014d950561ee1832a5a0d4ea1f",
+      "bytes": 15887
     },
     "runtime/nextgen_v7_head_v1.json": {
       "sha256": "477ccbcbe236c0b89ee109b6cf902a79fe3ac7529c8382045259de54c07496e8",
@@ -325,8 +327,8 @@
       "bytes": 15016
     },
     "runtime/setup.ps1": {
-      "sha256": "fc9ba804ae2eacaa9be804bc4939e700bd5402063b96d54ede8582d4c38b0f8c",
-      "bytes": 9374
+      "sha256": "e1f1944effe8eb5b31f255f592edfbce2fb85aec8a7b847e2e7634c9fd0326e6",
+      "bytes": 9565
     },
     "runtime/stereo_pair_preference_head_v4_textonly.joblib": {
       "sha256": "a7e71d1174201f1a26169c0a9a20260d79e83ef18a2a06a994aee372643bac86",
@@ -465,5 +467,5 @@
       "bytes": 11234
     }
   },
-  "promotion_status": "LOCAL_DESKTOP_ONLY_NOT_RELEASED"
+  "promotion_status": "OFFICIAL_RELEASE"
 }
