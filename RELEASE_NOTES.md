@@ -1,3 +1,9 @@
+# v0.7.9 — Ordinary NextGen only (local)
+
+- Retire optional Precise enhancement from GUI, product CLI and batch operation.
+- Keep historical research separately and preserve ordinary NextGen behavior, exact input selection, output options and concise/full logs.
+- Local version-isolated runtime, no new model downloads.
+
 # v0.7.8 — NextGen-only local candidate
 
 - One audio picker: one or multiple files; whole-window drag and drop.

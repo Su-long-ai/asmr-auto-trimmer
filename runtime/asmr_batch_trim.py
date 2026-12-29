@@ -3253,6 +3253,8 @@ def batch(
     nextgen_precise=False,
     explicit_output_dirs=None, summary_directory=None,
 ):
+    if nextgen_precise:
+        raise ValueError("Precise enhancement is retired from the product runtime.")
     log=make_unicode_safe_log(log)
     mode=str(mode).strip().lower()
     if mode not in ("standard","aggressive","nextgen"):
@@ -3283,27 +3285,6 @@ def batch(
                 not in ("0","false","off","no")
         )
         selector=get_nextgen_selector()
-        precise_runtime_enabled=False
-        precise_pack_status=None
-        if nextgen_precise:
-            from nextgen_atst_shadow import precise_model_pack_status
-            precise_pack_status=precise_model_pack_status()
-            precise_runtime_enabled=bool(precise_pack_status.get("ready"))
-            if precise_runtime_enabled:
-                log(
-                    "NextGen 精确强化: guarded FULL_DELETE 守门已启用；"
-                    "PARTIAL 仍仅 shadow，不会应用。"
-                )
-            else:
-                installer=precise_pack_status.get("installer") or (
-                    Path(__file__).resolve().parent /
-                    "install_precise_model_pack.ps1"
-                )
-                log(
-                    "NextGen 精确强化模型包未就绪，本次安全回退到默认 "
-                    "NextGen KEEP，不会偷偷下载大模型。"
-                )
-                log(f"如需启用，请主动运行: {installer}")
         log(
             "NextGen 连续好段模式: M2D 偏好特征 -> 双头时序评分 -> "
             "全局 DP -> 原源文件单次渲染"
@@ -3317,9 +3298,8 @@ def batch(
                 return {
                     "plan":selector.plan_source(
                         src,
-                        guarded_full_delete_candidate=bool(
-                            precise_runtime_enabled
-                        ),
+                        guarded_full_delete_candidate=False,
+                        allow_atst_shadow=False,
                     ),
                     "decision_wall_s":time.perf_counter()-t0,
                     "error":None,
@@ -3365,15 +3345,9 @@ def batch(
                         "keep_ratio":float(plan.get("keep_ratio",0.0)),
                         "decision_wall_s":float(result.get("decision_wall_s",0.0)),
                         "render_s":float(render.get("render_s",0.0)),
-                        "nextgen_precise":bool(nextgen_precise),
-                        "nextgen_precise_active":bool(
-                            precise_runtime_enabled
-                        ),
-                        "guarded_full_delete_removed_s":float(
-                            (plan.get("guarded_full_delete_candidate") or {}).get(
-                                "removed_s",0.0
-                            ) or 0.0
-                        ),
+                        "nextgen_precise":False,
+                        "nextgen_precise_active":False,
+                        "guarded_full_delete_removed_s":0.0,
                     })
                     log(
                         f"NextGen 完成: {src.name} | "
@@ -5080,29 +5054,14 @@ def gui(initial_paths=None):
     format_var=tk.StringVar(value="flac")
     tk.OptionMenu(format_frame,format_var,"flac","wav","m4a","mp3").pack(side="left",padx=(6,0))
 
-    precise_var=tk.BooleanVar(value=False)
-    precise_check=tk.Checkbutton(
-        mode_frame,
-        text="NextGen 精确强化（更慢）：启用 guarded FULL_DELETE 守门删除",
-        variable=precise_var,
-    )
-    precise_check.pack(anchor="w",padx=8,pady=(0,1))
-    tk.Label(
-        mode_frame,
-        text="首次使用需主动安装可选精确模型包（约 344MB）；缺失时自动回退默认 NextGen，不会隐式下载。",
-        anchor="w", justify="left",
-    ).pack(anchor="w",padx=28,pady=(0,5))
-
     def update_mode_info(*_):
         if mode_var.get()=="nextgen":
-            precise_check.config(state="normal")
             info_var.set(
                 "NextGen：不再从‘哪些该删’出发，而是一次提取预训练 M2D 音频特征，按你的历史裁决做个人偏好评分，"
                 "结合 2/6/12 秒局部时序与 60 秒上下文，再用全局 DP 主动寻找值得保留的连续好段。"
                 "最终直接从原始音频一次渲染，避免旧版多轮 ASR→剪辑→再 ASR 的重复工作；不会覆盖源文件。"
             )
         elif mode_var.get()=="aggressive":
-            precise_check.config(state="disabled")
             info_var.set(
                 "激进目标净化（宽目标族）：先用 CLAP + 必要时 ASMR-SED 做整轨目标 gate。它能拒绝炭酸/耳搔等部分 hard-negative，"
                 "但目标族仍包含部分油声、湿口腔声等，并不等于“只保留舔耳”。通过 gate 后尽量删掉所有可靠真实说话，包括短句/短词；"
@@ -5110,7 +5069,6 @@ def gui(initial_paths=None):
                 "所有候选寻找自然边界并使用最高 650ms qsin crossfade，再反复整轨复查说话直到收敛。输出 *_aggressive_trimmed.flac。"
             )
         else:
-            precise_check.config(state="disabled")
             info_var.set(
                 "标准 v3/v4：先做内容无关的持续安静、Auditok 确认不连续和密集真实语言清理；"
                 "剪辑结束后用 CLAP 做保守目标内容二审。随后用 VoiceCLAP/vocal-burst 做廉价人声筛查，"
@@ -5323,9 +5281,7 @@ def gui(initial_paths=None):
                 ok,rejected,fail=batch(
                     list(paths),log,mode=selected_mode,
                     output_format=format_var.get(),
-                    nextgen_precise=bool(
-                        precise_var.get() and selected_mode=="nextgen"
-                    ),
+                    nextgen_precise=False,
                 )
                 label={"standard":"标准","aggressive":"激进","nextgen":"NextGen"}.get(selected_mode,selected_mode)
                 root.after(0,lambda: messagebox.showinfo(
@@ -5348,17 +5304,13 @@ def main():
     ap.add_argument("--gui",action="store_true")
     ap.add_argument("--mode",choices=("standard","aggressive","nextgen"),default="nextgen")
     ap.add_argument("--format",choices=("flac","wav","m4a","mp3"),default="flac")
-    ap.add_argument(
-        "--nextgen-precise", action="store_true",
-        help="Enable guarded FULL_DELETE precise enhancement in NextGen mode.",
-    )
     args=ap.parse_args()
     if args.gui or not args.paths:
         gui(args.paths)
     else:
         batch(
             args.paths, mode=args.mode, output_format=args.format,
-            nextgen_precise=bool(args.nextgen_precise),
+            nextgen_precise=False,
         )
 
 if __name__=="__main__":

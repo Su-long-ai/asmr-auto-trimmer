@@ -1,6 +1,6 @@
-# ASMR Auto Trimmer v0.7.8 (local candidate) — NextGen Studio
+# ASMR Auto Trimmer v0.7.9 (local candidate) — NextGen Studio
 
-v0.7.8 simplifies the launcher to NextGen only, adds exact multi-file selection and whole-window drag-and-drop, and offers concise progress with a full diagnostic log toggle. The default NextGen and optional Precise decision logic remain identical to v0.7.6. The resizable workspace has matching light/dark appearance, native high-DPI rendering, coherent dropdown menus, drag-and-drop source selection, an actual task clock, and efficient hover/press animations. Existing installation and local environment reuse remain available.
+v0.7.9 simplifies the launcher to NextGen only, adds exact multi-file selection and whole-window drag-and-drop, and offers concise progress with a full diagnostic log toggle. The ordinary NextGen decision logic remains identical to the validated baseline. The optional Precise mode has been retired from the product. The resizable workspace has matching light/dark appearance, native high-DPI rendering, coherent dropdown menus, drag-and-drop source selection, an actual task clock, and efficient hover/press animations. Existing installation and local environment reuse remain available.
 
 ![Studio workspace (dark)](docs/screenshots/workspace-dark.png)
 
@@ -26,15 +26,6 @@ learned preference and globally selects continuous regions worth keeping.
 
 There is no iterative Whisper -> cut -> Whisper loop in the NextGen path.
 Standard and Aggressive remain available only through the legacy CLI for compatibility.
-
-## NextGen precise mode
-
-- GUI: enable NextGen 精确强化（更慢）.
-- CLI: add --nextgen-precise to runtime/engine.py (launcher adapter) or asmr_batch_trim.py. The option is off by default and ignored outside NextGen mode.
-- First use: explicitly run runtime/install_precise_model_pack.ps1 after normal setup.
-- Optional checkpoint: ATST-F_strong_1.pt, 344,480,550 bytes, pinned SHA256 fbf2577958e3648d55ee8cea7e0e5260c4505fb0c13964e1ec81bc367cee5eda.
-- Missing or broken optional assets: fail-safe to the unchanged default NextGen KEEP geometry.
-- Every applied guarded FULL_DELETE plan stores exact original KEEP intervals for rollback.
 
 ## Frozen product gate
 
@@ -74,4 +65,4 @@ Source files are never overwritten. Album-only deletion of individual products s
 
 ## Environment and packaging
 
-The EXE remains a small Windows bootstrapper. It downloads the matching `runtime-v0.7.8.zip` and reuses an already validated CUDA/Python/model environment when available. Large third-party model weights are not bundled in the release.
+The EXE remains a small Windows bootstrapper. It downloads the matching `runtime-v0.7.9.zip` and reuses an already validated CUDA/Python/model environment when available. Large third-party model weights are not bundled in the release.

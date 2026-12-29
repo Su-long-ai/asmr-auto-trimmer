@@ -14,7 +14,7 @@ public static class UiPreviewContract
     static void Force(Control c){var handle=c.Handle;foreach(Control v in c.Controls)Force(v);c.PerformLayout();}
     static void Check(bool b,string s){if(!b)throw new Exception(s);}
     static void BoundsCheck(MainForm f,string context){
-        var fields=new string[]{"inputBox","outputBox","outputModeBox","outputFormatBox","gpuCheck","nextgenPreciseCheck","checkButton","installButton","pauseButton","cancelButton","runButton","openButton","status","logBox","logDetailButton","themeButton","jobHeading","jobStateLabel","jobNameLabel","jobTimeLabel","jobOptionsLabel","jobDestinationLabel","busyLine"};
+        var fields=new string[]{"inputBox","outputBox","outputModeBox","outputFormatBox","gpuCheck","checkButton","installButton","pauseButton","cancelButton","runButton","openButton","status","logBox","logDetailButton","themeButton","jobHeading","jobStateLabel","jobNameLabel","jobTimeLabel","jobOptionsLabel","jobDestinationLabel","busyLine"};
         var bounds=new List<Rectangle>();var visibleNames=new List<string>();
         foreach(var n in fields){var c=Field<Control>(f,n);if(!c.Visible){Console.WriteLine(context+" hidden "+n);continue;}visibleNames.Add(n);var rect=c.Parent.ClientRectangle;Check(rect.Contains(c.Bounds),context+" OUTSIDE: "+n+" "+c.Bounds+" parent="+rect);Check(c.Width>10&&c.Height>10,context+" zero-size "+n);var r=f.RectangleToClient(c.Parent.RectangleToScreen(c.Bounds));bounds.Add(r);Console.WriteLine(context+" "+n+" "+r);}
         for(int i=0;i<bounds.Count;i++)for(int j=i+1;j<bounds.Count;j++){var cross=Rectangle.Intersect(bounds[i],bounds[j]);Check(cross.Width<1||cross.Height<1,context+" overlap "+visibleNames[i]+"/"+visibleNames[j]+" "+cross);}
@@ -82,9 +82,7 @@ public static class UiPreviewContract
             Call(f,"EndJobPresentation",true);Field<Button>(f,"runButton").Enabled=true;Call(f,"SetStatus","\u5b8c\u6210");
             Check(Field<Label>(f,"jobHeading").Text=="\u4e0a\u6b21\u4efb\u52a1","last job summary was not frozen");
             Fixture(f,true);
-            Field<CheckBox>(f,"nextgenPreciseCheck").Checked=true;
             f.Size=f.MinimumSize;Force(f);BoundsCheck(f,"minimum");Save(f,args[1]+"\\03-minimum.png");
-            Check(Field<CheckBox>(f,"nextgenPreciseCheck").Enabled,"Precise must remain available in fixed NextGen");
             var split=FindSplit(f);Check(split!=null,"split pane absent");
             split.SplitterDistance=split.Panel1MinSize;Force(f);BoundsCheck(f,"narrow-inspector");Save(f,args[1]+"\\04-minimum-narrow-inspector.png");
             split.SplitterDistance=split.ClientSize.Width-split.SplitterWidth-split.Panel2MinSize;Force(f);BoundsCheck(f,"narrow-activity");Save(f,args[1]+"\\07-minimum-narrow-activity.png");

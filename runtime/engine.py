@@ -288,7 +288,7 @@ def _explicit_output_routes(inputs,out):
 
 
 def main():
-    ap=argparse.ArgumentParser(description="ASMR Auto Trimmer v0.7.8 Boundary Refiner adapter")
+    ap=argparse.ArgumentParser(description="ASMR Auto Trimmer v0.7.9 Boundary Refiner adapter")
     pick=ap.add_mutually_exclusive_group(required=True)
     pick.add_argument("--input",action="append",help="one audio path; repeat for an exact selection")
     pick.add_argument("--input-list",help="UTF-8 file containing one selected audio path per line")
@@ -301,14 +301,7 @@ def main():
         default="tracks",
         help="tracks=individual FLACs, album=merged FLAC only, both=individual + merged",
     )
-    ap.add_argument(
-        "--nextgen-precise", action="store_true",
-        help="Enable guarded FULL_DELETE enhancement only in NextGen (default off).",
-    )
     args=ap.parse_args()
-    precise=bool(args.nextgen_precise and args.mode=="nextgen")
-    if args.nextgen_precise and not precise:
-        print("[precise] ignored outside NextGen mode.",flush=True)
 
     try:
         raw=args.input if args.input_list is None else Path(args.input_list).read_text(encoding="utf-8-sig").splitlines()
@@ -332,7 +325,7 @@ def main():
     if multi:routing["explicit_output_dirs"]=_explicit_output_routes(inputs,out)
     ok,rejected,failed=batch(
         [str(p) for p in inputs],log=live_log,mode=args.mode,output_format=args.format,
-        nextgen_precise=precise,**routing
+        nextgen_precise=False,**routing
     )
     print(f"[summary] ok={ok} rejected={rejected} failed={failed}",flush=True)
     if failed:

@@ -34,7 +34,7 @@ public static class ReleaseIdentityContract
             var choose=typeof(MainForm).GetMethod("SelectRuntimeRoot",BindingFlags.Static|BindingFlags.NonPublic);
             Check(choose!=null,"runtime root chooser missing");
             Func<string> selected=delegate{return (string)choose.Invoke(null,new object[]{app});};
-            var fresh=Path.Combine(app,"0.7.8");var previous=Path.Combine(app,"0.7.6");var legacy=Path.Combine(app,"0.7.0");
+            var fresh=Path.Combine(app,"0.7.9");var previous=Path.Combine(app,"0.7.6");var legacy=Path.Combine(app,"0.7.0");
             Check(selected()==fresh,"fresh installation path");
             Directory.CreateDirectory(previous);Check(selected()==fresh,"legacy runtime must remain untouched");
             Directory.CreateDirectory(fresh);Check(selected()==fresh,"existing current runtime should be reused");
@@ -71,8 +71,8 @@ public static class ReleaseIdentityContract
                 try { Call(f,"RunVerifyWithProfile",reuse); } catch { Console.Error.WriteLine(Get<TextBox>(f,"logBox").Text); throw; } Check((bool)Call(f,"IsEnvironmentReady"),"reuse verification did not mark ready");Console.WriteLine("RELEASE_REUSE_SETUP_PASS");return;
             }
             Check((bool)Call(f,"IsEnvironmentReady"),"runtime not prepared");
-            Get<TextBox>(f,"inputBox").Text=args[3];Get<TextBox>(f,"outputBox").Text=args[4];Get<CheckBox>(f,"nextgenPreciseCheck").Checked=args[5]=="precise";
-            var outs=new object[]{null,null,null};string cmd=(string)Call(f,"CaptureEngineArguments",outs);Check(cmd.Contains("--nextgen-precise")== (args[5]=="precise"),"incorrect actual launcher flag");
+            Get<TextBox>(f,"inputBox").Text=args[3];Get<TextBox>(f,"outputBox").Text=args[4];
+            var outs=new object[]{null,null,null};string cmd=(string)Call(f,"CaptureEngineArguments",outs);Check(!cmd.Contains("--nextgen-precise")&&cmd.Contains("--mode nextgen"),"ordinary NextGen flag incorrect");
             if(args[0]=="run-click"){
                 f.ShowInTaskbar=false;f.StartPosition=FormStartPosition.Manual;f.Location=new System.Drawing.Point(-12000,-12000);f.Show();f.Location=new System.Drawing.Point(-12000,-12000);Application.DoEvents();
                 var run=Get<Button>(f,"runButton");int clicks=0;run.Click+=delegate{clicks++;};run.PerformClick();

@@ -26,7 +26,8 @@ class BoundedExportTests(unittest.TestCase):
                 p.touch()
                 pairs.append((p,p))
             class Selector:
-                def plan_source(self,src,guarded_full_delete_candidate=False):
+                def plan_source(self,src,guarded_full_delete_candidate=False,allow_atst_shadow=True):
+                    assert guarded_full_delete_candidate is False and allow_atst_shadow is False
                     if fail=="plan" and src.stem=="failure":
                         raise ValueError("synthetic plan rejection")
                     return {"keep":[[0.,2.]],"keep_ratio":1.0,"keep_s":2.0}

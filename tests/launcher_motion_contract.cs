@@ -82,24 +82,6 @@ public static class LauncherMotionContract
             Pump(130);Frame(f,b,dest,"motion-06-idle");
             Check(State<float>(b,"press")<.001f&&State<float>(b,"hover")<.001f&&!TimerEnabled(b,"animation"),"release left animation running");
             Check(clicks==0,"outside release unexpectedly invoked processing");
-            var precise=MainField<CheckBox>(f,"nextgenPreciseCheck");
-            var checkType=precise.GetType();
-            var pos=checkType.GetField("switchPosition",BindingFlags.Instance|BindingFlags.NonPublic);
-            var timer=checkType.GetField("switchTimer",BindingFlags.Instance|BindingFlags.NonPublic);
-            var click=checkType.GetMethod("OnClick",BindingFlags.Instance|BindingFlags.NonPublic);
-            Check(!precise.Checked&&(float)pos.GetValue(precise)==0f,"initial switch");
-            click.Invoke(precise,new object[]{EventArgs.Empty});
-            Check(precise.Checked,"native checkbox click did not enable precise");
-            Pump(35);Console.WriteLine("switch-on-mid "+ ((float)pos.GetValue(precise)).ToString("F3"));
-            if(dest!=null)Save(f,Path.Combine(dest,"switch-01-mid.png"));
-            Pump(140);Check((float)pos.GetValue(precise)>.99f&&!TimerEnabled(precise,"switchTimer"),"switch did not settle");
-            if(dest!=null)Save(f,Path.Combine(dest,"switch-02-on.png"));
-            click.Invoke(precise,new object[]{EventArgs.Empty});Check(!precise.Checked,"second click did not disable");
-            Pump(140);Check((float)pos.GetValue(precise)<.001f,"switch did not reset");
-            if(dest!=null)Save(f,Path.Combine(dest,"switch-03-off.png"));
-            click.Invoke(precise,new object[]{EventArgs.Empty});
-            click.Invoke(precise,new object[]{EventArgs.Empty});Pump(140);
-            Check(precise.Enabled&&!precise.Checked&&(float)pos.GetValue(precise)<.001f&&!TimerEnabled(precise,"switchTimer"),"fixed NextGen switch reset failed");
             // Keyboard and programmatic/native clicks tested on harmless
             // cancellation of a simulated install state (no process exists).
             var c=MainField<Button>(f,"cancelButton");

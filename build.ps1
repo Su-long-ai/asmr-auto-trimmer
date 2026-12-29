@@ -1,4 +1,4 @@
-param([string]$Version = "0.7.8", [switch]$LocalPreview)
+param([string]$Version = "0.7.9", [switch]$LocalPreview)
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Dist = Join-Path $Root "dist"

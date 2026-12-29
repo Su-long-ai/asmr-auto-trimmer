@@ -374,7 +374,7 @@ class NextgenSelector:
             },
         }
 
-    def plan_source(self, source, *, guarded_full_delete_candidate=None):
+    def plan_source(self, source, *, guarded_full_delete_candidate=None, allow_atst_shadow=True):
         source = Path(source)
         cached=_load_decision_cache(source)
         if cached is not None:
@@ -393,7 +393,7 @@ class NextgenSelector:
         )
         out["feature_cache_hit"] = bool(timing.get("cache_hit"))
         out["feature_cache_kind"] = timing.get("cache_kind")
-        shadow_enabled = os.environ.get(
+        shadow_enabled = bool(allow_atst_shadow) and os.environ.get(
             "ASMR_NEXTGEN_ATST_SHADOW", "0"
         ).strip().lower() in ("1", "true", "yes", "on")
         if guarded_full_delete_candidate is None:
