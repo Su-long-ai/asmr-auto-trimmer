@@ -1,3 +1,23 @@
+# v0.8.0 lean-runtime release verification
+
+- The steady-state ordinary NextGen Python dependency closure was exercised in an isolated Python environment with exactly 11 installed distributions. PyTorch CUDA and NumPy plus nine dependencies occupy 4,409,132,599 logical bytes (4.11 GiB); the CUDA PyTorch distribution alone accounts for 4,228,275,730 bytes. These are component sizes, not a measurement of all occupied machine storage.
+- The separately staged 20-distribution compiler closure occupies 222,767,411 logical bytes. The exact trace was regenerated from the 1,694,677,655-byte pinned source checkpoint and pinned upstream source, comparing eager and reloaded TorchScript results bit for bit. The generated trace is 357,328,880 bytes and its receipt binds provenance and SHA-256. Verification without the original source checkpoint or compiler dependencies passed a real CUDA forward (shape 1x62x3840).
+- New installs no longer fetch the legacy Whisper/CLAP/VoiceCLAP/VocalBurst model assets (measured previous asset sizes total approximately 1.706 GB). After verified trace compilation, the installer retires only its own original 1.695 GB checkpoint and temporary builder. Combined retained-model reduction is approximately 3.40 GB against keeping both the trace and original checkpoint plus these older assets. The retained Python package closure plus trace is approximately 4.77 GB (4.44 GiB), excluding Python itself, FFmpeg, source code, temporary downloads, decision/audio caches, and unrelated local assets. Peak installation storage is higher.
+- The real versioned native launcher accepted a trace-only environment and processed two existing complete audio sources in exact ordered multi-file mode. Three runs (two cold-cache, one warm-cache), each comprising two standalone FLACs and the merged FLAC, reproduced v0.7.9 exactly: 9/9 byte-identical outputs. No new quality claim or algorithm/model update.
+- Installation cleanup block exercised on an isolated installer-owned fixture; redundant source and compiler removed, external original checkpoint digest unchanged. The persistent package set was isolated using the existing pinned package files, and the compiler and GPU smoke were genuinely exercised locally. A complete clean third-party network download was not repeated. Compatible existing installations remain intact.
+- Native screenshot examples show the existing NextGen-only workspace using synthetic paths and status. No private audio, preference labels, machine profiles or new upstream weight files enter the release or repository.
+
+- Native package archive validation accepted the versioned payload and rejected old, modified and unexpected-member archives without overwriting the existing model fixture. A local wheel fixture also verified that compiler installation uses the selected managed interpreter and separate no-cache target, rather than the persistent Python package directory.
+
+- 101/101 Python regression tests passed, including exact trace receipt source rejection, metadata corruption, data mutation, and missing-receipt checks. Two additional runs with the final production-package builds reproduced all three reference outputs; 15/15 output files matched v0.7.9 across five real native launcher runs.
+
+## v0.8.0 release asset SHA-256
+- `ASMR-Auto-Trimmer-v0.8.0.exe`: `2d625b8c9f51728440ed326795f1469cb12cc6bf3c4813a107eacb9e8c8f4126`
+- `runtime-v0.8.0.zip`: `9b64ebe28cf05af45af2d00f9f419b208813961b7396fc70ac803212df214447`
+- `SHA256SUMS.txt`: `d6cb6604d4685b42cb8d67b9ec2b2e70c40887e1239f0523e713f9d90b098d18`
+
+---
+
 # v0.7.9 release verification
 
 - 98/98 Python regression tests passed. The removed Precise product CLI option is rejected in all modes, and explicit batch Opt-in fails before input scanning. Ordinary NextGen cannot activate the retired ATST shadow or candidate path even when historical research environment variables are set.

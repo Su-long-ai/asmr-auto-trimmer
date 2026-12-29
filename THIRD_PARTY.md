@@ -1,3 +1,7 @@
+## Lean v0.8.0 installation scope
+
+Only the pinned M2D source/checkpoint is used for one-time local exact trace compilation. The other licenses and citations below describe historical retained research; their model weights and packages are not installed by the current ordinary NextGen product.
+
 # Third-party components
 
 This repository does **not** commit large upstream model checkpoints.

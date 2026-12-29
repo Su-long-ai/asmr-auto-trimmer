@@ -1,3 +1,9 @@
+# v0.8.0 — Lean ordinary NextGen
+
+- Fresh product installer only needs PyTorch CUDA, NumPy, FFmpeg and the exact M2D trace. Temporary pinned model/compiler assets are verified, then retired from the newly owned install.
+- Legacy ASR, CLAP, VoiceCLAP, VocalBurst, AudioSetFit and their model prefetch are not installed. Legacy research is preserved; temporary Python wheels do not remain in a new uv package cache.
+- Current product CLI is NextGen-only; model heads and decision/render logic are unchanged. Compatible external and older managed installs remain reusable without modification. New installation component estimates and exact output verification are documented in RELEASE_VALIDATION.md.
+
 # v0.7.9 — Ordinary NextGen Studio
 
 - One audio picker: choose any one or multiple audio files; drop them anywhere in the window. Process exactly the selected files, preserve selection order, deduplicate identical paths, and isolate colliding output names.

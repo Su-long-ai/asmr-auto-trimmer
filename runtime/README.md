@@ -1,6 +1,6 @@
-# ASMR Auto Trimmer Runtime v0.7.9 — NextGen Studio
+# ASMR Auto Trimmer Runtime v0.8.0 — NextGen Studio
 
-v0.7.9 keeps the validated ordinary NextGen audio and preference policy unchanged, simplifies exact file selection and retires optional Precise product entry points. v0.7.6 also bounds selector memory, defers heavy imports on warm cache paths, improves source-clock handling, and excludes prior outputs from recursive rescans. The installable launcher checks the complete embedded runtime identity before use. The normal installer and reusable-environment path are retained.
+v0.8.0 keeps the validated ordinary NextGen audio and preference policy unchanged, simplifies exact file selection and retires optional Precise product entry points. v0.7.6 also bounds selector memory, defers heavy imports on warm cache paths, improves source-clock handling, and excludes prior outputs from recursive rescans. The installable launcher checks the complete embedded runtime identity before use. The normal installer and reusable-environment path are retained.
 
 Default product mode: `nextgen`.
 
@@ -24,7 +24,7 @@ OOF exact product geometry: accuracy 86.51%, KEEP recall 91.21%, DELETE recall 8
 
 `verify_install.py` checks the NextGen heads, metadata schema and selector parameters in addition to the existing CUDA/model environment.
 
-Legacy Standard/Aggressive remain available through CLI only, not the Windows launcher. Their long-track fast path and rollback variables are retained for fallback compatibility:
+Legacy Standard/Aggressive are archived research paths rather than product modes. Their historical rollback variables remain documented for research:
 - ASMR_LONG_TRACK_FAST=0
 - ASMR_LONG_TRACK_PARALLEL_DISCOVERY=0
 - ASMR_LONG_CLEANUP_SINGLE_PASS=1 is experimental only
@@ -32,3 +32,5 @@ Legacy Standard/Aggressive remain available through CLI only, not the Windows la
 Output layouts remain tracks / album / both; merged albums are FLAC.
 
 The retired Precise mode is no longer exposed in the product. The ordinary NextGen policy is unchanged. Historical experiments are retained outside the product.
+
+Lean setup uses only pinned CUDA PyTorch + NumPy and FFmpeg at runtime; M2D compiler dependencies are temporary, and the exact trace is retained with a SHA-256/provenance receipt. No legacy model prefetch; new package installs avoid durable uv wheel caches. Existing shared environments and model assets are never pruned by setup.

@@ -51,6 +51,13 @@ class M2DRuntimeCheckpointTests(unittest.TestCase):
             },clear=False):
                 self.assertEqual(rp.m2d_torchscript(),ts)
 
+    def test_trace_only_model_root_without_full_checkpoint(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);model=root/"m2d_clap_2025"/"m2d_clap_vit_base-80x1001p16x16p16kpBpTI-2025";model.mkdir(parents=True);ts=model/"checkpoint-30.runtime-m2d.ts";ts.write_bytes(b"trace")
+            with patch.dict(os.environ,{"ASMR_MODEL_ROOT":str(root),"ASMR_M2D_CHECKPOINT":"","ASMR_M2D_TORCHSCRIPT":""},clear=False):
+                self.assertEqual(rp.m2d_torchscript(),ts)
+                with self.assertRaises(FileNotFoundError):rp.m2d_checkpoint()
+
     def test_torchscript_absence_is_none(self):
         with tempfile.TemporaryDirectory() as td:
             full=Path(td)/"checkpoint-30.pth"

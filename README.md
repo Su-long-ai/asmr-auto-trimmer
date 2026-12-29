@@ -1,6 +1,6 @@
-# ASMR Auto Trimmer v0.7.9 — NextGen Studio
+# ASMR Auto Trimmer v0.8.0 — NextGen Studio
 
-v0.7.9 simplifies the launcher to NextGen only, adds exact multi-file selection and whole-window drag-and-drop, and offers concise progress with a full diagnostic log toggle. The ordinary NextGen decision logic remains identical to the validated baseline. The optional Precise mode has been retired from the product. The resizable workspace has matching light/dark appearance, native high-DPI rendering, coherent dropdown menus, drag-and-drop source selection, an actual task clock, and efficient hover/press animations. Existing installation and local environment reuse remain available.
+v0.8.0 simplifies the launcher to NextGen only, adds exact multi-file selection and whole-window drag-and-drop, and offers concise progress with a full diagnostic log toggle. The ordinary NextGen decision logic remains identical to the validated baseline. The optional Precise mode has been retired from the product. The resizable workspace has matching light/dark appearance, native high-DPI rendering, coherent dropdown menus, drag-and-drop source selection, an actual task clock, and efficient hover/press animations. Existing installation and local environment reuse remain available.
 
 Screenshots use synthetic file names and progress for illustration.
 
@@ -8,9 +8,11 @@ Screenshots use synthetic file names and progress for illustration.
 
 [Light appearance](docs/screenshots/workspace-light.png)
 
+**Lean installation in v0.8.0.** New installs retain only CUDA PyTorch, NumPy, their required dependency closure, FFmpeg, and the locally compiled exact M2D inference trace. Legacy model downloads are retired. Temporary compiler dependencies and the installer-owned original checkpoint are removed after real GPU verification. A compatible existing environment is reused without deleting or changing its model assets. See [release validation](RELEASE_VALIDATION.md) for measured component sizes and the fresh-install validation scope.
+
 The previous v0.7.6 release also bounds selector memory, defers heavy imports on warm cache paths, improves source-clock handling, and excludes prior outputs from recursive rescans. The installable launcher checks the complete embedded runtime identity before use. The normal installer and reusable-environment path are retained.
 
-v0.7.6 preserved the default decision policy. Its optional Precise experiment is retired in v0.7.9.
+v0.7.6 preserved the default decision policy. Its optional Precise experiment is retired in v0.8.0.
 
 v0.7.5 performance work remains the default execution baseline: bit-identical traced M2D loading, exact f32 streaming decode/encode, shared temporal prefix sums, and one-file-ahead batch planning during render.
 
@@ -27,7 +29,7 @@ learned preference and globally selects continuous regions worth keeping.
 5. Render those intervals directly from the original source in one FFmpeg graph.
 
 There is no iterative Whisper -> cut -> Whisper loop in the NextGen path.
-Standard and Aggressive remain available only through the legacy CLI for compatibility.
+Standard and Aggressive are retired from the current product; their prior versions and research remain archived.
 
 ## Frozen product gate
 
@@ -69,4 +71,4 @@ Source files are never overwritten. Album-only deletion of individual products s
 
 ## Environment and packaging
 
-Download the [latest release](https://github.com/Su-long-ai/asmr-auto-trimmer/releases/latest) and run the Windows EXE. The launcher obtains the matching verified `runtime-v0.7.9.zip` and places the adapter in its own versioned directory. Compatible explicitly configured or older fully managed Python/model environments are reused after validation; previous adapters stay intact for rollback. Fresh or incomplete environments still require normal setup. Feature caches may be regenerated after an upgrade. Large upstream model weights are not bundled.
+Download the [latest release](https://github.com/Su-long-ai/asmr-auto-trimmer/releases/latest) and run the EXE. Fresh setup installs only the ordinary NextGen runtime: CUDA PyTorch, NumPy, FFmpeg, one verified M2D trace and tiny frozen preference heads. A pinned source checkpoint and compiler-only packages are acquired temporarily to derive the exact trace and are retired from the new owned install after equality verification. No Whisper, separate CLAP, VoiceCLAP, VocalBurst, AudioSetFit, or legacy mode dependencies are downloaded by normal setup. Existing compatible environments are reused without altering them. First setup has a larger temporary download/compilation peak than its steady-state footprint.

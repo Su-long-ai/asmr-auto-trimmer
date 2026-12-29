@@ -66,6 +66,8 @@ def prepare(source: Path, output: Path | None, m2d_repo: Path, *,
 
     built_ts=False
     if torchscript_output is not None and not ts_ok:
+        from m2d_trace_receipt import source_valid,write_receipt
+        if not source_valid(source):raise RuntimeError("Pinned source checkpoint hash mismatch")
         if not torch.cuda.is_available():
             raise RuntimeError("CUDA is required to prepare the M2D TorchScript runtime")
         torchscript_output.parent.mkdir(parents=True,exist_ok=True)
@@ -87,6 +89,7 @@ def prepare(source: Path, output: Path | None, m2d_repo: Path, *,
             tmp_ts.unlink(missing_ok=True)
             raise RuntimeError("saved M2D TorchScript output mismatch")
         tmp_ts.replace(torchscript_output)
+        write_receipt(torchscript_output,source)
         built_ts=True
 
     return {

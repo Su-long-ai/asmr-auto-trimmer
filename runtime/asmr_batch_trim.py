@@ -5035,19 +5035,7 @@ def gui(initial_paths=None):
     mode_frame=tk.LabelFrame(root,text="处理模式")
     mode_frame.pack(fill="x",padx=10,pady=(0,8))
     mode_var=tk.StringVar(value="nextgen")
-    tk.Radiobutton(
-        mode_frame,text="标准 v3/v4（推荐）：目标二审 + 安静/不连续/密集语言 + 大人声边界",
-        variable=mode_var,value="standard"
-    ).pack(anchor="w",padx=8,pady=(5,1))
-    tk.Radiobutton(
-        mode_frame,text="激进目标净化（宽目标族）：目标 gate + 尽量删说话/安静/长非目标段",
-        variable=mode_var,value="aggressive"
-    ).pack(anchor="w",padx=8,pady=(1,1))
-    tk.Radiobutton(
-        mode_frame,text="NextGen 连续好段：个人偏好时序评分 + 全局 DP + 单次渲染（新架构）",
-        variable=mode_var,value="nextgen"
-    ).pack(anchor="w",padx=8,pady=(1,5))
-
+    tk.Label(mode_frame,text="NextGen 连续好段").pack(anchor="w",padx=8)
     format_frame=tk.Frame(mode_frame)
     format_frame.pack(anchor="w",padx=8,pady=(0,5))
     tk.Label(format_frame,text="NextGen 输出格式:").pack(side="left")
@@ -5302,7 +5290,7 @@ def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("paths",nargs="*")
     ap.add_argument("--gui",action="store_true")
-    ap.add_argument("--mode",choices=("standard","aggressive","nextgen"),default="nextgen")
+    ap.add_argument("--mode",choices=("nextgen",),default="nextgen")
     ap.add_argument("--format",choices=("flac","wav","m4a","mp3"),default="flac")
     args=ap.parse_args()
     if args.gui or not args.paths:

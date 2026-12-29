@@ -288,12 +288,12 @@ def _explicit_output_routes(inputs,out):
 
 
 def main():
-    ap=argparse.ArgumentParser(description="ASMR Auto Trimmer v0.7.9 Boundary Refiner adapter")
+    ap=argparse.ArgumentParser(description="ASMR Auto Trimmer v0.8.0 Boundary Refiner adapter")
     pick=ap.add_mutually_exclusive_group(required=True)
     pick.add_argument("--input",action="append",help="one audio path; repeat for an exact selection")
     pick.add_argument("--input-list",help="UTF-8 file containing one selected audio path per line")
     ap.add_argument("--output",required=True)
-    ap.add_argument("--mode",choices=("standard","aggressive","nextgen"),default="nextgen")
+    ap.add_argument("--mode",choices=("nextgen",),default="nextgen")
     ap.add_argument("--format",choices=("flac","wav","m4a","mp3"),default="flac")
     ap.add_argument(
         "--output-layout",

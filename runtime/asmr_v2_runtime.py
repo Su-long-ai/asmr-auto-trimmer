@@ -6,9 +6,9 @@ import numpy as np,torch
 HERE=Path(__file__).resolve().parent
 DCACHE=HERE/".v2_shadow_cache"/"m2d_decision_v1"
 from runtime_paths import m2d_repo,m2d_runtime_checkpoint,m2d_torchscript
-M2D_REPO=m2d_repo()
-WEIGHT=m2d_runtime_checkpoint()
 M2D_TORCHSCRIPT=m2d_torchscript()
+M2D_REPO=m2d_repo() if M2D_TORCHSCRIPT is None else None
+WEIGHT=m2d_runtime_checkpoint() if M2D_TORCHSCRIPT is None else None
 SR=16000
 BLOCK_S=10.0
 BLOCK_N=int(SR*BLOCK_S)

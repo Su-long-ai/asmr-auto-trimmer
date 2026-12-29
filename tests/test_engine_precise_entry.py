@@ -14,7 +14,7 @@ class RetiredPreciseEntryTest(unittest.TestCase):
             args=["engine.py","--input",p,"--output",p,"--mode",mode,"--format","flac"]
             if flag:args.append("--nextgen-precise")
             with patch.dict(sys.modules,{"asmr_batch_trim":stubs}),patch.object(sys,"argv",args),patch.dict(os.environ,{},clear=False),patch("sys.stdout",new_callable=io.StringIO),patch("sys.stderr",new_callable=io.StringIO):
-                if flag:
+                if flag or mode!="nextgen":
                     with self.assertRaises(SystemExit) as exc:engine.main()
                     self.assertEqual(exc.exception.code,2);self.assertEqual(captured,[])
                 else:engine.main();self.assertEqual(captured[0][1]["mode"],mode);self.assertIs(captured[0][1]["nextgen_precise"],False)

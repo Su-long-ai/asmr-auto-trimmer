@@ -34,7 +34,7 @@ public static class ReleaseIdentityContract
             var choose=typeof(MainForm).GetMethod("SelectRuntimeRoot",BindingFlags.Static|BindingFlags.NonPublic);
             Check(choose!=null,"runtime root chooser missing");
             Func<string> selected=delegate{return (string)choose.Invoke(null,new object[]{app});};
-            var fresh=Path.Combine(app,"0.7.9");var previous=Path.Combine(app,"0.7.6");var legacy=Path.Combine(app,"0.7.0");
+            var fresh=Path.Combine(app,"0.8.0");var previous=Path.Combine(app,"0.7.6");var legacy=Path.Combine(app,"0.7.0");
             Check(selected()==fresh,"fresh installation path");
             Directory.CreateDirectory(previous);Check(selected()==fresh,"legacy runtime must remain untouched");
             Directory.CreateDirectory(fresh);Check(selected()==fresh,"existing current runtime should be reused");

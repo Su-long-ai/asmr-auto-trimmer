@@ -16,9 +16,9 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyDescription("Preference-trained automatic ASMR ear-licking trimmer")]
 [assembly: System.Reflection.AssemblyCompany("Su-long-ai")]
 [assembly: System.Reflection.AssemblyProduct("ASMR Auto Trimmer")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.7.9")]
-[assembly: System.Reflection.AssemblyVersion("0.7.9.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.7.9.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.8.0")]
+[assembly: System.Reflection.AssemblyVersion("0.8.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.8.0.0")]
 
 namespace ASMRAutoTrimmer
 {
@@ -43,12 +43,10 @@ namespace ASMRAutoTrimmer
             d["ASMR_PYTHON"] = Python;
             d["ASMR_V9_PYTHON"] = Python;
             d["ASMR_MODEL_ROOT"] = ModelRoot;
-            d["ASMR_M2D_REPO"] = M2dRepo;
-            d["ASMR_M2D_CHECKPOINT"] = M2dCheckpoint;
-            d["ASMR_AUDIOSETFIT_SRC"] = AudioSetFitSrc;
+            if(Directory.Exists(M2dRepo))d["ASMR_M2D_REPO"] = M2dRepo;
+            if(File.Exists(M2dCheckpoint))d["ASMR_M2D_CHECKPOINT"] = M2dCheckpoint;
+
             if (File.Exists(M2dTorchScript)) d["ASMR_M2D_TORCHSCRIPT"] = M2dTorchScript;
-            if (Directory.Exists(AtstRepo)) d["ASMR_ATST_REPO"] = AtstRepo;
-            if (File.Exists(AtstCheckpoint)) d["ASMR_ATST_CHECKPOINT"] = AtstCheckpoint;
             d["PYTHONDONTWRITEBYTECODE"] = "1";
             d["HF_DATASETS_OFFLINE"] = "1";
             d["HF_HUB_OFFLINE"] = "1";
@@ -61,8 +59,8 @@ namespace ASMRAutoTrimmer
 
     public class MainForm : Form
     {
-        const string AppVersion = "0.7.9";
-        const string RuntimeUrl = "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.7.9/runtime-v0.7.9.zip";
+        const string AppVersion = "0.8.0";
+        const string RuntimeUrl = "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.8.0/runtime-v0.8.0.zip";
         const long ExpectedM2dWeightBytes = 1694677655L;
 
         readonly string AppBase;
@@ -1698,7 +1696,7 @@ namespace ASMRAutoTrimmer
             if(d.ContainsKey("ASMR_PYTHON")||d.ContainsKey("ASMR_MODEL_ROOT")||
                 d.ContainsKey("ASMR_M2D_REPO")||d.ContainsKey("ASMR_AUDIOSETFIT_SRC"))
                 return ValidateReuseValues(d,File.Exists(ReuseProfilePath)?ReuseProfilePath:"process environment",validatePython,emitLog);
-            foreach(var version in new[]{"0.7.8","0.7.7","0.7.6","0.7.0"})
+            foreach(var version in new[]{"0.7.9","0.7.8","0.7.7","0.7.6","0.7.0"})
             {
                 var old=Path.Combine(AppBase,version);
                 var modelRoot=Path.Combine(old,"models");
@@ -1719,78 +1717,24 @@ namespace ASMRAutoTrimmer
         }
         ReuseProfile ValidateReuseValues(Dictionary<string,string> d,string source,bool validatePython,bool emitLog)
         {
-            string py, modelRoot, m2dRepo, m2dCheckpoint, audioSetFit;
-            if (!d.TryGetValue("ASMR_PYTHON", out py) ||
-                !d.TryGetValue("ASMR_MODEL_ROOT", out modelRoot) ||
-                !d.TryGetValue("ASMR_M2D_REPO", out m2dRepo) ||
-                !d.TryGetValue("ASMR_AUDIOSETFIT_SRC", out audioSetFit))
-                return null;
-
-            if (!d.TryGetValue("ASMR_M2D_CHECKPOINT", out m2dCheckpoint))
-            {
-                m2dCheckpoint = Path.Combine(
-                    modelRoot, "m2d_clap_2025",
-                    "m2d_clap_vit_base-80x1001p16x16p16kpBpTI-2025",
-                    "checkpoint-30.pth"
-                );
+            string py,modelRoot;
+            if(!d.TryGetValue("ASMR_PYTHON",out py)||!d.TryGetValue("ASMR_MODEL_ROOT",out modelRoot))return null;
+            if(!File.Exists(py)||!Directory.Exists(modelRoot))return null;
+            var p=new ReuseProfile();p.Python=py;p.ModelRoot=modelRoot;p.Source=source;
+            d.TryGetValue("ASMR_M2D_REPO",out p.M2dRepo);d.TryGetValue("ASMR_AUDIOSETFIT_SRC",out p.AudioSetFitSrc);
+            var modelDir=Path.Combine(modelRoot,"m2d_clap_2025","m2d_clap_vit_base-80x1001p16x16p16kpBpTI-2025");
+            if(!d.TryGetValue("ASMR_M2D_CHECKPOINT",out p.M2dCheckpoint))p.M2dCheckpoint=Path.Combine(modelDir,"checkpoint-30.pth");
+            if(!d.TryGetValue("ASMR_M2D_TORCHSCRIPT",out p.M2dTorchScript))p.M2dTorchScript=Path.Combine(Path.GetDirectoryName(p.M2dCheckpoint),"checkpoint-30.runtime-m2d.ts");
+            bool hasTrace=File.Exists(p.M2dTorchScript)&&new FileInfo(p.M2dTorchScript).Length>100000000;
+            bool hasFull=File.Exists(p.M2dCheckpoint)&&new FileInfo(p.M2dCheckpoint).Length==ExpectedM2dWeightBytes;
+            if(hasTrace){if(!hasFull&&!File.Exists(Path.ChangeExtension(p.M2dTorchScript,".receipt.json")))return null;}
+            else {
+                if(!hasFull||!Directory.Exists(p.M2dRepo)||!File.Exists(Path.Combine(p.M2dRepo,"examples","portable_m2d.py")))return null;
+                var rev=Path.Combine(p.M2dRepo,".asmr_source_revision");if(!File.Exists(rev)||File.ReadAllText(rev).Trim()!="3d0c4de9447c404a8d3f9f37e04f53bc902e09b3")return null;
             }
-
-            var p = new ReuseProfile();
-            p.Python = py;
-            p.ModelRoot = modelRoot;
-            p.M2dRepo = m2dRepo;
-            p.M2dCheckpoint = m2dCheckpoint;
-            p.AudioSetFitSrc = audioSetFit;
-            d.TryGetValue("ASMR_M2D_TORCHSCRIPT", out p.M2dTorchScript);
-            d.TryGetValue("ASMR_ATST_REPO", out p.AtstRepo);
-            d.TryGetValue("ASMR_ATST_CHECKPOINT", out p.AtstCheckpoint);
-            p.Source = source;
-
-            if (!File.Exists(p.Python)) return null;
-            if (!Directory.Exists(p.ModelRoot)) return null;
-            if (!Directory.Exists(p.M2dRepo)) return null;
-            if (!Directory.Exists(p.AudioSetFitSrc)) return null;
-            if (!File.Exists(Path.Combine(p.M2dRepo, "examples", "portable_m2d.py"))) return null;
-            if (!Directory.Exists(Path.Combine(p.AudioSetFitSrc, "audiosetfit"))) return null;
-            var m2dMarker = Path.Combine(p.M2dRepo, ".asmr_source_revision");
-            var asfMarker = Path.Combine(Directory.GetParent(p.AudioSetFitSrc).FullName, ".asmr_source_revision");
-            if (!File.Exists(m2dMarker) ||
-                File.ReadAllText(m2dMarker).Trim() != "3d0c4de9447c404a8d3f9f37e04f53bc902e09b3") return null;
-            if (!File.Exists(asfMarker) ||
-                File.ReadAllText(asfMarker).Trim() != "85dd7e5ab2f4e912cd5a3dec8e4a510b3cf8a1f3") return null;
-            if (!File.Exists(p.M2dCheckpoint)) return null;
-            if (new FileInfo(p.M2dCheckpoint).Length != ExpectedM2dWeightBytes) return null;
-
-            string[,] required = new string[,] {
-                {"faster_whisper_base", "config.json"},
-                {"faster_whisper_base", "model.bin"},
-                {"faster_whisper_base", "tokenizer.json"},
-                {"faster_whisper_base", "vocabulary.txt"},
-                {"faster_whisper_small", "config.json"},
-                {"faster_whisper_small", "model.bin"},
-                {"faster_whisper_small", "tokenizer.json"},
-                {"faster_whisper_small", "vocabulary.txt"},
-                {"voiceclap_commercial", "config.json"},
-                {"voiceclap_commercial", "model.safetensors"},
-                {"vocal_burst_detector_v2", "vocal_burst_mlp_v2.pt"},
-                {"clap_htsat_unfused", "config.json"},
-                {"clap_htsat_unfused", "pytorch_model.bin"},
-                {"clap_htsat_unfused", "preprocessor_config.json"}
-            };
-            for (int i = 0; i < required.GetLength(0); i++)
-            {
-                if (!HasFile(p.ModelRoot, Path.Combine(required[i,0], required[i,1]))) return null;
-            }
-
             if (validatePython)
             {
-                var code =
-                    "import torch,torchvision,sklearn,joblib;" +
-                    "assert torch.__version__=='2.13.0+cu126',torch.__version__;" +
-                    "assert torchvision.__version__=='0.28.0+cu126',torchvision.__version__;" +
-                    "assert sklearn.__version__=='1.9.0',sklearn.__version__;" +
-                    "assert joblib.__version__=='1.5.3',joblib.__version__;" +
-                    "assert torch.cuda.is_available()";
+                var code = "import torch,numpy;assert torch.__version__=='2.13.0+cu126';assert numpy.__version__=='1.26.4';assert torch.cuda.is_available()";
                 var rc = RunQuick(p.Python, "-c \"" + code + "\"", 15000);
                 if (rc != 0) return null;
             }
@@ -1801,7 +1745,7 @@ namespace ASMRAutoTrimmer
                 Append("[reuse] Python: " + p.Python);
                 Append("[reuse] Models: " + p.ModelRoot);
                 Append("[reuse] M2D: " + p.M2dRepo);
-                Append("[reuse] AudioSetFit: " + p.AudioSetFitSrc);
+                Append("[reuse] M2D trace: " + p.M2dTorchScript);
             }
             return p;
         }
@@ -1950,7 +1894,8 @@ namespace ASMRAutoTrimmer
 
                     var localWeight = Path.Combine(RuntimeRoot, "models", "m2d_clap_2025",
                         "m2d_clap_vit_base-80x1001p16x16p16kpBpTI-2025", "checkpoint-30.pth");
-                    bool localM2d = File.Exists(localWeight) && new FileInfo(localWeight).Length == ExpectedM2dWeightBytes;
+                    var localTrace=Path.Combine(Path.GetDirectoryName(localWeight),"checkpoint-30.runtime-m2d.ts");
+                bool localM2d = (File.Exists(localTrace)&&new FileInfo(localTrace).Length>100000000&&File.Exists(Path.ChangeExtension(localTrace,".receipt.json"))) || (File.Exists(localWeight) && new FileInfo(localWeight).Length == ExpectedM2dWeightBytes);
                     Append("[check] 产品托管 M2D checkpoint: " + (localM2d ? "OK" : "未完成"));
 
                     var reuse = LoadReusableProfile(true, true);
@@ -2121,7 +2066,7 @@ namespace ASMRAutoTrimmer
             {
                 var reuse = LoadReusableProfile(true, false);
                 var msg = reuse != null
-                    ? "已发现完整兼容的现有环境，但 v0.7.9 runtime 尚未接入。\n\n请点击“安装 / 接入环境”。这只会更新小型 runtime adapter，不会重复下载大模型。"
+                    ? "已发现完整兼容的现有环境，但 v0.8.0 runtime 尚未接入。\n\n请点击“安装 / 接入环境”。这只会更新小型 runtime adapter，不会重复下载大模型。"
                     : "运行环境尚未准备完整。\n\n“检查环境”不会下载；请点击“安装 / 接入环境”完成缺失项。";
                 MessageBox.Show(this, msg, "ASMR Auto Trimmer");
                 return;

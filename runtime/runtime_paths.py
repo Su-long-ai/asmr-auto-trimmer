@@ -166,20 +166,18 @@ def m2d_runtime_checkpoint() -> Path:
 
 
 def m2d_torchscript() -> Path | None:
-    """Return an optional traced M2D runtime artifact.
-
-    This artifact preserves the fixed 10-second production forward graph while
-    avoiding timm/nnAudio imports on each cold start. Absence is always safe:
-    callers fall back to the normal PortableM2D checkpoint path.
-    """
+    """Resolve traced runtime even when the full training checkpoint was retired."""
     env=os.environ.get("ASMR_M2D_TORCHSCRIPT")
-    if env:
-        p=Path(env)
-        if p.is_file():
-            return p
-    full=m2d_checkpoint()
-    candidate=full.with_name("checkpoint-30.runtime-m2d.ts")
-    return candidate if candidate.is_file() else None
+    candidates=[]
+    if env and Path(env).is_file():return Path(env)
+    full_env=os.environ.get("ASMR_M2D_CHECKPOINT")
+    if full_env:
+        sibling=Path(full_env).with_name("checkpoint-30.runtime-m2d.ts")
+        return sibling if sibling.is_file() else None
+    model_dir="m2d_clap_vit_base-80x1001p16x16p16kpBpTI-2025"
+    candidates.extend([model_root()/"m2d_clap_2025"/model_dir/"checkpoint-30.runtime-m2d.ts",ROOT/"external"/"m2d_clap_2025"/model_dir/"checkpoint-30.runtime-m2d.ts"])
+    p=_existing(*candidates)
+    return p if p is not None and p.is_file() else None
 
 
 def torch_lib_dirs() -> list[Path]:
