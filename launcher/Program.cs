@@ -1566,7 +1566,7 @@ namespace ASMRAutoTrimmer
                 if(line.Contains("READY"))return "环境已就绪，可以开始剪辑。";
                 return "现有环境可复用，仅需更新运行组件。";
             }
-            if(line.StartsWith("[processing]"))return "开始剪辑，正在识别并保留适合的音频片段…";
+            if(line.StartsWith("[processing] mode="))return "开始剪辑，正在识别并保留适合的音频片段…";
             if(line.StartsWith("[reuse]")&&(line.Contains("通过预检")||line.Contains("已验证兼容现有环境")))return "复用现有运行环境，无需重新下载模型。";
             if(line.StartsWith("[setup]"))return "正在补齐缺少的运行组件…";
             if(line.StartsWith("NextGen 完成:")){
@@ -1574,7 +1574,12 @@ namespace ASMRAutoTrimmer
                 return parts.Length>=2?"已处理："+parts[0].Substring("NextGen 完成:".Length).Trim()+" · "+parts[1].Trim().Replace("KEEP ","保留 "):line.Replace("NextGen 完成:","已处理：");
             }
             if(line.StartsWith("NextGen 无可保留连续好段:"))return "没有适合保留的片段："+line.Substring("NextGen 无可保留连续好段:".Length).Trim();
-            if(line.StartsWith("NextGen 失败:"))return "有音轨处理失败，请查看详细日志。";
+            if(line.StartsWith("NextGen 失败:")){
+                var detail=line.Substring("NextGen 失败:".Length).Trim();
+                int separator=detail.IndexOf(": ",StringComparison.Ordinal);
+                var name=separator>=0?detail.Substring(0,separator):detail;
+                return "处理失败："+name+"，请查看详细日志。";
+            }
             if(line.StartsWith("[summary]")){
                 var match=System.Text.RegularExpressions.Regex.Match(line,@"ok=(\d+) rejected=(\d+) failed=(\d+)");
                 if(match.Success)return "已完成：成功 "+match.Groups[1].Value+" 条，整轨舍弃 "+match.Groups[2].Value+" 条，失败 "+match.Groups[3].Value+" 条。";
@@ -2378,6 +2383,14 @@ namespace ASMRAutoTrimmer
             p.StartInfo.CreateNoWindow = true;
             p.StartInfo.RedirectStandardOutput = true;
             p.StartInfo.RedirectStandardError = true;
+            if(!installationProcess)
+            {
+                // Match Python's redirected streams to the GUI reader so Unicode
+                // track names and status prefixes survive Windows code pages.
+                p.StartInfo.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8";
+                p.StartInfo.StandardOutputEncoding = Encoding.UTF8;
+                p.StartInfo.StandardErrorEncoding = Encoding.UTF8;
+            }
             string[] profileKeys = new string[] {
                 "ASMR_BACKEND", "ASMR_M2D_ONNX", "ASMR_PYTHON", "ASMR_V9_PYTHON", "ASMR_MODEL_ROOT",
                 "ASMR_M2D_REPO", "ASMR_M2D_CHECKPOINT", "ASMR_AUDIOSETFIT_SRC", "ASMR_M2D_TORCHSCRIPT", "ASMR_ATST_REPO", "ASMR_ATST_CHECKPOINT"
