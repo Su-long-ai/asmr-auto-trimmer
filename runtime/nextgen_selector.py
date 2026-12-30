@@ -21,6 +21,8 @@ DECISION_CACHE = HERE / ".v2_shadow_cache" / "m2d_decision_v1"
 
 def _apply_launcher_reuse_profile():
     """Mirror launcher environment injection for direct CLI/shadow execution."""
+    from inference_backend import backend
+    if os.environ.get("ASMR_BACKEND") or backend()=="directml":return
     local = os.environ.get("LOCALAPPDATA")
     if not local:
         return
@@ -55,7 +57,8 @@ def _source_key(source):
 
 def _load_decision_cache(source):
     """Light cache path that avoids importing torch/M2D on cache hits."""
-    cp=DECISION_CACHE/f"{_source_key(source)}.npz"
+    from inference_backend import backend,cache_path
+    cp=cache_path(source) if backend()=="directml" else DECISION_CACHE/f"{_source_key(source)}.npz"
     if not cp.is_file() or cp.stat().st_size<=0:
         return None
     z=np.load(cp)
@@ -381,7 +384,9 @@ class NextgenSelector:
             X,c,duration,timing=cached
         else:
             # Heavy torch/M2D import is paid only for genuinely uncached audio.
-            from asmr_v2_shadow import extract_decision_features
+            from inference_backend import backend
+            if backend()=="directml":from m2d_dml_runtime import extract_decision_features
+            else:from asmr_v2_shadow import extract_decision_features
             X, c, duration, timing = extract_decision_features(source)
         out = self.plan_features(X, c, duration)
         out["source"] = str(source)

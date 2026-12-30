@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -16,9 +16,9 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyDescription("Preference-trained automatic ASMR ear-licking trimmer")]
 [assembly: System.Reflection.AssemblyCompany("Su-long-ai")]
 [assembly: System.Reflection.AssemblyProduct("ASMR Auto Trimmer")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.8.0")]
-[assembly: System.Reflection.AssemblyVersion("0.8.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.8.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.8.1")]
+[assembly: System.Reflection.AssemblyVersion("0.8.1.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.8.1.0")]
 
 namespace ASMRAutoTrimmer
 {
@@ -27,6 +27,8 @@ namespace ASMRAutoTrimmer
 
     sealed class ReuseProfile
     {
+        public string Backend = "cuda";
+        public string M2dOnnx = "";
         public string Python = "";
         public string ModelRoot = "";
         public string M2dRepo = "";
@@ -40,10 +42,12 @@ namespace ASMRAutoTrimmer
         public Dictionary<string, string> EnvironmentMap()
         {
             var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            d["ASMR_BACKEND"] = Backend;
+            if(Backend=="directml")d["ASMR_M2D_ONNX"] = M2dOnnx;
             d["ASMR_PYTHON"] = Python;
             d["ASMR_V9_PYTHON"] = Python;
             d["ASMR_MODEL_ROOT"] = ModelRoot;
-            if(Directory.Exists(M2dRepo))d["ASMR_M2D_REPO"] = M2dRepo;
+            if(Backend=="cuda" && Directory.Exists(M2dRepo))d["ASMR_M2D_REPO"] = M2dRepo;
             if(File.Exists(M2dCheckpoint))d["ASMR_M2D_CHECKPOINT"] = M2dCheckpoint;
 
             if (File.Exists(M2dTorchScript)) d["ASMR_M2D_TORCHSCRIPT"] = M2dTorchScript;
@@ -59,8 +63,8 @@ namespace ASMRAutoTrimmer
 
     public class MainForm : Form
     {
-        const string AppVersion = "0.8.0";
-        const string RuntimeUrl = "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.8.0/runtime-v0.8.0.zip";
+        const string AppVersion = "0.8.1";
+        const string RuntimeUrl = "https://github.com/Su-long-ai/asmr-auto-trimmer/releases/download/v0.8.1/runtime-v0.8.1.zip";
         const long ExpectedM2dWeightBytes = 1694677655L;
 
         readonly string AppBase;
@@ -1669,7 +1673,7 @@ namespace ASMRAutoTrimmer
             }
 
             string[] keys = new string[] {
-                "ASMR_PYTHON", "ASMR_MODEL_ROOT", "ASMR_M2D_REPO",
+                "ASMR_BACKEND", "ASMR_M2D_ONNX", "ASMR_PYTHON", "ASMR_MODEL_ROOT", "ASMR_M2D_REPO",
                 "ASMR_M2D_CHECKPOINT", "ASMR_AUDIOSETFIT_SRC", "ASMR_M2D_TORCHSCRIPT", "ASMR_ATST_REPO", "ASMR_ATST_CHECKPOINT"
             };
             foreach (var key in keys)
@@ -1686,7 +1690,33 @@ namespace ASMRAutoTrimmer
             catch { return false; }
         }
 
-        ReuseProfile LoadReusableProfile(bool validatePython, bool emitLog)
+        string LocalOnnxPath()
+        {
+            return Path.Combine(RuntimeRoot,"models","m2d_clap_2025","m2d_clap_vit_base-80x1001p16x16p16kpBpTI-2025","checkpoint-30.runtime-m2d.onnx");
+        }
+        bool PreferCuda()
+        {
+            string backend;
+            return ReadProfileValues().TryGetValue("ASMR_BACKEND",out backend) && String.Equals(backend,"cuda",StringComparison.OrdinalIgnoreCase);
+        }
+        ReuseProfile LoadDirectMlProfile(bool validatePython,bool emitLog)
+        {
+            var graph=LocalOnnxPath();var py=Path.Combine(RuntimeRoot,".venv","Scripts","python.exe");
+            if(!File.Exists(py)||!File.Exists(graph)||new FileInfo(graph).Length<100000000||!File.Exists(Path.ChangeExtension(graph,".receipt.json")))return null;
+            if(validatePython)
+            {
+                var code="import onnxruntime as ort,numpy;assert ort.__version__=='1.24.4';assert numpy.__version__=='1.26.4';assert 'DmlExecutionProvider' in ort.get_available_providers()";
+                if(RunQuick(py,"-c \""+code+"\"",15000)!=0)return null;
+            }
+            if(emitLog)Append("[reuse] Local DirectML NextGen environment.");
+            return new ReuseProfile(){Backend="directml",Python=py,ModelRoot=Path.Combine(RuntimeRoot,"models"),M2dOnnx=graph,Source="managed DirectML"};
+        }
+        ReuseProfile LoadReusableProfile(bool validatePython,bool emitLog)
+        {
+            if(!PreferCuda()){var direct=LoadDirectMlProfile(validatePython,emitLog);if(direct!=null)return direct;}
+            return LoadCudaReuseProfile(validatePython,emitLog);
+        }
+        ReuseProfile LoadCudaReuseProfile(bool validatePython, bool emitLog)
         {
             var d=ReadProfileValues();
             // Honor explicit profiles first. A previously fully managed install
@@ -1696,7 +1726,7 @@ namespace ASMRAutoTrimmer
             if(d.ContainsKey("ASMR_PYTHON")||d.ContainsKey("ASMR_MODEL_ROOT")||
                 d.ContainsKey("ASMR_M2D_REPO")||d.ContainsKey("ASMR_AUDIOSETFIT_SRC"))
                 return ValidateReuseValues(d,File.Exists(ReuseProfilePath)?ReuseProfilePath:"process environment",validatePython,emitLog);
-            foreach(var version in new[]{"0.7.9","0.7.8","0.7.7","0.7.6","0.7.0"})
+            foreach(var version in new[]{"0.8.0","0.7.9","0.7.8","0.7.7","0.7.6","0.7.0"})
             {
                 var old=Path.Combine(AppBase,version);
                 var modelRoot=Path.Combine(old,"models");
@@ -1895,13 +1925,13 @@ namespace ASMRAutoTrimmer
                     var localWeight = Path.Combine(RuntimeRoot, "models", "m2d_clap_2025",
                         "m2d_clap_vit_base-80x1001p16x16p16kpBpTI-2025", "checkpoint-30.pth");
                     var localTrace=Path.Combine(Path.GetDirectoryName(localWeight),"checkpoint-30.runtime-m2d.ts");
-                bool localM2d = (File.Exists(localTrace)&&new FileInfo(localTrace).Length>100000000&&File.Exists(Path.ChangeExtension(localTrace,".receipt.json"))) || (File.Exists(localWeight) && new FileInfo(localWeight).Length == ExpectedM2dWeightBytes);
+                bool localM2d = (File.Exists(LocalOnnxPath())&&File.Exists(Path.ChangeExtension(LocalOnnxPath(),".receipt.json"))) || (File.Exists(localTrace)&&new FileInfo(localTrace).Length>100000000&&File.Exists(Path.ChangeExtension(localTrace,".receipt.json"))) || (File.Exists(localWeight) && new FileInfo(localWeight).Length == ExpectedM2dWeightBytes);
                     Append("[check] 产品托管 M2D checkpoint: " + (localM2d ? "OK" : "未完成"));
 
                     var reuse = LoadReusableProfile(true, true);
                     if (reuse != null)
                     {
-                        Append("[check] 可复用现有环境: READY。不会重复下载 Python / PyTorch / 大模型。");
+                        Append("[check] 可复用现有环境: READY。不会重复下载 Python / 模型。");
                         if (runtimeCurrent)
                             Append("[check] 总状态: READY；现有环境可以直接接入。");
                         else
@@ -1936,7 +1966,7 @@ namespace ASMRAutoTrimmer
                 return;
             }
             gpuCheck.Checked = ok;
-            gpuCheck.Text = ok ? "NVIDIA CUDA 可用" : "NVIDIA CUDA 未检测到";
+            gpuCheck.Text = ok ? "GPU 推理可用" : "GPU 未检测到";
         }
 
         bool IsEnvironmentReady()
@@ -1944,15 +1974,23 @@ namespace ASMRAutoTrimmer
             var ready = Path.Combine(RuntimeRoot, ".ready-v" + AppVersion);
             if (!RuntimeFilesCurrent() || !File.Exists(ready)) return false;
             var marker = File.ReadAllText(ready).Trim();
-            if (marker.StartsWith("ready external", StringComparison.OrdinalIgnoreCase))
-                return LoadReusableProfile(false, false) != null;
-            var localPy = Path.Combine(RuntimeRoot, ".venv", "Scripts", "python.exe");
-            return File.Exists(localPy);
+            if(marker.StartsWith("ready directml",StringComparison.OrdinalIgnoreCase))return LoadDirectMlProfile(false,false)!=null;
+            if(marker.StartsWith("ready external cuda",StringComparison.OrdinalIgnoreCase))return LoadCudaReuseProfile(false,false)!=null;
+            return false;
         }
 
         void StartInstall()
         {
             if (installRunning) return;
+            bool useCuda=PreferCuda();
+            bool consent=useCuda||LoadDirectMlProfile(false,false)!=null;
+            if(!consent)
+            {
+                consent=MessageBox.Show(this,
+                    "首次准备 DirectML 需要从 NTT 官方来源取得 M2D 模型，并在本机转换。上游许可证仅授权内部非商业研究评估，限制修改和再分发。仅在您有适用授权时继续；模型不随本程序分发。\n\n许可：https://github.com/nttcslab/m2d/blob/master/LICENSE.pdf",
+                    "M2D 上游授权",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)==DialogResult.OK;
+                if(!consent)return;
+            }
             pauseRequested = false;
             cancelRequested = false;
             SetInstallUi(true, false);
@@ -1966,18 +2004,27 @@ namespace ASMRAutoTrimmer
                     EnsureRuntimeFiles();
                     CheckInterrupted();
 
-                    var reuse = LoadReusableProfile(true, true);
-                    if (reuse != null)
+                    var legacy=LoadCudaReuseProfile(true,true);
+                    var local=LoadDirectMlProfile(true,true);
+                    if(useCuda)
                     {
-                        Append("[reuse] 复用环境通过预检；跳过 Python / PyTorch / 模型下载。");
-                        SetStatus("验证现有环境...");
-                        RunVerifyWithProfile(reuse);
+                        if(legacy==null)throw new Exception("No verified compatible existing CUDA environment.");
+                        RunVerifyWithProfile(legacy);
                     }
+                    else if(local!=null)RunVerifyWithProfile(local);
                     else
                     {
-                        Append("[setup] 未发现完整兼容复用环境，进入缺失项安装。");
-                        SetStatus("安装缺失项...");
-                        RunSetup();
+                        Append("[setup] DirectML lean environment.");
+                        try{RunSetup(legacy,consent);}
+                        catch(InstallPausedException){throw;}
+                        catch(InstallCanceledException){throw;}
+                        catch(Exception ex)
+                        {
+                            if(legacy==null)throw;
+                            Append("[setup] DirectML setup did not pass: "+ex.Message);
+                            Append("[reuse] Existing CUDA environment retained as compatibility fallback; no CUDA downloads.");
+                            RunVerifyWithProfile(legacy);
+                        }
                     }
 
                     CheckInterrupted();
@@ -2024,7 +2071,7 @@ namespace ASMRAutoTrimmer
             if (rc != 0) throw new Exception("现有环境完整性验证失败，退出码 " + rc + "。");
 
             var ready = Path.Combine(RuntimeRoot, ".ready-v" + AppVersion);
-            File.WriteAllText(ready, "ready external " + DateTime.Now.ToString("o") + Environment.NewLine);
+            File.WriteAllText(ready, (reuse.Backend=="directml"?"ready directml ":"ready external cuda ") + DateTime.Now.ToString("o") + Environment.NewLine);
             File.WriteAllText(Path.Combine(RuntimeRoot, ".active-reuse-profile"),
                 ReuseProfilePath + Environment.NewLine);
             Append("[reuse] VERIFY_OK；已接入现有环境。");
@@ -2066,7 +2113,7 @@ namespace ASMRAutoTrimmer
             {
                 var reuse = LoadReusableProfile(true, false);
                 var msg = reuse != null
-                    ? "已发现完整兼容的现有环境，但 v0.8.0 runtime 尚未接入。\n\n请点击“安装 / 接入环境”。这只会更新小型 runtime adapter，不会重复下载大模型。"
+                    ? "已发现完整兼容的现有环境，但 v0.8.1 runtime 尚未接入。\n\n请点击“安装 / 接入环境”。这只会更新小型 runtime adapter，不会重复下载大模型。"
                     : "运行环境尚未准备完整。\n\n“检查环境”不会下载；请点击“安装 / 接入环境”完成缺失项。";
                 MessageBox.Show(this, msg, "ASMR Auto Trimmer");
                 return;
@@ -2221,15 +2268,22 @@ namespace ASMRAutoTrimmer
             File.Move(part, finalPath);
         }
 
-        void RunSetup()
+        void RunSetup(ReuseProfile legacy,bool consent)
         {
 #if LOCAL_PREVIEW
             throw new Exception("本地预览只复用已验证的现有 Python/模型，不联网安装。");
 #else
             var ps = Path.Combine(RuntimeRoot, "setup.ps1");
+            string setupArgs="-NoLogo -NoProfile -ExecutionPolicy Bypass -File "+QuoteArg(ps);
+            if(consent)setupArgs+=" -M2dEvaluationConsent";
+            if(legacy!=null)
+            {
+                if(File.Exists(legacy.M2dTorchScript))setupArgs+=" -ReuseTrace "+QuoteArg(legacy.M2dTorchScript);
+                if(File.Exists(legacy.M2dCheckpoint))setupArgs+=" -ReuseWeight "+QuoteArg(legacy.M2dCheckpoint);
+            }
             var rc = RunProcess(
                 "powershell.exe",
-                "-NoLogo -NoProfile -ExecutionPolicy Bypass -File \"" + ps + "\"",
+                setupArgs,
                 RuntimeRoot,
                 true,
                 null
@@ -2299,12 +2353,11 @@ namespace ASMRAutoTrimmer
         void RunEngine(string args, string output, string mode, string format, string outputLayout)
         {
             Directory.CreateDirectory(output);
-            var reuse = LoadReusableProfile(false, false);
-            string py;
-            if (reuse != null)
-                py = reuse.Python;
-            else
-                py = Path.Combine(RuntimeRoot, ".venv", "Scripts", "python.exe");
+            string marker=File.ReadAllText(Path.Combine(RuntimeRoot,".ready-v"+AppVersion)).Trim();
+            var reuse=marker.StartsWith("ready directml",StringComparison.OrdinalIgnoreCase)?LoadDirectMlProfile(false,false):LoadCudaReuseProfile(false,false);
+            if(reuse==null)throw new Exception("Verified runtime profile no longer available.");
+            string py=reuse.Python;
+            Append("[processing] inference backend="+reuse.Backend);
 
             if (!File.Exists(py)) throw new Exception("Python runtime 不存在：" + py);
 
@@ -2326,7 +2379,7 @@ namespace ASMRAutoTrimmer
             p.StartInfo.RedirectStandardOutput = true;
             p.StartInfo.RedirectStandardError = true;
             string[] profileKeys = new string[] {
-                "ASMR_PYTHON", "ASMR_V9_PYTHON", "ASMR_MODEL_ROOT",
+                "ASMR_BACKEND", "ASMR_M2D_ONNX", "ASMR_PYTHON", "ASMR_V9_PYTHON", "ASMR_MODEL_ROOT",
                 "ASMR_M2D_REPO", "ASMR_M2D_CHECKPOINT", "ASMR_AUDIOSETFIT_SRC", "ASMR_M2D_TORCHSCRIPT", "ASMR_ATST_REPO", "ASMR_ATST_CHECKPOINT"
             };
             foreach (var key in profileKeys) p.StartInfo.EnvironmentVariables.Remove(key);

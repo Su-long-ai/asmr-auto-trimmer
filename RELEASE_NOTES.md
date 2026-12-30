@@ -1,3 +1,9 @@
+# v0.8.1 — DirectML lean evaluation runtime
+
+- DirectML replaces the default persistent CUDA inference stack, using an isolated CPU-only local model converter and seven runtime Python distributions.
+- Frozen NextGen policy and native workspace remain unchanged. Separate backend/graph cache identities, real calibration and compatibility fallback to existing verified CUDA environments.
+- Review upstream model evaluation conditions; no NTT source/checkpoints or derived ONNX weights are bundled.
+
 # v0.8.0 — Lean ordinary NextGen
 
 - Fresh product installer only needs PyTorch CUDA, NumPy, FFmpeg and the exact M2D trace. Temporary pinned model/compiler assets are verified, then retired from the newly owned install.

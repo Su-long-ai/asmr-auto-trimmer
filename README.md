@@ -1,6 +1,6 @@
-# ASMR Auto Trimmer v0.8.0 — NextGen Studio
+# ASMR Auto Trimmer v0.8.1 — DirectML NextGen Studio
 
-v0.8.0 simplifies the launcher to NextGen only, adds exact multi-file selection and whole-window drag-and-drop, and offers concise progress with a full diagnostic log toggle. The ordinary NextGen decision logic remains identical to the validated baseline. The optional Precise mode has been retired from the product. The resizable workspace has matching light/dark appearance, native high-DPI rendering, coherent dropdown menus, drag-and-drop source selection, an actual task clock, and efficient hover/press animations. Existing installation and local environment reuse remain available.
+v0.8.1 keeps the launcher to NextGen only, adds exact multi-file selection and whole-window drag-and-drop, and offers concise progress with a full diagnostic log toggle. The ordinary NextGen decision logic remains identical to the validated baseline. The optional Precise mode has been retired from the product. The resizable workspace has matching light/dark appearance, native high-DPI rendering, coherent dropdown menus, drag-and-drop source selection, an actual task clock, and efficient hover/press animations. Existing installation and local environment reuse remain available.
 
 Screenshots use synthetic file names and progress for illustration.
 
@@ -8,7 +8,9 @@ Screenshots use synthetic file names and progress for illustration.
 
 [Light appearance](docs/screenshots/workspace-light.png)
 
-**Lean installation in v0.8.0.** New installs retain only CUDA PyTorch, NumPy, their required dependency closure, FFmpeg, and the locally compiled exact M2D inference trace. Legacy model downloads are retired. Temporary compiler dependencies and the installer-owned original checkpoint are removed after real GPU verification. A compatible existing environment is reused without deleting or changing its model assets. See [release validation](RELEASE_VALIDATION.md) for measured component sizes and the fresh-install validation scope.
+**Lean DirectML evaluation runtime (v0.8.1).** The ordinary NextGen path can run with ONNX Runtime DirectML and NumPy, with no permanent CUDA PyTorch installation. The exact same frozen decision heads and render logic are preserved. The M2D encoder is locally generated as FP32 ONNX, calibrated against its pinned source, and receives a separate cache identity. The previous verified compatible CUDA environment remains available as an explicit compatibility fallback; no automatic CUDA package download.
+
+**Third-party model conditions:** M2D/M2D-CLAP is available under NTT's [evaluation license](https://github.com/nttcslab/m2d/blob/master/LICENSE.pdf), which restricts use, modification and redistribution. This project ships its own adapter code, not M2D source, checkpoints, or derived ONNX/trace weights. Obtain the source/assets directly from the upstream owner and use/convert them only with applicable authorization. Do not treat the upstream model as unrestricted open-source software.
 
 The previous v0.7.6 release also bounds selector memory, defers heavy imports on warm cache paths, improves source-clock handling, and excludes prior outputs from recursive rescans. The installable launcher checks the complete embedded runtime identity before use. The normal installer and reusable-environment path are retained.
 
@@ -71,4 +73,4 @@ Source files are never overwritten. Album-only deletion of individual products s
 
 ## Environment and packaging
 
-Download the [latest release](https://github.com/Su-long-ai/asmr-auto-trimmer/releases/latest) and run the EXE. Fresh setup installs only the ordinary NextGen runtime: CUDA PyTorch, NumPy, FFmpeg, one verified M2D trace and tiny frozen preference heads. A pinned source checkpoint and compiler-only packages are acquired temporarily to derive the exact trace and are retired from the new owned install after equality verification. No Whisper, separate CLAP, VoiceCLAP, VocalBurst, AudioSetFit, or legacy mode dependencies are downloaded by normal setup. Existing compatible environments are reused without altering them. First setup has a larger temporary download/compilation peak than its steady-state footprint.
+Download the [latest release](https://github.com/Su-long-ai/asmr-auto-trimmer/releases/latest) and run the EXE. Fresh setup retains only ONNX Runtime DirectML, NumPy, FFmpeg, one locally generated verified M2D ONNX graph and frozen preference heads. Under applicable upstream evaluation authorization, the pinned source checkpoint and CPU-only compiler are acquired temporarily and retired after real GPU calibration. No Whisper, separate CLAP, VoiceCLAP, VocalBurst, AudioSetFit, or legacy mode dependencies are downloaded by normal setup. Existing compatible environments are reused without altering them. First setup has a larger temporary download/compilation peak than its steady-state footprint.

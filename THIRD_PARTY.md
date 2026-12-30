@@ -1,3 +1,8 @@
+## v0.8.1 DirectML evaluation runtime
+- ONNX Runtime 1.24.4: https://github.com/microsoft/onnxruntime (MIT; see distribution notices).
+- M2D / M2D-CLAP: NTT [Software License Agreement for Evaluation](https://github.com/nttcslab/m2d/blob/3d0c4de9447c404a8d3f9f37e04f53bc902e09b3/LICENSE.pdf). Sections 1, 4(b), and 8 restrict use to internal non-commercial evaluation and restrict modification, redistribution, and transfer. Obtain applicable authorization. This release does not redistribute upstream M2D files, original weights, or derived ONNX/trace weights; only user-local evaluation setup is provided.
+- PyTorch CPU-only, torchvision and ONNX are temporary converter dependencies when applicable; they are fetched from their official distribution indexes. Existing CUDA compatibility environment is not modified.
+
 ## Lean v0.8.0 installation scope
 
 Only the pinned M2D source/checkpoint is used for one-time local exact trace compilation. The other licenses and citations below describe historical retained research; their model weights and packages are not installed by the current ordinary NextGen product.

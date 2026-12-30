@@ -1,3 +1,20 @@
+# v0.8.1 lean DirectML release verification
+
+- Complete fresh-install network exercise in an empty independent Windows runtime: actual official uv and CPython 3.11.9 downloads, seven pinned runtime distributions, separate CPU-only PyTorch 2.13.0/torchvision/ONNX converter, pinned M2D source and 1,469,703,420-byte original release ZIP. The first conversion exposed a required canonical model-parent directory; the installer was fixed and the same fresh environment successfully resumed from verified downloads. No original userdata or previous environment changed.
+- The compiler regenerated a 342,779,679-byte FP32 model, SHA-256 `275523648c6f5436bd20d2a48e7b2a66f0f4d0f0ac3fe066ddd25284dfe8b033`, byte-identical to the earlier independently evaluated ONNX graph. CPU eager versus trace comparison was exact on four deterministic input windows; actual DirectML calibration max absolute deviation 6.29425e-5, mean 1.07853e-6, all profiled nodes on RTX 4060 GPU. The one-time builder, original weight and archives were removed. No Torch/ONNX compiler package remains in the ordinary runtime.
+- Measured clean install before decision caches: 630,601,384 logical bytes, including isolated Python, uv repair tool, tracked runtime and model. Persistent Python distributions 159,795,384 bytes + model 342,779,679 bytes = 502,575,063 bytes versus the prior 4,766,461,479-byte CUDA core plus trace (89.46% reduction). FFmpeg and NVIDIA driver already existed on the validated machine; additional installation size and Wi-Fi/network download peaks are not included in the steady-state number.
+- Controlled independent backend benchmark: six unique complete audio tracks, 201.02 minutes, 12 paired cold/warm results; all KEEP intervals and every corresponding rendered file SHA-256 exactly equal. Two interleaved repetitions of the same 66.54-minute pair: median cold wall 15.82 s CUDA vs 12.36 s DirectML; warm 5.51 vs 5.57 s; four additional tracks cold 20.68 vs 20.56 s. Peak working set of pair about 1.82 GB vs 1.16 GB. Internal floating point is not bit-identical: maximum pooled-feature difference 2.97e-5 and utility difference 1.19e-4. This is finite-cohort parity, not a global numerical equivalence claim.
+- Actual integrated versioned Windows launcher on freshly prepared DirectML: both cold and warm exact selected multi-file pipeline reproduces v0.8.0's two separate FLACs and merged FLAC byte-for-byte (6/6); checked warm cache has no Torch or ORT import. The four extra original audio sources stopped being available after the earlier independent test; the fresh graph is byte-identical to that benchmark's graph, but those four could not be repeated through the integrated launcher.
+- Actual existing CUDA compatibility profile verified by the candidate launcher and real multi-file outputs match reference (3/3). Native layout/picker/drop/log/screenshot contracts passed. Versioned archive rejects old, tampered and unexpected-member payload; no new upstream model asset or source, personal audio, labels or machine paths bundled.
+- 105 Python regressions pass, including backend cache namespace, malformed/missing/tampered graph receipt and old trace tests. Upstream NTT M2D evaluation-only license restrictions are explicitly documented; only users with applicable authorization should obtain/convert upstream assets locally. This is not an unrestricted M2D distribution.
+
+## v0.8.1 release asset SHA-256
+- `ASMR-Auto-Trimmer-v0.8.1.exe`: `f3c7361588fe27ad7a4c58a1911a6b9664160552f6f722ed053a50bab7a22524`
+- `runtime-v0.8.1.zip`: `951777ba113e39be3340bf4580cab9fccbfeff4fc870550211d5a3ad6826f253`
+- `SHA256SUMS.txt`: `b9266840d84af1dd3012b5ce5be746bffc983a11a06541b40c2e6453068811b8`
+
+---
+
 # v0.8.0 lean-runtime release verification
 
 - The steady-state ordinary NextGen Python dependency closure was exercised in an isolated Python environment with exactly 11 installed distributions. PyTorch CUDA and NumPy plus nine dependencies occupy 4,409,132,599 logical bytes (4.11 GiB); the CUDA PyTorch distribution alone accounts for 4,228,275,730 bytes. These are component sizes, not a measurement of all occupied machine storage.

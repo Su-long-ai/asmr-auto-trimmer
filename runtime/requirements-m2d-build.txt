@@ -1,5 +1,5 @@
-# Temporary compiler-only closure, installed with --no-deps alongside existing torch/numpy.
-# torchvision 0.28.0+cu126 is installed separately from the pinned CUDA index.
+# Temporary CPU-only compiler closure, installed in an isolated venv.
+# torch==2.13.0+cpu and torchvision==0.28.0+cpu from the pinned CPU index.
 timm==1.0.31
 einops==0.8.2
 nnAudio==0.3.4
@@ -19,3 +19,5 @@ idna==3.18
 h11==0.16.0
 packaging==26.2
 tqdm==4.70.0
+
+onnx==1.22.0

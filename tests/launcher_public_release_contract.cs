@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -19,7 +19,7 @@ public static class PublicReleaseContract {
     [STAThread]public static void Main(string[] args){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);using(var f=new QuietForm()){
        if(args[0]=="managed"){
            foreach(var key in new[]{"ASMR_PYTHON","ASMR_MODEL_ROOT","ASMR_M2D_REPO","ASMR_AUDIOSETFIT_SRC","ASMR_M2D_CHECKPOINT","ASMR_M2D_TORCHSCRIPT"})Environment.SetEnvironmentVariable(key,null);
-           string app=args[1];string rt=Path.Combine(app,"0.8.0");Set(f,"AppBase",app);Set(f,"ReuseProfilePath",Path.Combine(app,"reuse-profile.env"));Set(f,"RuntimeRoot",rt);var handle=f.Handle;
+           string app=args[1];string rt=Path.Combine(app,"0.8.1");Set(f,"AppBase",app);Set(f,"ReuseProfilePath",Path.Combine(app,"reuse-profile.env"));Set(f,"RuntimeRoot",rt);var handle=f.Handle;
            Check(!File.Exists(Path.Combine(app,"reuse-profile.env")),"fixture explicitly configured");Check(!MainForm.RuntimePayloadMatches(rt),"fixture target already installed");
            Call(f,"EnsureRuntimeFiles");Check(MainForm.RuntimePayloadMatches(rt),"verified new runtime missing");
            var reuse=Call(f,"LoadReusableProfile",true,false);Check(reuse!=null,"no valid auto-discovered older managed runtime");

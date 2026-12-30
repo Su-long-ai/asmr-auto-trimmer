@@ -1,6 +1,6 @@
-# ASMR Auto Trimmer Runtime v0.8.0 — NextGen Studio
+# ASMR Auto Trimmer Runtime v0.8.1 — NextGen Studio
 
-v0.8.0 keeps the validated ordinary NextGen audio and preference policy unchanged, simplifies exact file selection and retires optional Precise product entry points. v0.7.6 also bounds selector memory, defers heavy imports on warm cache paths, improves source-clock handling, and excludes prior outputs from recursive rescans. The installable launcher checks the complete embedded runtime identity before use. The normal installer and reusable-environment path are retained.
+v0.8.1 keeps the validated ordinary NextGen audio and preference policy unchanged, simplifies exact file selection and retires optional Precise product entry points. v0.7.6 also bounds selector memory, defers heavy imports on warm cache paths, improves source-clock handling, and excludes prior outputs from recursive rescans. The installable launcher checks the complete embedded runtime identity before use. The normal installer and reusable-environment path are retained.
 
 Default product mode: `nextgen`.
 
@@ -33,4 +33,4 @@ Output layouts remain tracks / album / both; merged albums are FLAC.
 
 The retired Precise mode is no longer exposed in the product. The ordinary NextGen policy is unchanged. Historical experiments are retained outside the product.
 
-Lean setup uses only pinned CUDA PyTorch + NumPy and FFmpeg at runtime; M2D compiler dependencies are temporary, and the exact trace is retained with a SHA-256/provenance receipt. No legacy model prefetch; new package installs avoid durable uv wheel caches. Existing shared environments and model assets are never pruned by setup.
+DirectML setup uses only pinned ONNX Runtime DirectML + NumPy and FFmpeg at runtime. The one-time CPU-only converter is isolated and retired after calibration against the pinned source and actual GPU verification. The resulting FP32 ONNX graph and SHA-256/provenance receipt remain local; no legacy model prefetch or persistent CUDA package installation. Existing verified CUDA installations are available with ASMR_BACKEND=cuda. The upstream NTT model evaluation license restricts use, modification and distribution; no upstream weights or derived graph are shipped.
